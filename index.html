@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bubble Town</title>
+<meta name="description" content="A free game for children, played in the browser: a little town by the sea, with a whole world under the water.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#04263f;color:#f2fbff;font:500 17px/1.6 Nunito,"Trebuchet MS",sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:Comfortaa,"Trebuchet MS",sans-serif;font-weight:700;line-height:1.12;margin:0}
+h2{font-size:36px;margin-bottom:14px}h3{font-size:21px;margin-bottom:6px}
+p{margin:0 0 14px;max-width:66ch}
+a{color:inherit}
+img,video{max-width:100%;display:block}
+.in{max-width:1180px;margin:0 auto;padding:0 24px}
+.play{display:inline-block;background:#ffd23f;color:#17324a;font:700 23px/1 Comfortaa,sans-serif;text-decoration:none;padding:20px 38px 18px;border-radius:40px;box-shadow:0 6px 0 #d99a14}
+.play.big{font-size:34px;padding:26px 60px 24px;margin:0 16px 18px 0}.play.grown{background:#17324a;color:#fff;box-shadow:0 6px 0 #0a1c2b}
+.play:active{transform:translateY(4px);box-shadow:0 2px 0 #d99a14}
+a:focus,video:focus,summary:focus{outline:4px solid #fff;outline-offset:3px}
+
+/* the town on top, the sea below */
+.hero{position:relative;background:#8fdcf7;background:linear-gradient(#6fcdf2,#d8f4fb 62%);color:#12324a;overflow:hidden}
+nav{display:flex;flex-wrap:wrap;padding:16px 0 0}
+nav a{font-weight:800;text-decoration:none;padding:10px 18px 10px 0}
+nav a:hover{text-decoration:underline}
+.hero .words{padding:34px 0 0;position:relative;z-index:2}
+.hero h1{font-size:68px}
+.hero p{font-size:21px;font-weight:700;max-width:30em;margin:14px 0 26px}
+.hero .small{font-size:16px;margin:20px 0 0}
+.hero svg{display:block;width:100%;min-width:980px;margin-top:-70px;margin-left:50%;transform:translateX(-50%)}
+.band{padding:70px 0}
+.see{background:#0b7fae;padding-top:26px}
+.how{background:#07608d}
+.par{background:#ffd23f;color:#17324a}
+.story{background:#064870}
+.next{background:#04263f}
+
+.clips{display:flex;flex-wrap:wrap;margin:22px -12px 0}
+.clips figure{margin:0;padding:12px;width:33.333%}
+.clips figure.big{width:66.666%}
+.clips video,.clips img{width:100%;border-radius:18px;background:#04263f}
+figcaption{padding:10px 4px 0;font-size:16px}
+figcaption b{display:block;font:700 19px/1.3 Comfortaa,sans-serif}
+
+.cols{display:flex;flex-wrap:wrap;margin:22px -18px 0}
+.cols>div{width:33.333%;padding:0 18px 26px}
+.cols.two>div{width:50%}
+.how ol{list-style:none;margin:22px 0 0;padding:0}
+.how li{display:flex;align-items:flex-start;padding:16px 0;border-top:2px solid rgba(255,255,255,.22)}
+.how li b{flex:none;width:235px;font:700 20px/1.35 Comfortaa,sans-serif;padding-right:22px}
+.par ul{margin:0;padding:0 0 0 20px}.par li{margin:0 0 9px}
+.tl{margin:26px 0 0;padding:0;list-style:none}
+.tl li{display:flex;padding:0 0 22px}
+.tl time{flex:none;width:235px;font:700 20px/1.4 Comfortaa,sans-serif;color:#ffd23f;padding-right:22px}
+.tl p{margin:0}
+.end{text-align:center;padding:60px 0 46px}
+.end p{margin:26px auto 0;font-size:15px}
+@media(max-width:820px){
+ .hero h1{font-size:50px}.hero p{font-size:19px}.hero svg{margin-top:-20px}
+ h2{font-size:30px}.band{padding:50px 0}
+ .clips figure{width:50%}.clips figure.big{width:100%}
+ .cols>div,.cols.two>div{width:100%}
+ .how li,.tl li{display:block}.how li b,.tl time{display:block;width:auto;padding-bottom:3px}
+}
+@media(max-width:520px){.clips figure{width:100%}.play{font-size:21px;padding:18px 30px 16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="in">
+    <nav aria-label="On this page"><a href="#see">See it</a><a href="#how">How to play</a><a href="#parents">For parents</a><a href="#story">The story</a></nav>
+    <div class="words">
+      <h1>Bubble Town</h1>
+      <p>Drive around a little town by the sea. Then jump in, because there is a whole world under the water.</p>
+      <a class="play big" href="game/">▶ Play</a> <a class="play grown" href="#parents">For parents</a>
+      <p class="small">Free. It opens in the browser on iPads and computers, even an old iPad with iPadOS 12.</p>
+    </div>
+  </div>
+  <svg viewBox="0 0 1200 430" role="img" aria-label="A small town with a yellow car on the road, and glass domes and a diver in the sea below it">
+    <defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27b4d9"/><stop offset="1" stop-color="#0b7fae"/></linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9fbff" stop-opacity=".75"/><stop offset="1" stop-color="#6fd6ef" stop-opacity=".25"/></linearGradient></defs>
+    <circle cx="1010" cy="70" r="42" fill="#ffd23f"/>
+    <path d="M0 190Q180 110 360 178T760 160T1200 176V260H0Z" fill="#a9dd9a"/><path d="M0 214Q240 160 470 206T930 194T1200 208V260H0Z" fill="#7cc46c"/>
+    <g id="houses"></g>
+    <path d="M0 236H1200V268H0Z" fill="#59636d"/><path d="M0 252H1200" stroke="#ffd23f" stroke-width="3" stroke-dasharray="26 18"/><path d="M0 268H1200V284H0Z" fill="#f3dba0"/>
+    <g transform="translate(470 214)"><ellipse cx="50" cy="42" rx="56" ry="5" fill="#3c454d"/><path d="M0 24Q0 16 12 15L24 2Q27-2 34-2H64Q71-2 75 3L86 15Q101 16 101 26V38H0Z" fill="#ffc22e"/><path d="M29 4H47V15H21ZM52 4H65Q69 4 71 7L77 15H52Z" fill="#c8f1fb"/><path d="M0 30H101V38H0Z" fill="#e09c14"/><g fill="#2b333b"><circle cx="24" cy="38" r="10"/><circle cx="78" cy="38" r="10"/></g><g fill="#dfe6ea"><circle cx="24" cy="38" r="4"/><circle cx="78" cy="38" r="4"/></g></g>
+    <path d="M0 292Q50 280 100 292T200 292T300 292T400 292T500 292T600 292T700 292T800 292T900 292T1000 292T1100 292T1200 292V430H0Z" fill="url(#w)"/>
+    <path d="M0 418Q200 380 420 412T860 402T1200 414V430H0Z" fill="#0a6f9b"/>
+    <g id="domes"></g>
+    <g transform="translate(610 338)"><path d="M-8-9Q-34-20-30 8Q-22 2-10 2Z" fill="#f3d27a"/><path d="M2 6L-34 26M6 14L-26 36" stroke="#e85f8d" stroke-width="9" stroke-linecap="round"/><path d="M-6 2Q14-6 26 6L14 20Q0 18-6 2Z" fill="#ff6f9c"/><path d="M20 10L46 20" stroke="#f7dcc6" stroke-width="7" stroke-linecap="round"/><circle cx="14" cy="-8" r="15" fill="#f7dcc6"/><path d="M-2-10Q2-27 18-24Q30-20 29-10Q14-18-2-10Z" fill="#f3d27a"/><path d="M8-12H28V-2Q18 4 8-2Z" fill="#bdf2ff" stroke="#17324a" stroke-width="2.5"/></g>
+    <g fill="#fff" fill-opacity=".6"><circle cx="646" cy="306" r="5"/><circle cx="655" cy="319" r="3"/><circle cx="250" cy="330" r="4"/><circle cx="930" cy="322" r="5"/><circle cx="1090" cy="350" r="4"/></g>
+    <g fill="#ff9a4d"><path id="f" d="M0 0Q12-11 26 0L36-8V8L26 0Q12 11 0 0Z" transform="translate(410 352)"/><path d="M0 0Q12-11 26 0L36-8V8L26 0Q12 11 0 0Z" transform="translate(450 374)"/><path d="M0 0Q12-11 26 0L36-8V8L26 0Q12 11 0 0Z" transform="translate(760 338)" fill="#ffe08a"/></g>
+  </svg>
+</header>
+
+<main>
+<section class="see band" id="see"><div class="in">
+  <h2>See it in action</h2>
+  <p>These are short clips from the real game. Tap one to play it. They have no sound.</p>
+  <div class="clips">
+    <figure class="big"><video controls muted playsinline loop preload="none" poster="start/drive.jpg" src="start/drive.mp4"></video><figcaption><b>Drive the town</b>Stop at red lights, watch the crosswalks, and wave to the neighbors.</figcaption></figure>
+    <figure><img src="start/map.jpg" alt="The town map with a red dotted line from the car to the ice cream shop"><figcaption><b>Read a map</b>Tap a place to see which way it is and how far.</figcaption></figure>
+    <figure><video controls muted playsinline loop preload="none" poster="start/sea.jpg" src="start/sea.mp4"></video><figcaption><b>Dive under the sea</b>Each glass dome has a different game inside.</figcaption></figure>
+    <figure><video controls muted playsinline loop preload="none" poster="start/plane.jpg" src="start/plane.mp4"></video><figcaption><b>Fly a small plane</b>Take off, go around the airport, and land.</figcaption></figure>
+    <figure><video controls muted playsinline loop preload="none" poster="start/run.jpg" src="start/run.mp4"></video><figcaption><b>Run the coral reef</b>Jump, find pearls, and look out for crabs.</figcaption></figure>
+    <figure class="big"><video controls muted playsinline loop preload="none" poster="start/records.jpg" src="start/records.mp4"></video><figcaption><b>Visit the record store</b>Put on a record or a CD and dance.</figcaption></figure>
+    <figure><img src="start/letter.jpg" alt="A letter door that shows a Russian word and three pictures. The right picture is glowing"><figcaption><b>Open the letter doors</b>If you wait, the right answer starts to glow. This picture shows the Russian option.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="how band" id="how"><div class="in">
+  <h2>How to play</h2>
+  <ol>
+    <li><b>Start</b><span>Tap Play now. Pick a diver and give your diver a name. You begin in the backyard.</span></li>
+    <li><b>Move around</b><span>On an iPad, slide a thumb on the left side of the screen and use the round buttons on the right. On a computer, use the arrow keys and the space bar.</span></li>
+    <li><b>Go into the sea</b><span>Dig beside the pool until you find water. Then dig through the tunnels or dive right in.</span></li>
+    <li><b>Go into town</b><span>Take the car out of the garage. Open the town map, tap a place, and the car drives you there. You can also steer it yourself, or get out and walk.</span></li>
+    <li><b>Need help?</b><span>Questions with letters and words have a Help me button. It reads the word aloud and shows the answer.</span></li>
+    <li><b>Play together</b><span>Tap Play together and use the same family code on each iPad. Let the game make the code, and give it only to people you know. Then you can visit each other’s houses, share a town, and drive side by side.</span></li>
+    <li><b>Keep it on the iPad</b><span>Tap Play first. When the game is open in Safari, tap Share, then Add to Home Screen. The game gets its own icon and opens full screen.</span></li>
+  </ol>
+</div></section>
+
+<section class="par band" id="parents"><div class="in">
+  <h2>For parents</h2>
+  <p>Bubble Town has no ads, nothing to buy, and no account to make.</p>
+  <div class="cols">
+    <div><h3>What children practice</h3><ul><li>Traffic lights, crosswalks and safe driving</li><li>Reading a map: north, south, blocks and distance</li><li>Counting, adding and making change at a lemonade stand</li><li>Letters and first words</li><li>Piano songs, one key at a time</li><li>Being kind: doing favors, saying thank you, making up</li></ul></div>
+    <div><h3>Privacy</h3><ul><li>Names and progress are saved on your own device.</li><li>There is no public chat and no list of players. Only iPads with the same family code can meet.</li><li>When you play together, a matching service helps the iPads find each other. After that they talk directly, and they share the names you typed.</li><li>The walkie-talkie is off until someone turns it on.</li><li>The “Say my name” button uses the browser’s own speech service, which may send the sound to Apple or Google. Typing the name does not.</li><li>The page loads its lettering from Google Fonts.</li></ul></div>
+    <div><h3>Good to know</h3><ul><li>The letter doors use English letters. If you would like Russian too, turn it on in the Home dome.</li><li>The town has a church with a psalm of the day, and it celebrates Christmas.</li><li>The gym teaches jiu-jitsu, judo and kickboxing with a coach and friendly partners. That includes a few submissions, and children learn to let go right away when a partner taps.</li><li>Safari may clear sites that are not opened for a week. The Home Screen icon and the backup code keep progress safe.</li></ul></div>
+  </div>
+</div></section>
+
+<section class="story band" id="story"><div class="in">
+  <h2>How it was made</h2>
+  <p>Bubble Town is a family project. Dr. Jay brings the ideas, many of them from his children. Claude, an AI coding assistant, writes the code. Then the children play it and say what should be better.</p>
+  <ul class="tl">
+    <li><time>September 13, 2026</time><p>The first version: a few glass domes under the sea, made to run on an old iPad.</p></li>
+    <li><time>November 4</time><p>A backyard to dig in, tunnels, a glowing maze, a friendly shark, a music dome, and a boat to sail.</p></li>
+    <li><time>November 5</time><p>Two iPads can play together for the first time. The boat gets a real night sky, and the town gets its first streets and neighbors.</p></li>
+    <li><time>November 14</time><p>Children build and decorate their own houses.</p></li>
+    <li><time>December 22</time><p>The town comes alive, with people, traffic, Christmas lights and a lemonade stand.</p></li>
+    <li><time>December 23</time><p>The town turns 3D. The young testers ask for rounder faces and wider roads, and they get them. A gym, an airport and a pet shop open.</p></li>
+    <li><time>December 24</time><p>Everybody in town gets a voice of their own. The record store opens, the map arrives, and nobody gets stuck at a letter door. A time machine car and a train around the whole town arrive too.</p></li>
+  </ul>
+</div></section>
+
+<section class="next band"><div class="in">
+  <h2>Ideas for later</h2>
+  <div class="cols two">
+    <div><h3>In town</h3><p>A fountain in the middle, a farm to visit, and many more trees.</p></div>
+    <div><h3>Far away</h3><p>A rocket to the moon.</p></div>
+  </div>
+  <div class="end"><a class="play" href="game/">Play now</a><p>The songs in the record store are by Dr. Jay. Grown-ups can <a href="https://drjay.phd/spotify" target="_blank" rel="noopener noreferrer">hear his music in full on Spotify</a>.</p></div>
+</div></section>
+</main>
+
+<script>
+(function(){
+  var H = [[40,92,76,'#ffd0dc','#c2405f'],[150,80,62,'#cfe4f7','#4c6f9e'],[250,104,92,'#f3d98a','#b06a3a'],[376,70,60,'#d6ccf2','#6a58a8'],[620,120,86,'#f6c4b4','#b5523b'],[762,72,104,'#fff4dc','#7d8fa0'],[856,96,64,'#cdeed8','#2f8f8a'],[972,84,80,'#ffe0b0','#a8643a'],[1078,92,62,'#f9d3e4','#e0588a']], s = '';
+  H.forEach(function(h){ var x = h[0], w = h[1], t = 236 - h[2], i; s += '<path d="M' + x + ' ' + t + 'h' + w + 'V236h-' + w + 'z" fill="' + h[3] + '"/><path d="M' + (x + w*.68) + ' ' + t + 'h' + w*.32 + 'V236h-' + w*.32 + 'z" fill="#17324a" opacity=".12"/><path d="M' + (x - 8) + ' ' + t + 'L' + (x + w/2) + ' ' + (t - 32) + 'L' + (x + w + 8) + ' ' + t + 'z" fill="' + h[4] + '"/><path d="M' + (x + w/2 - 8) + ' 236v-24q8-9 16 0v24z" fill="' + h[4] + '"/>'; for(i=0; i<2; i++) s += '<rect x="' + (x + 11 + i*(w - 38)) + '" y="' + (t + 13) + '" width="16" height="17" rx="3" fill="#fff" opacity=".9"/>'; });
+  [[20,1],[355,.8],[565,1.15],[600,.8],[742,.8],[955,1],[1176,1.1]].forEach(function(p){ var z = p[1]; s += '<g transform="translate(' + p[0] + ' 236) scale(' + z + ')"><path d="M-4 0V-26H4V0Z" fill="#8a5836"/><circle cy="-44" r="25" fill="#3f9a52"/><circle cx="-7" cy="-51" r="14" fill="#63b96a"/></g>'; });
+  document.getElementById('houses').innerHTML = s; s = '';
+  [[150,398,78,'#ffb54d'],[320,408,46,'#ff8fb3'],[880,400,84,'#b59dff'],[1080,410,54,'#8ff0b4']].forEach(function(d){ var x = d[0], y = d[1], r = d[2]; s += '<path d="M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 0 1 ' + 2*r + ' 0z" fill="url(#d)" stroke="#d9fbff" stroke-width="3"/><path d="M' + (x - r*.34) + ' ' + y + 'v-' + r*.36 + 'l' + r*.34 + '-' + r*.26 + 'l' + r*.34 + ' ' + r*.26 + 'v' + r*.36 + 'z" fill="' + d[3] + '"/><path d="M' + (x - r*.7) + ' ' + (y - r*.38) + 'q' + r*.14 + '-' + r*.3 + ' ' + r*.4 + '-' + r*.42 + '" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/><rect x="' + (x - r - 6) + '" y="' + (y - 3) + '" width="' + (2*r + 12) + '" height="12" rx="6" fill="#17506f"/>'; });
+  document.getElementById('domes').innerHTML = s;
+})();
+</script>
+</body>
+</html>
