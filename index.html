@@ -35,7 +35,9 @@ nav a:hover{text-decoration:underline}
 .see{background:#0b7fae;padding-top:26px}
 .how{background:#07608d}
 .par{background:#ffd23f;color:#17324a}
+.learn{background:#0b7fae}
 .story{background:#064870}
+.heard{margin:34px 0 0}.heard li b{width:300px}
 .next{background:#04263f}
 
 .clips{display:flex;flex-wrap:wrap;margin:22px -12px 0}
@@ -48,9 +50,9 @@ figcaption b{display:block;font:700 19px/1.3 Comfortaa,sans-serif}
 .cols{display:flex;flex-wrap:wrap;margin:22px -18px 0}
 .cols>div{width:33.333%;padding:0 18px 26px}
 .cols.two>div{width:50%}
-.how ol{list-style:none;margin:22px 0 0;padding:0}
-.how li{display:flex;align-items:flex-start;padding:16px 0;border-top:2px solid rgba(255,255,255,.22)}
-.how li b{flex:none;width:235px;font:700 20px/1.35 Comfortaa,sans-serif;padding-right:22px}
+.how ol,.learn ul.rows{list-style:none;margin:22px 0 0;padding:0}
+.how li,.learn li{display:flex;align-items:flex-start;padding:16px 0;border-top:2px solid rgba(255,255,255,.22)}
+.how li b,.learn li b{flex:none;width:235px;font:700 20px/1.35 Comfortaa,sans-serif;padding-right:22px}
 .par ul{margin:0;padding:0 0 0 20px}.par li{margin:0 0 9px}
 .tl{margin:26px 0 0;padding:0;list-style:none}
 .tl li{display:flex;padding:0 0 22px}
@@ -63,7 +65,7 @@ figcaption b{display:block;font:700 19px/1.3 Comfortaa,sans-serif}
  h2{font-size:30px}.band{padding:50px 0}
  .clips figure{width:50%}.clips figure.big{width:100%}
  .cols>div,.cols.two>div{width:100%}
- .how li,.tl li{display:block}.how li b,.tl time{display:block;width:auto;padding-bottom:3px}
+ .how li,.learn li,.tl li{display:block}.how li b,.learn li b,.tl time{display:block;width:auto;padding-bottom:3px}
 }
 @media(max-width:520px){.clips figure{width:100%}.play{font-size:21px;padding:18px 30px 16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -73,7 +75,7 @@ figcaption b{display:block;font:700 19px/1.3 Comfortaa,sans-serif}
 
 <header class="hero">
   <div class="in">
-    <nav aria-label="On this page"><a href="#see">See it</a><a href="#how">How to play</a><a href="#parents">For parents</a><a href="#story">The story</a></nav>
+    <nav aria-label="On this page"><a href="#see">See it</a><a href="#how">How to play</a><a href="#parents">For parents</a><a href="#learn">Learning</a><a href="#story">The story</a></nav>
     <div class="words">
       <h1>Bubble Town</h1>
       <p>Drive around a little town by the sea. Then jump in, because there is a whole world under the water.</p>
@@ -136,17 +138,41 @@ figcaption b{display:block;font:700 19px/1.3 Comfortaa,sans-serif}
   </div>
 </div></section>
 
+<section class="learn band" id="learn"><div class="in">
+  <h2>The learning inside the games</h2>
+  <p>There are no worksheets. Each idea shows up because a child needs it to do something in town.</p>
+  <ul class="rows">
+    <li><b>Science</b><span>Why a steam train needs water. What the flaps, throttle and rudder do on a small plane. Real constellations and the North Star, seen from the boat at night. What dinosaurs ate.</span></li>
+    <li><b>Technology</b><span>In the far future, a robot needs a program to reach a flower. The child lists the steps, runs them, and fixes the one that went wrong.</span></li>
+    <li><b>Math and money</b><span>Counting cows from the train, taking orders at the lemonade stand, and working out what is left after a ticket. Coins come from running small businesses: such as the lemonade stand and the art shop.</span></li>
+    <li><b>Maps</b><span>North, south, blocks and distance on the town map, then finding the way there by car, bicycle, train or on foot.</span></li>
+    <li><b>History</b><span>A visit to the Calusa people of Florida, 600 years ago. The game also says that the Seminole and Miccosukee people live in Florida today.</span></li>
+    <li><b>Reading and music</b><span>First letters and words at the doors, and piano songs one key at a time.</span></li>
+    <li><b>Safety and kindness</b><span>Red lights, crosswalks and railroad gates. Doing favors for neighbors, and making up after a mistake.</span></li>
+  </ul>
+  <h3 style="margin-top:34px">Things to ask after they play</h3>
+  <p>“Which way is north from our house?” “How did you earn those coins, and what will you do with them?” “What did the robot get wrong?” “Will you teach me the train crossing rule?”</p>
+</div></section>
+
 <section class="story band" id="story"><div class="in">
   <h2>How it was made</h2>
   <p>Bubble Town is a family project. Dr. Jay brings the ideas, many of them from his children. Claude, an AI coding assistant, writes the code. Then the children play it and say what should be better.</p>
   <ul class="tl">
     <li><time>September 13, 2026</time><p>The first version: a few glass domes under the sea, made to run on an old iPad.</p></li>
-    <li><time>November 4</time><p>A backyard to dig in, tunnels, a glowing maze, a friendly shark, a music dome, and a boat to sail.</p></li>
-    <li><time>November 5</time><p>Two iPads can play together for the first time. The boat gets a real night sky, and the town gets its first streets and neighbors.</p></li>
+    <li><time>November 4</time><p>A backyard to dig in, tunnels, a glowing maze, a coral run, a music dome, and a boat to sail. The shark becomes a friend you can ride.</p></li>
+    <li><time>November 5</time><p>Two iPads can play together for the first time. The boat gets a real night sky, and the town gets its first street and neighbors.</p></li>
     <li><time>November 14</time><p>Children build and decorate their own houses.</p></li>
     <li><time>December 22</time><p>The town comes alive, with people, traffic, Christmas lights and a lemonade stand.</p></li>
-    <li><time>December 23</time><p>The town turns 3D. The young testers ask for rounder faces and wider roads, and they get them. A gym, an airport and a pet shop open.</p></li>
-    <li><time>December 24</time><p>Everybody in town gets a voice of their own. The record store opens, the map arrives, and nobody gets stuck at a letter door. A time machine car and a train around the whole town arrive too.</p></li>
+    <li><time>December 23</time><p>The town turns 3D. A car shop, a gym, an airport and a pet shop open, and secret ways lead from the town down to the sea.</p></li>
+    <li><time>December 24</time><p>Everybody in town gets a voice of their own. The record store and the art shop open, the map arrives, and a time car and a train around the whole town come last.</p></li>
+  </ul>
+  <h3 style="margin-top:20px">What the young testers changed</h3>
+  <ul class="tl heard">
+    <li><time>Blocky faces</time><p>People, cars and houses all got rounder.</p></li>
+    <li><time>Lost each other in town</time><p>Now a button helps two players find one another.</p></li>
+    <li><time>Stuck on a letter</time><p>Now the right answer starts to glow after a few seconds.</p></li>
+    <li><time>Driving through red lights</time><p>Now a police officer stops the car, explains the rule, and asks a question about it.</p></li>
+    <li><time>An older iPad</time><p>It still has to work there, so every new part is written for iPadOS 12 too.</p></li>
   </ul>
 </div></section>
 
