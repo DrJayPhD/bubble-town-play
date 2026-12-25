@@ -14,7 +14,7 @@
 (function(){
 "use strict";
 if(window.Link) return;
-var URL_ = 'drjayphd.github.io/bubble-town-play/game', ask = null, last = '', said = '', typing = false, typed = '', ok = '', VER = 13;
+var URL_ = 'play.drjay.phd/game', ask = null, last = '', said = '', typing = false, typed = '', ok = '', VER = 13;
 var KEYS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';                      // the letters and numbers a code can have
 function el(id){ return document.getElementById(id); }
 function nameOf(id){ return diverName(playerDef(id)); }
