@@ -175,10 +175,10 @@ function flyTick(dt){
     if(A.y < -950 && A.h < 330){ g = Math.max(g, .12); warn('Hills ahead! Climb and turn away.'); } if(A.h > 1100) g = Math.min(g, -.02); A.g = mix(A.g || 0, g, Math.min(1, dt*1.7)); var rl = (m ? m.r*r2 : 0) + A.ex*.61; A.r = mix(A.r, clamp(rl, -.7, .7), Math.min(1, dt*2.2));
     dv = (A.thr - dg - G_*Math.sin(A.g))*7; A.v = clamp(A.v + dv*dt, 34, 163); A.p = A.g + clamp((9*Math.pow(60/A.v, 2) - 2.2 - A.fl*2.6)*RAD, -.08, .22) - (A.flare || 0);
     A.a = wrapA(A.a + Math.tan(A.r)*.85*(90/Math.max(50, A.v))*dt); var s = A.v*SPD, c = Math.cos(A.g); A.x += Math.cos(A.a)*s*c*dt; A.y += Math.sin(A.a)*s*c*dt; A.vs = s*Math.sin(A.g); A.h += A.vs*dt; A.top = Math.max(A.top, A.h);
-    if(A.stall && A.t > A.warnT + 1){ A.warnT = A.t; Audio_.tone(620, .45, 'square', .035); if(A.v < stall) warn('Stall! Push the nose down and add power.'); }
+    if(A.stall && A.t > A.warnT + 1){ A.warnT = A.t; if(A.v < stall) warn('Stall! Push the nose down and add power.'); }
     if(A.v > 129 && A.t > (A.yT || 0) + 9){ A.yT = A.t; warn('That is the yellow arc. Slow down a little.'); }
     if(A.x < -2200 || A.x > 5600 || A.y < -2300 || A.y > 3000){ warn('Let us turn back to the town.'); A.a = lerpA(A.a, Math.atan2(300 - A.y, 1400 - A.x), dt*.6); }
-    if(A.h <= 0){ A.h = 0; var sink = -A.vs, on = Math.abs(A.y - RY) < 60 && A.x > RX0 && A.x < RX1; if(sink > 17 && A.bounce < 1){ A.bounce++; A.g = .035; A.h = .6; Audio_.thud(); coach('Boing! Hold it steady.'); } else { A.air = 0; A.g = 0; A.thr = Math.min(A.thr, .1); Audio_.tone(1500, .12, 'sawtooth', .03); Audio_.thud(); A.smooth = !on ? 'A landing on the grass!' : sink < 9 ? 'A very smooth landing!' : 'A good landing!'; if(!A.stage) A.brake = 1; hud(); } }
+    if(A.h <= 0){ A.h = 0; var sink = -A.vs, on = Math.abs(A.y - RY) < 60 && A.x > RX0 && A.x < RX1; if(sink > 17 && A.bounce < 1){ A.bounce++; A.g = .035; A.h = .6; Audio_.thud(); if(on) Amb.screech(.7); coach('Boing! Hold it steady.'); } else { A.air = 0; A.g = 0; A.thr = Math.min(A.thr, .1); if(on) Amb.screech(1); Audio_.thud(); A.smooth = !on ? 'A landing on the grass!' : sink < 9 ? 'A very smooth landing!' : 'A good landing!'; if(!A.stage) A.brake = 1; hud(); } }
   }
 }
 /* looking around: drag on the windshield, or tap See the town */

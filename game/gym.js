@@ -241,7 +241,7 @@ function open(){
 }
 function close(){ if(!G) return; Spar.gone(); G = null; API.on = false; box.hidden = true; box.innerHTML = ''; try{ speechSynthesis.cancel(); }catch(e){} if(window.Town3D && Town3D.reset) Town3D.reset(); var b = document.querySelector('#boatBar'); b.dataset.key = ''; if(dv2 && scene === 'drive'){ b.hidden = false; driveBar(); showPads(true); if(Life.pads) Life.pads(); } }
 /* move both partners to a new pose */
-function pose(a, b, now){ var x = cur(); G.a0 = now || !x.a ? a : x.a; G.b0 = now || !x.b ? b : x.b; G.a = a; G.b = b || null; G.k = now ? 1 : 0; }
+function pose(a, b, now){ var x = cur(); G.a0 = now || !x.a ? a : x.a; G.b0 = now || !x.b ? b : x.b; G.a = a; G.b = b || null; G.k = now ? 1 : 0; if(!now){ Amb.cloth(); if((a && G.a0 && G.a0.p[1] - a.p[1] > 9) || (b && G.b0 && G.b0.p[1] - b.p[1] > 9)) G.slam = 1; } }
 function cur(){ var k = G.k < 1 ? G.k*G.k*(3 - 2*G.k) : 1; return {a:G.a ? mix(G.a0, G.a, k) : null, b:G.b ? mix(G.b0 || G.b, G.b, k) : null}; }
 function at(m, i, now){ var s = m.s[i]; G.m = m; G.i = i; pose(s[3], s[4], now); if(s[5]) G.hit = s[5]; }
 
@@ -319,7 +319,7 @@ function looks(){
   if(G.lk) return G.lk; return [L(me, me.shirt, k ? '#22262e' : b[1], b[2] || b[1], 0), L(p, p.shirt === me.shirt ? '#f2f2ee' : p.shirt, W, W, 2)];
 }
 function tick(dt){
-  if(!G) return; if(!dv2 || scene !== 'drive') return close(); G.t += dt; if(room()) return Spar.walkTick(dt); if(G.mode === 'match') Spar.matchTick(dt); if(!G) return; if(G.k < 1) G.k = Math.min(1, G.k + dt/.95); if(G.hit && G.k > .85){ G.bag = G.hit; G.hit = 0; Audio_.thud(); } G.bag *= Math.exp(-dt*1.5);
+  if(!G) return; if(!dv2 || scene !== 'drive') return close(); G.t += dt; if(room()) return Spar.walkTick(dt); if(G.mode === 'match') Spar.matchTick(dt); if(!G) return; if(G.k < 1) G.k = Math.min(1, G.k + dt/.95); if(G.slam && G.k > .8){ G.slam = 0; Amb.slam(); } if(G.hit && G.k > .85){ G.bag = G.hit; G.hit = 0; Audio_.thud(); } G.bag *= Math.exp(-dt*1.5);
   if(!G.drag && G.spin !== 0) G.yaw += dt*(G.mode === 'home' || G.mode === 'prize' ? .16 : 0);
   if(G.demo && G.k >= 1){ G.loop += dt; if(G.loop > 1.1){ G.loop = 0; var m = G.demo, n = G.i + 1; if(G.m !== m) at(m, 0); else if(n < m.s.length) at(m, n); else if(G.once){ G.once = 0; G.demo = null; step(m, m.s.length - 1); } else { if(G.wait){ G.wait = 0; at(m, 0); } else G.wait = 1; } } }
 }

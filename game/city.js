@@ -405,6 +405,7 @@ function edgeNear(D){ return edges().some(function(e){ return Math.hypot(e[0] - 
 function visit(id){
   var k = city().lots[id], q = KINDS[k], C = city(), day = dayKey(), first; C.seen = C.seen || {}; first = C.seen[id] !== day; if(first){ C.seen[id] = day; C.br += 2; keep(); }
   if(k === 'pets' && window.Pets){ if(first) toast('+2 🧱 The people say thank you!'); return Pets.open(); }
+  if(window.Desk && Desk.has(k)){ if(first) toast('+2 🧱 The people say thank you!'); if(window.Amb) Amb.door(); return Desk.open(k, '', function(b){ plBtn(b, '🏗️ Change this lot', function(){ lotPanel(id); }, 'ghost'); }); }
   placeShow('🏙️ Your city', q.n, null, q.visit + (first ? ' The people gave you 2 bricks to say thank you.' : ''), function(b){ bricks(b); plBtn(b, '🏗️ Change this lot', function(){ lotPanel(id); }, 'ghost'); });
 }
 

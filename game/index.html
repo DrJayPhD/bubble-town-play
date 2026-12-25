@@ -198,6 +198,7 @@ table.habits td{text-align:center;padding:5px 3px;border-top:1px solid rgba(125,
 table.habits td.hn{text-align:left;white-space:nowrap}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));grid-gap:8px;margin-top:8px}
 .grid3 .tile{padding:8px 6px;text-align:center;font-weight:700;color:#eaf9ff}
+@media (max-height:480px){#lPlace .eyebrow:first-child{display:none}#lPlace #plTitle{font-size:22px;margin:0}#lPlace #plSay{font-size:15px;margin:2px 0 4px}}
 .plHead{display:grid;grid-template-columns:120px 1fr;grid-gap:12px;align-items:center}
 .plHead canvas{width:120px;height:100px}
 .plHead canvas[hidden]{display:none}
@@ -3986,6 +3987,7 @@ let pumpT = 0;
 function enterPlace(id){
   const T = town(), p = PLACES.find(x=>x.id === id), f = p.who ? FOLKS[p.who] : null, nm = kidName(), easy = save.mode === 'easy';
   if(f) meet(p.who);
+  if(id !== 'park' && id !== 'gas') Amb.door();
   const eye = p.ic + ' ' + p.name;
   if(id === 'cars') return Garage.shop();
   if(id === 'salon') return Looks.salon();
@@ -4155,7 +4157,7 @@ function enterPlace(id){
         Audio_.great(); eating = true;
         placeSay((gift ? 'Oh, no pearls? This one is a gift from me! ' : '') + (all ? 'Wow, everything on top! That is the fanciest cone in town!' : L.length ? (scoops.length === 3 ? 'Wow, a triple with ' : 'Yum, ' + scoops[scoops.length - 1].en + ' with ') + (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' : '') + L[L.length - 1] + '!' : scoops.length === 3 ? 'Wow, a triple! Yum yum yum!' : 'Yum! Enjoy!'));
         if(window.Life && Life.remember) Life.remember('icecream', '🍦', 'I made my own ice cream cone at Sunny’s shop');
-        const bite = ()=>{ if(!c.isConnected && !document.body.contains(c)) return; bites++; Audio_.crunch(); if(bites < 5){ draw(); setTimeout(bite, 650); return; } scoops = []; tops = {}; bites = 0; eating = false; tiles.forEach(x=>{ x.className = 'tile'; }); draw(); };
+        const bite = ()=>{ if(!c.isConnected && !document.body.contains(c)) return; bites++; Amb.lick(bites - 1); if(bites < 5){ draw(); setTimeout(bite, 650); return; } scoops = []; tops = {}; bites = 0; eating = false; tiles.forEach(x=>{ x.className = 'tile'; }); draw(); };
         setTimeout(bite, 900);
         if(T.q.sunny !== 3) helped('sunny', 5); });
     });
@@ -8383,6 +8385,7 @@ function step(){
   const t = now();
   let dt = t - last; last = t;
   dt = Math.min(dt, 0.05);
+  if(window.Amb) Amb.tick(dt);
   if(window.Life && Life.pass && scene !== 'drive' && scene !== 'title') Life.pass(dt);      // the day goes on wherever you are
 
   if(scene === 'title'){
@@ -8435,19 +8438,19 @@ requestAnimationFrame(frame);
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="help.js?v=1"></script>
 <script src="sounds.js?v=1"></script>
-<script src="voices.js?v=6"></script>
+<script src="voices.js?v=7"></script>
 <script src="house.js?v=12"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=13"></script>
 <script src="link.js?v=11"></script>
-<script src="city.js?v=14"></script>
+<script src="city.js?v=15"></script>
 <script src="parking.js?v=4"></script>
-<script src="townlife.js?v=21"></script>
+<script src="townlife.js?v=22"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=12"></script>
-<script src="gym.js?v=3"></script>
+<script src="gym.js?v=4"></script>
 <script src="spar.js?v=2"></script>
-<script src="plane.js?v=3"></script>
+<script src="plane.js?v=4"></script>
 <script src="santa.js?v=1"></script>
 <script src="deep.js?v=4"></script>
 <script src="pets.js?v=4"></script>
@@ -8458,12 +8461,14 @@ requestAnimationFrame(frame);
 <script src="train.js?v=2"></script>
 <script src="looks.js?v=1"></script>
 <script src="play.js?v=1"></script>
-<script src="menu.js?v=1"></script>
+<script src="amb.js?v=1"></script>
+<script src="desks.js?v=1"></script>
+<script src="menu.js?v=2"></script>
 <script src="map.js?v=5"></script>
 <script src="town3d.js?v=22"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
-(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times Train Looks Play Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
+(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times Train Looks Play Amb Desk Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
   try{ n = +sessionStorage.getItem('bt.again') || 0; if(!miss.length) sessionStorage.removeItem('bt.again'); else if(n < 2){ sessionStorage.setItem('bt.again', n + 1); setTimeout(function(){ location.reload(); }, 400 + n*1500); } }catch(e){} })();
 </script>
 

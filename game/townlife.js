@@ -377,7 +377,7 @@ function mount(k){
   var F = dv2.foot; if(!F) return; F.ride = k; pads(); Audio_.pop();
   if(k === 'bike'){ bell(); toast('🚲 Ring ring! Ride in the green lane'); remember('bike', '🚲', 'I rode my bicycle around town'); }
 }
-function getIn(){ var D = dv2, c = D.foot.car; D.x = c.x; D.y = c.y; D.a = c.a; D.foot = null; D.v = 0; D.auto = D.goal = null; pads(); Audio_.thud(); }
+function getIn(){ var D = dv2, c = D.foot.car; D.x = c.x; D.y = c.y; D.a = c.a; D.foot = null; D.v = 0; D.auto = D.goal = null; pads(); Audio_.thud(); Amb.starter(); }
 function callCar(){
   var D = dv2, c = D.foot.car, best = null, bd = 1e9;
   ROADS.forEach(function(r){ var px = clamp(D.x, Math.min(r.x1, r.x2), Math.max(r.x1, r.x2)), py = clamp(D.y, Math.min(r.y1, r.y2), Math.max(r.y1, r.y2)), d = dist(D.x, D.y, px, py); if(r.name && d < bd){ bd = d; best = [px, py, r]; } });
@@ -518,16 +518,16 @@ function startEvent(){
 function eventTick(dt){
   var D = dv2; evT -= dt; if(evT <= 0 && !parade){ evT = 55 + Math.random()*35; if(!ev) startEvent(); }
   if(ev){ ev.t += dt; ev.m -= dt;
-    if(ev.k === 'carol' && ev.m <= 0){ var near = dist(D.x, D.y, CAROL[0], CAROL[1]) < 420; ev.n = (ev.n || 0) + 1; ev.m = near ? tune(holiday() ? (ev.n % 2 ? JOY : BELLS) : TWINK, .06) + .8 : 1; }
+    if(ev.k === 'carol' && ev.m <= 0){ var near = dist(D.x, D.y, CAROL[0], CAROL[1]) < 520; ev.n = (ev.n || 0) + 1; ev.m = near ? Amb.choir(holiday()) + 1.5 : 1; if(near) ev.life = Math.max(ev.life, ev.t + ev.m); }
     if(ev.c && ev.m <= 0 && dist(D.x, D.y, ev.c.x, ev.c.y) < 500){ if(ev.k === 'fire'){ Audio_.sweep(500, 800, .4, 'sine', .035); Audio_.sweep(800, 500, .4, 'sine', .035, .42); ev.m = .9; } else ev.m = tune(TWINK.slice(0, 7), .035) + 2; }
-    if(ev.t > ev.life){ if(!ev.c) ev = null; else if(!seen(ev.c.x, ev.c.y, 60)){ cars.splice(cars.indexOf(ev.c), 1); ev = null; } } }
+    if(ev.t > ev.life){ if(!ev.c){ ev = null; if(!parade) Amb.end(); } else if(!seen(ev.c.x, ev.c.y, 60)){ cars.splice(cars.indexOf(ev.c), 1); ev = null; } } }
   if(dog){ var d = dist(dog.x, dog.y, D.x, D.y);
     if(dog.follow){ if(d > 30){ var s = Math.min(d - 28, Math.max(120, d*2)*dt); dog.d = D.x > dog.x ? 1 : -1; dog.x += (D.x - dog.x)/d*s; dog.y += (D.y - dog.y)/d*s; dog.mv = 1; } else dog.mv = 0; }
     else { if(dist(dog.x, dog.y, dog.tx, dog.ty) < 6){ dog.tx = dog.hx + Math.random()*180 - 90; dog.ty = dog.hy + Math.random()*90 - 45; } var a = Math.atan2(dog.ty - dog.y, dog.tx - dog.x); dog.x += Math.cos(a)*50*dt; dog.y += Math.sin(a)*50*dt; dog.d = Math.cos(a) > 0 ? 1 : -1; dog.mv = 1; } }
   // somebody in the street needs a hand
   askT -= dt; if(askT <= 0){ askT = 35; if(!job && !peds.some(function(p){ return p.ask; })){ var q = peds.filter(function(p){ return p.st === 'walk' && !p.home && !p.kid && dist(p.x, p.y, D.x, D.y) < 900; }); if(q.length){ var w = pick(q); askN = (askN + 1 + Math.floor(Math.random()*(ASKS.length - 1))) % ASKS.length; w.ask = ASKS[askN]; w.t = 60; } } }
   peds.forEach(function(p){ if(p.ask && !job && p.t < 1) p.ask = null; });
-  if(parade){ parade.t += dt; parade.m -= dt; if(parade.m <= 0){ var pn = paradeNear(D.x, D.y); parade.m = pn < 900 ? tune(holiday() ? BELLS : TWINK, .07*clamp(1.15 - pn/900, .12, 1)) + .2 : 1; }
+  if(parade){ parade.t += dt; parade.m -= dt; if(parade.m <= 0){ var pn = paradeNear(D.x, D.y); parade.m = pn < 1300 || parade.t < PWAIT && D.y > 500 ? Amb.band(holiday()) + .1 : 1; }
     if(paradeNear(D.x, D.y) < 420 && Math.random() < dt*14) fx.push({k:'p', x:D.x + Math.random()*700 - 350, y:D.y + Math.random()*300 - 150, h:160, vx:Math.random()*30 - 15, vy:0, vh:-30, c:pick(PARTY), r:3, t:0, life:3, fl:1}); if(parade.t > PEND){ parade = null; pdOff = D.t + 45; toast('🎉 What a parade! Thank you for coming'); } else paradeFun(D, dt); }
   else if(Net.st === 'on' && !(pdOff > D.t)) peerList().forEach(function(q){ if(!parade && q.s && q.s.sc === 'drive' && q.s.pd > 0 && q.s.pd < PEND - 12) startParade(q.s.pd, q.s.nm); });
 }
@@ -1008,7 +1008,7 @@ function act(id){
   else if(id === 'jobs') jobsMenu(); else if(id === 'mem') memoryBook(); else if(id === 'biz') bizPanel();
   else if(id === 'ped'){ i = nearPed(); if(i) talkPed(i); }
   else if(id === 'sing'){ if(!ev || ev.sang) return toast('🎵 La la la!'); ev.sang = 1; D.foot.wave = D.t + 3; toast('🎵 Beautiful! +3 🫧'); pay(3); remember('carol', '🎶', holiday() ? 'I sang with the carolers' : 'I sang with the choir'); }
-  else if(id === 'cone'){ if(ev && !ev.ate){ ev.ate = 1; pay(2); toast('🍦 Yum! +2 🫧'); remember('ice', '🍦', 'I got a cone from the ice cream truck'); } else toast('One is enough for today!'); }
+  else if(id === 'cone'){ if(ev && !ev.ate){ ev.ate = 1; [0, 1, 2, 3, 4, 5].forEach(function(k){ setTimeout(function(){ Amb.lick(k); }, 300 + k*520); }); pay(2); toast('🍦 Yum! +2 🫧'); remember('ice', '🍦', 'I got a cone from the ice cream truck'); } else toast('One is enough for today!'); }
   else if(id === 'manger') placeShow('✨ By the church', 'The manger', null, '“For unto you is born this day in the city of David a Saviour, which is Christ the Lord.” Luke 2:11', function(){ remember('manger', '✨', 'I visited the manger by the church'); });
   else bizAct(id);
 }
@@ -1224,7 +1224,7 @@ window.Life = {
   carAhead:function(x, y, a, len){ var b = null; cars.forEach(function(c){ var p = carPos(c); if(ahead([x, y], a, p[0], p[1], len, 20)){ var d = dist(x, y, p[0], p[1]); if(b === null || d < b) b = d; } }); return b; },
   white:holiday, pass:function(dt){ clock = (clock + dt/DAY) % 1; }, ground:function(c){ return holiday() ? '#e6eff4' : c; },
   peer:safe(function(g, x, y, z, f, t){ person(g, x, y, z, look3(f), {ph:t, ride:f.rd || '', h:f.jh || 0, dir:Math.cos(f.fh) >= 0 ? 1 : -1, mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); }),
-  _:function(){ return {peds:peds, cars:cars, items:items, santa:santa, ev:ev, job:job, parade:parade, errs:errs, clock:clock, dog:dog, setClock:function(c){ clock = c; }, event:startEvent, parade_:startParade, paradeAt:paradeAt, PEND:PEND, biz:biz, sim:simHours, demand:demand, share:share, places:function(){ return ORN.concat(SPOTS, [[GREEN.x, GREEN.y], TREE, MANGER, CAROL, BALL0]).filter(function(p){ return inSolid(p[0], p[1], 5); }); }}; }
+  _:function(){ return {peds:peds, cars:cars, items:items, santa:santa, ev:ev, job:job, parade:parade, errs:errs, clock:clock, dog:dog, setClock:function(c){ clock = c; }, event:startEvent, parade_:startParade, paradeAt:paradeAt, PEND:PEND, near:paradeNear, biz:biz, sim:simHours, demand:demand, share:share, places:function(){ return ORN.concat(SPOTS, [[GREEN.x, GREEN.y], TREE, MANGER, CAROL, BALL0]).filter(function(p){ return inSolid(p[0], p[1], 5); }); }}; }
 };
 // the neighbors get the same standing-up look as everybody else
 window.drawFolkTop = function(g, x, y, z, f, t, wave, color){ person(g, x, y, z, color ? Object.assign({}, f, {shirt:color}) : f, {ph:t, wave:wave, mv:!!f.walk, dir:1}); };
