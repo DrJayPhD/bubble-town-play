@@ -13,19 +13,22 @@
 "use strict";
 if(window.Looks) return;
 var SKINS = ['#f7dcc6', '#f0cfb4', '#e2b48c', '#c68a5e', '#8d5a3b', '#5f3a26'];
-var STYLES = [['pony', 'Ponytail'], ['long', 'Long'], ['braids', 'Braids'], ['bun', 'Bun'], ['bob', 'Bob'], ['curly', 'Curly'], ['short', 'Short'], ['spiky', 'Spiky']];
+var STYLES = [['pony', 'Ponytail'], ['long', 'Long'], ['braids', 'Braids'], ['bun', 'Bun'], ['bob', 'Bob'], ['curly', 'Curly'], ['short', 'Short'], ['spiky', 'Spiky'], ['side', 'Side part'], ['flat', 'Flat top']];
+/* which styles belong to whom. The children' list stays as it always was */
+var FOR = {g:['pony', 'long', 'braids', 'bun', 'bob', 'curly', 'short', 'spiky'], b:['short', 'side', 'spiky', 'curly'], man:['short', 'flat', 'side', 'curly', 'spiky', 'bald']};
+function list(kind, g){ return kind === 'papa' ? FOR.man : kind !== 'mama' && g === 'b' ? FOR.b : FOR.g; }
 var HN = ['golden', 'light blonde', 'honey', 'brown', 'dark brown', 'black', 'silver', 'red', 'dark red', 'pink', 'blue', 'purple', 'green'];
-function ok(h){ return h === 'bald' || STYLES.some(function(s){ return s[0] === h; }); }
 function base(kind){ return kind === 'papa' ? {g:'b', s:0, h:'short', gl:0, b:1, c:1} : kind === 'mama' ? {g:'g', s:0, h:'bun', gl:0, b:0, c:1} : {g:'g', s:0, h:'pony', gl:0, b:0, c:1}; }
 function norm(o, kind){
   var d = base(kind); if(typeof o === 'string'){ var m = /^([gb])([0-5])([a-z]{3,7})([01])([01])([01])$/.exec(o); o = m ? {g:m[1], s:+m[2], h:m[3], gl:+m[4], b:+m[5], c:+m[6]} : null; } if(!o || typeof o !== 'object') return d;
-  return {g:o.g === 'b' ? 'b' : 'g', s:SKINS[o.s] ? +o.s : 0, h:ok(o.h) ? o.h : d.h, gl:o.gl ? 1 : 0, b:o.b && kind === 'papa' ? 1 : 0, c:o.c === 0 ? 0 : 1};
+  var g = kind === 'papa' ? 'b' : kind === 'mama' ? 'g' : o.g === 'b' ? 'b' : 'g';
+  return {g:g, s:SKINS[o.s] ? +o.s : 0, h:list(kind, g).indexOf(o.h) >= 0 ? o.h : g === 'b' ? 'short' : d.h, gl:o.gl ? 1 : 0, b:o.b && kind === 'papa' ? 1 : 0, c:o.c === 0 ? 0 : 1};
 }
 function code(lk, kind){ var o = norm(lk, kind); return o.g + o.s + o.h + o.gl + o.b + o.c; }
 /* for drawDiver */
 function view(lk, kind){ var o = norm(lk, kind); return {g:o.g, skin:SKINS[o.s], style:o.h, gl:o.gl, beard:o.b}; }
 /* for the people in town */
-function town(lk, kind, hair, suit){ var o = norm(lk, kind), h = HAIRS[hair] || HAIRS[0], c = SUITS[suit] || SUITS[0]; return {kid:kind !== 'papa' && kind !== 'mama', boy:o.g === 'b' ? 1 : 0, skin:SKINS[o.s], hair:h, style:o.h, shirt:c, glasses:o.gl, beard:o.b ? h : 0, beanie:o.c, hatC:c}; }
+function town(lk, kind, hair, suit){ var o = norm(lk, kind), h = HAIRS[hair] || HAIRS[0], c = SUITS[suit] || SUITS[0]; return {kid:kind !== 'papa' && kind !== 'mama', boy:o.g === 'b' ? 1 : 0, man:kind === 'papa' ? 1 : 0, skin:SKINS[o.s], hair:h, style:o.h, shirt:c, glasses:o.gl, beard:o.b ? h : 0, beanie:o.c, hatC:c}; }
 
 /* ============================ CHOOSING ============================ */
 var W = null, box = null;
@@ -52,7 +55,7 @@ function paint(){
   var r; if(!W.o.salon){
     if(kid){ r = row(B, 'I am a'); [['g', '👧 Girl', 'pony'], ['b', '👦 Boy', 'short']].forEach(function(q){ var b = pick(r, k.g === q[0], function(){ if(k.g === q[0]) return; k.g = q[0]; k.h = q[2]; }); b.textContent = q[1]; b.style.fontSize = '18px'; b.style.padding = '12px 20px'; }); }
     r = row(B, 'Skin'); SKINS.forEach(function(q, i){ dot(r, q, k.s === i, function(){ k.s = i; }, 'Skin ' + (i + 1)); }); }
-  r = row(B, 'Hair style'); STYLES.concat(W.kind === 'papa' ? [['bald', 'No hair']] : []).forEach(function(q){ var b = pick(r, k.h === q[0], function(){ k.h = q[0]; }), f = town(k, W.kind, s.hair, s.suit); f.style = q[0]; f.glasses = 0; b.appendChild(person(f, 58, 62, 1.28)); b.appendChild(el('span', 'display:block;margin-top:2px', q[1])); });
+  r = row(B, 'Hair style'); list(W.kind, k.g).map(function(h){ return STYLES.concat([['bald', 'No hair']]).filter(function(q){ return q[0] === h; })[0]; }).forEach(function(q){ var b = pick(r, k.h === q[0], function(){ k.h = q[0]; }), f = town(k, W.kind, s.hair, s.suit); f.style = q[0]; f.glasses = 0; b.appendChild(person(f, 58, 62, 1.28)); b.appendChild(el('span', 'display:block;margin-top:2px', q[1])); });
   r = row(B, 'Hair color'); HAIRS.forEach(function(q, i){ dot(r, q, s.hair === i, function(){ s.hair = i; }, HN[i]); });
   if(!W.o.salon){ r = row(B, 'Clothes'); SUITS.forEach(function(q, i){ dot(r, q, s.suit === i, function(){ s.suit = i; }, 'Clothes color ' + (i + 1)); }); }
   r = row(B, 'And'); var b1 = pick(r, !!k.gl, function(){ k.gl = k.gl ? 0 : 1; }); b1.textContent = '👓 Glasses'; if(W.kind === 'papa'){ var b2 = pick(r, !!k.b, function(){ k.b = k.b ? 0 : 1; }); b2.textContent = '🧔 Beard'; } var b3 = pick(r, !!k.c, function(){ k.c = k.c ? 0 : 1; }); b3.textContent = '🧢 Winter hat in the snow';
@@ -69,14 +72,14 @@ function salon(){
     if(L.salon.n) b.appendChild(el('p', 'margin:12px 0 0', '⭐ Happy customers: ' + L.salon.n)); });
 }
 function cust(){
-  var e = save.mode === 'easy', S = STYLES.map(function(s){ return s[0]; }), st = Math.floor(Math.random()*S.length), hc = Math.floor(Math.random()*HN.length), N = NAMES[Math.floor(Math.random()*NAMES.length)], skin = SKINS[Math.floor(Math.random()*6)], opt = [[st, hc]], t, g;
+  var e = save.mode === 'easy', nn = Math.floor(Math.random()*NAMES.length), N = NAMES[nn], boy = nn % 2, S = boy ? FOR.b.concat('flat') : FOR.g, st = Math.floor(Math.random()*S.length), hc = Math.floor(Math.random()*HN.length), skin = SKINS[Math.floor(Math.random()*6)], opt = [[st, hc]], t, g;
   while(opt.length < (e ? 3 : 4)){ t = opt.length === 1 ? [st, Math.floor(Math.random()*HN.length)] : opt.length === 2 ? [Math.floor(Math.random()*S.length), hc] : [Math.floor(Math.random()*S.length), Math.floor(Math.random()*HN.length)]; g = opt.every(function(o){ return !(o[0] === t[0] && o[1] === t[1]) && (o[1] === t[1] || far(HAIRS[o[1]], HAIRS[t[1]])); }); if(g) opt.push(t); }
-  opt.sort(function(){ return Math.random() - .5; }); var ask = 'Hello! I am ' + N + '. I would like ' + ({pony:'a ponytail', braids:'two braids', bun:'a bun', bob:'a bob'}[S[st]] ? {pony:'a ponytail', braids:'two braids', bun:'a bun', bob:'a bob'}[S[st]] + ', and ' + HN[hc] + ' hair' : S[st] + ', ' + HN[hc] + ' hair') + ', please.', tries = 0;
-  placeShow('✂️ Customer ' + (Q.n + 1) + ' of 3', N, {skin:skin, hair:'#8a8f98', style:'short', shirt:'#ffffff'}, ask, function(b){ var r = el('div', 'display:flex;flex-wrap:wrap'); b.appendChild(r); opt.forEach(function(o){ var c = el('button', 'border:3px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);border-radius:18px;margin:0 10px 10px 0;padding:8px 12px;cursor:pointer'); c.type = 'button'; c.setAttribute('aria-label', HN[o[1]] + ' ' + S[o[0]]); c.appendChild(person({kid:1, skin:skin, hair:HAIRS[o[1]], style:S[o[0]], shirt:'#ffffff'}, 88, 92, 1.95)); r.appendChild(c);
+  opt.sort(function(){ return Math.random() - .5; }); var ask = 'Hello! I am ' + N + '. I would like ' + ({pony:'a ponytail', braids:'two braids', bun:'a bun', bob:'a bob', side:'a side part', flat:'a flat top'}[S[st]] ? {pony:'a ponytail', braids:'two braids', bun:'a bun', bob:'a bob', side:'a side part', flat:'a flat top'}[S[st]] + ', and ' + HN[hc] + ' hair' : S[st] + ', ' + HN[hc] + ' hair') + ', please.', tries = 0;
+  placeShow('✂️ Customer ' + (Q.n + 1) + ' of 3', N, {skin:skin, hair:'#8a8f98', style:'short', shirt:'#ffffff'}, ask, function(b){ var r = el('div', 'display:flex;flex-wrap:wrap'); b.appendChild(r); opt.forEach(function(o){ var c = el('button', 'border:3px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);border-radius:18px;margin:0 10px 10px 0;padding:8px 12px;cursor:pointer'); c.type = 'button'; c.setAttribute('aria-label', HN[o[1]] + ' ' + S[o[0]]); c.appendChild(person({kid:1, boy:boy, skin:skin, hair:HAIRS[o[1]], style:S[o[0]], shirt:'#ffffff'}, 88, 92, 1.95)); r.appendChild(c);
       c.onclick = function(){ if(!Q) return; if(o[0] !== st || o[1] !== hc){ tries++; Audio_.nope(); c.style.opacity = .35; placeSay('Hmm, not quite. ' + ask.slice(ask.indexOf('I would'))); return; } snip(); Q.n++; var L = Life.saved(), tip = tries ? 1 : 2; L.salon.n++; Life.biz().coins += tip; persist(); toast('✂️ +' + tip + ' 💰 tip'); if(Q.n < 3) setTimeout(function(){ if(overlay && Q) cust(); }, 1100); else { Q = null; Life.remember('stylist', '✂️', 'I worked as a hair stylist'); setTimeout(function(){ if(overlay) salon(); }, 1300); } placeSay('I love it! Thank you!'); }; }); });
 }
 function far(a, b){ var p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16); return Math.abs((p >> 16) - (q >> 16)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 110; }
 function snip(){ for(var i=0; i<4; i++) Audio_.noise(.05, 5200, 2, .07, 'highpass', i*.13); Audio_.good(); }
 
-window.Looks = {SKINS:SKINS, STYLES:STYLES, norm:norm, code:code, view:view, town:town, open:open, shut:shut, salon:salon, on:function(){ return !!W; }, _:function(){ return {W:W, Q:Q, cust:cust}; }};
+window.Looks = {list:list, SKINS:SKINS, STYLES:STYLES, norm:norm, code:code, view:view, town:town, open:open, shut:shut, salon:salon, on:function(){ return !!W; }, _:function(){ return {W:W, Q:Q, cust:cust}; }};
 })();

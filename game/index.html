@@ -933,7 +933,7 @@ function pressA(){
   if(!overlay && scene === 'tunnel'){ tunnelDash(); return; }
   if(!overlay && scene === 'run'){ runJump(); return; }
   if(!overlay && scene === 'boat'){ boatJump(); return; }
-  if(!overlay && scene === 'drive'){ if(window.Rink && Rink.on) return Rink.A(); if(window.Race && Race.on) return Race.A(); if(window.Hwy && Hwy.on) return Hwy.A(); if(window.Sleigh && Sleigh.press()) return; if(window.Times && Times.on) Times.jump(); else if(window.Train && Train.on) Train.whistle(); else if(!(window.Life && Life.A())) honk(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Reef && Reef.on) return Reef.A(); if(window.Rink && Rink.on) return Rink.A(); if(window.Race && Race.on) return Race.A(); if(window.Hwy && Hwy.on) return Hwy.A(); if(window.Sleigh && Sleigh.press()) return; if(window.Times && Times.on) Times.jump(); else if(window.Train && Train.on) Train.whistle(); else if(!(window.Life && Life.A())) honk(); return; }
   if(overlay || scene !== 'ocean') return;
   Audio_.init();
   if(player.ride){ sharkTrick(); return; }
@@ -956,7 +956,7 @@ function pressB(){
   if(!overlay && scene === 'tunnel'){ tunnelBonk(); return; }
   if(!overlay && scene === 'run'){ runBonk(); return; }
   if(!overlay && scene === 'boat'){ boatHorn(); return; }
-  if(!overlay && scene === 'drive'){ if(window.Rink && Rink.on) return Rink.B(); if(window.Race && Race.on) return Race.B(); if(window.Hwy && Hwy.on) return Hwy.B(); if(window.Life && !(window.Times && Times.on) && !(window.Train && Train.on)) Life.B(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Reef && Reef.on) return Reef.B(); if(window.Rink && Rink.on) return Rink.B(); if(window.Race && Race.on) return Race.B(); if(window.Hwy && Hwy.on) return Hwy.B(); if(window.Life && !(window.Times && Times.on) && !(window.Train && Train.on)) Life.B(); return; }
   if(overlay || scene !== 'ocean') return;
   if(player.ride){ sharkHopOff(); return; }
   if(now() - player.bonkT < 0.55) return;
@@ -993,7 +993,7 @@ const wetLook = ()=>Object.assign(myLook(), {wet:1});      // in the water the m
 function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   // a slim girl in a wetsuit: ponytail with a bow, mask pushed up on her forehead
   look = look || myLook();
-  const kid = look.k === 'kid', papa = look.k === 'papa', mama = look.k === 'mama', girl = look.g ? look.g === 'g' : !papa, st = look.style || (papa ? 'short' : mama ? 'bun' : 'pony');
+  const kid = look.k === 'kid', papa = look.k === 'papa', mama = look.k === 'mama', girl = look.g ? look.g === 'g' : !papa, guy = !girl, st = look.style || (papa ? 'short' : mama ? 'bun' : 'pony');
   g.save(); g.translate(x, y); g.scale(face < 0 ? -s : s, s);
   g.rotate(Math.sin(t * 3) * 0.04);
   const kick = Math.sin(t * (kicking ? 14 : 5));
@@ -1022,7 +1022,7 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   // legs with flippers, kicking in turn
   for(const sg of [-1, 1]){
     g.save(); g.translate(sg * 1.7, 11.5); g.rotate(kick * .26 * sg);
-    g.strokeStyle = shade(suit, -30); g.lineWidth = 3.1; g.lineCap = 'round';
+    g.strokeStyle = shade(suit, -30); g.lineWidth = papa ? 4.1 : guy ? 3.5 : 3.1; g.lineCap = 'round';
     g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 8.5); g.stroke();
     const fg = g.createLinearGradient(0, 8, 0, 19);
     fg.addColorStop(0, '#45c4d8'); fg.addColorStop(1, '#1d8aa3');
@@ -1035,36 +1035,45 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   const bg = g.createLinearGradient(-6, -6, 5, 14);
   bg.addColorStop(0, shade(suit, 45)); bg.addColorStop(.5, suit); bg.addColorStop(1, shade(suit, -40));
   g.fillStyle = bg;
+  if(papa){                                   // broad shoulders and a strong chest
+    g.beginPath(); g.moveTo(-6, -4.9); g.quadraticCurveTo(-8.4, -4.2, -7.3, .4); g.lineTo(-4.8, 9.6); g.quadraticCurveTo(-4.6, 13, 0, 13);
+    g.quadraticCurveTo(4.6, 13, 4.8, 9.6); g.lineTo(7.3, .4); g.quadraticCurveTo(8.4, -4.2, 6, -4.9); g.quadraticCurveTo(0, -7, -6, -4.9); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = .8; g.beginPath(); g.moveTo(-4.4, 1.6); g.lineTo(-1, 2.2); g.moveTo(1.6, 2.2); g.lineTo(4.4, 1.6); g.stroke();
+  } else if(guy){                             // straight, no waist
+    g.beginPath(); g.moveTo(-4.9, -4.4); g.quadraticCurveTo(-5.7, -3.4, -5.4, 0); g.lineTo(-4.8, 9.6); g.quadraticCurveTo(-4.5, 13, 0, 13);
+    g.quadraticCurveTo(4.5, 13, 4.8, 9.6); g.lineTo(5.4, 0); g.quadraticCurveTo(5.7, -3.4, 4.9, -4.4); g.quadraticCurveTo(0, -6.4, -4.9, -4.4); g.fill();
+  } else {
   g.beginPath(); g.moveTo(-4.8, -4.2);
   g.quadraticCurveTo(-5.6, -.5, -3.6, 4); g.quadraticCurveTo(-3.1, 6.5, -4.6, 9.6);
   g.quadraticCurveTo(-4.4, 13, 0, 13); g.quadraticCurveTo(4.4, 13, 4.6, 9.6);
   g.quadraticCurveTo(3.1, 6.5, 3.6, 4); g.quadraticCurveTo(5.6, -.5, 4.8, -4.2);
-  g.quadraticCurveTo(0, -6.4, -4.8, -4.2); g.fill();
-  // a swirl of colour across the suit, and a little frill at the hips
+  g.quadraticCurveTo(0, -6.4, -4.8, -4.2); g.fill(); }
+  // a swirl of colour across the suit, and a little frill at the hips. Boys and men have a zipper and a belt
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.1;
-  g.beginPath(); g.moveTo(-4, -2.5); g.quadraticCurveTo(1, 1, 3.2, 5); g.stroke();
+  if(guy){ g.beginPath(); g.moveTo(.4, -5); g.lineTo(.4, papa ? .4 : 6.6); g.stroke(); g.strokeStyle = '#26323c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-4.8, 9); g.lineTo(4.8, 9); g.stroke(); g.fillStyle = '#ffd479'; g.fillRect(-.9, 8.1, 2.4, 1.8); }
+  else { g.beginPath(); g.moveTo(-4, -2.5); g.quadraticCurveTo(1, 1, 3.2, 5); g.stroke(); }
   if(girl){ g.fillStyle = shade(suit, 55);
   g.beginPath(); g.moveTo(-4.7, 9.4);
   for(let i=0; i<=6; i++) g.quadraticCurveTo(-4.7 + i*1.57 - .8, 12.2, -4.7 + i*1.57, 10.2);
   g.lineTo(4.7, 9.4); g.closePath(); g.fill(); }
   // arms, slim
-  g.strokeStyle = shade(suit, 15); g.lineWidth = 2.5; g.lineCap = 'round';
+  const ar = papa ? 5.8 : guy ? 4.4 : 3.8; g.strokeStyle = shade(suit, 15); g.lineWidth = papa ? 3.9 : guy ? 2.9 : 2.5; g.lineCap = 'round';
   let hR, hL;
   if(hold){                                   // both hands on something, e.g. a shovel
     hR = [hold.x, hold.y]; hL = [hold.x - 2, hold.y + 1];
-    g.beginPath(); g.moveTo(3.8, -2.5); g.lineTo(hR[0], hR[1]); g.stroke();
-    g.beginPath(); g.moveTo(-3.8, -2.5); g.quadraticCurveTo(2, hold.y + 4, hL[0], hL[1]); g.stroke();
+    g.beginPath(); g.moveTo(ar, -2.5); g.lineTo(hR[0], hR[1]); g.stroke();
+    g.beginPath(); g.moveTo(-ar, -2.5); g.quadraticCurveTo(2, hold.y + 4, hL[0], hL[1]); g.stroke();
   } else {
     const aw = Math.sin(t * 4) * 0.35;
-    hR = [9.5, 3 + aw*5]; hL = [-8.5, 4 - aw*5];
-    g.beginPath(); g.moveTo(3.8, -2.5); g.quadraticCurveTo(7, 0, hR[0], hR[1]); g.stroke();
-    g.beginPath(); g.moveTo(-3.8, -2.5); g.quadraticCurveTo(-6.5, 0, hL[0], hL[1]); g.stroke();
+    hR = [ar + 5.7, 3 + aw*5]; hL = [-ar - 4.7, 4 - aw*5];
+    g.beginPath(); g.moveTo(ar, -2.5); g.quadraticCurveTo(ar + 3.2, 0, hR[0], hR[1]); g.stroke();
+    g.beginPath(); g.moveTo(-ar, -2.5); g.quadraticCurveTo(-ar - 2.7, 0, hL[0], hL[1]); g.stroke();
   }
   g.fillStyle = skin;
-  g.beginPath(); g.arc(hR[0], hR[1], 1.35, 0, 7); g.fill();
-  g.beginPath(); g.arc(hL[0], hL[1], 1.35, 0, 7); g.fill();
+  g.beginPath(); g.arc(hR[0], hR[1], papa ? 1.9 : 1.35, 0, 7); g.fill();
+  g.beginPath(); g.arc(hL[0], hL[1], papa ? 1.9 : 1.35, 0, 7); g.fill();
   // neck and face
-  g.fillStyle = skin; g.fillRect(-1.3, -7, 2.6, 3);
+  g.fillStyle = skin; if(papa) g.fillRect(-2.2, -7.4, 5, 3.4); else g.fillRect(-1.3, -7, 2.6, 3); if(papa){ roundRect(g, -4.6, -11.4, 10.6, 6.6, 2.8); g.fill(); }
   g.beginPath(); g.ellipse(.6, -12, 6.3, 6.8, 0, 0, 7); g.fill();
   // hair: a smooth cap and side-swept bangs
   const hg = g.createLinearGradient(0, -20, 0, -8);
@@ -1077,7 +1086,9 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   g.quadraticCurveTo(4, -16.4, -.6, -14.6);
   g.quadraticCurveTo(-3.6, -13, -4.2, -8.5); g.closePath(); g.fill(); g.stroke();
   }
-  if(st !== 'short' && st !== 'spiky' && st !== 'curly' && st !== 'bald'){ g.beginPath(); g.moveTo(-5.8, -9); g.quadraticCurveTo(-6.6, -4, -4.6, -2.6); g.quadraticCurveTo(-4.9, -6, -4.2, -8.5); g.fill(); }
+  if(st === 'flat'){ g.beginPath(); g.moveTo(-5.9, -8.8); g.lineTo(-6.8, -14.6); g.lineTo(-6.1, -21.2); g.lineTo(7, -21.2); g.lineTo(7.7, -13.4); g.quadraticCurveTo(4, -16.2, -1.2, -15.4); g.lineTo(-4, -13); g.lineTo(-4.4, -8.8); g.closePath(); g.fill(); g.stroke(); }
+  if(st === 'side'){ g.beginPath(); g.moveTo(-6, -14.6); g.bezierCurveTo(-5.4, -22.6, 5.6, -24.4, 9, -15.4); g.quadraticCurveTo(4.4, -17.4, -6, -14.6); g.closePath(); g.fill(); g.stroke(); }
+  if(st !== 'short' && st !== 'flat' && st !== 'side' && st !== 'spiky' && st !== 'curly' && st !== 'bald'){ g.beginPath(); g.moveTo(-5.8, -9); g.quadraticCurveTo(-6.6, -4, -4.6, -2.6); g.quadraticCurveTo(-4.9, -6, -4.2, -8.5); g.fill(); }
   // a bow in her hair
   if(kid && girl && look.acc !== 'flower'){
     const bow = /ff6f9c/i.test(suit) ? '#ffd479' : '#ff6f9c';
@@ -1098,9 +1109,9 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
     if(girl){
       g.beginPath(); g.moveTo(ex + .7, -12.7); g.lineTo(ex + 1.6, -13.5); g.stroke();
       g.beginPath(); g.moveTo(ex + .2, -12.9); g.lineTo(ex + .7, -14); g.stroke();
-    } else { g.lineWidth = .7; g.beginPath(); g.moveTo(ex - 1.2, -14.4); g.lineTo(ex + 1.3, -14.6); g.stroke(); }
+    } else { g.lineWidth = papa ? 1.1 : .9; g.strokeStyle = hairD; g.beginPath(); g.moveTo(ex - 1.3, -14.2); g.lineTo(ex + 1.4, -14.4); g.stroke(); }
   }
-  g.fillStyle = papa ? 'rgba(255,120,140,.15)' : 'rgba(255,120,140,.35)';
+  g.fillStyle = papa ? 'rgba(255,120,140,.12)' : guy ? 'rgba(255,120,140,.2)' : 'rgba(255,120,140,.35)';
   g.beginPath(); g.arc(-1.2, -9.4, 1.3, 0, 7); g.fill();
   g.beginPath(); g.arc(4.9, -9.4, 1.3, 0, 7); g.fill();
   if(papa && look.beard !== 0){               // a short, friendly beard
@@ -1109,7 +1120,7 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
     g.quadraticCurveTo(5.6, -8.2, 3.8, -8.2); g.quadraticCurveTo(1.8, -9.6, -.4, -8.2); g.quadraticCurveTo(-3, -8.2, -5, -11); g.fill();
   }
   if(mama){ g.fillStyle = '#ffd479'; g.beginPath(); g.arc(-4.9, -8.6, .9, 0, 7); g.fill(); }
-  g.strokeStyle = papa ? '#7a3a3a' : '#a4485a'; g.lineWidth = .65;
+  g.strokeStyle = guy ? '#7a3a3a' : '#a4485a'; g.lineWidth = .65;
   g.beginPath(); g.arc(1.8, -9.4, 1.5, .25*Math.PI, .8*Math.PI); g.stroke();
   if(look.gl && !look.wet){ g.strokeStyle = '#2b3138'; g.lineWidth = .7; g.beginPath(); g.arc(-.4, -11.6, 2, 0, 7); g.moveTo(5.6, -11.6); g.arc(3.6, -11.6, 2, 0, 7); g.moveTo(-2.4, -11.8); g.lineTo(-5.4, -12.2); g.stroke(); }
   if(look.wet){                               // in the water: over her eyes and nose, with the strap around her head
@@ -2760,7 +2771,7 @@ const Net = {peer:null, st:'off', code:'', peers:{}, sendT:0, mic:null, holding:
 const SCENE_SAYS = {title:'is choosing a diver', yard:'is in the backyard', drive:'is driving the car', tunnel:'is digging tunnels', maze:'is in the glowing cave',
   dive:'is diving down', ocean:'is swimming in Bubble Town', boat:'is out on the boat', run:'is in Coral Run', blocks:'is in the Snow Palace', show:'is dancing'};
 const WHERE_IC = {title:'🤔', yard:'🌻', drive:'🚗', tunnel:'⛏️', maze:'✨', dive:'🌊', ocean:'🐠', boat:'⛵', run:'🏃', blocks:'❄️', show:'💃', lMusic:'🎵', lDance:'💃', lDraw:'🎨', lMap:'🗺️', lHome:'🏠', lWord:'🔤', lDock:'🏝️', lChart:'⭐', lPlace:'🏪', lHouse:'🏡'};
-const whereIcon = f=>f.dr ? '💤' : f.ps ? '🐾' : f.rs ? '🎵' : f.po ? '🚓' : f.tm ? '⏰' : f.ik ? '⛸️' : f.rk ? '🏁' : f.hs ? '🏡' : f.ga ? '🔧' : WHERE_IC[f.ov] || WHERE_IC[f.sc] || '🙂';
+const whereIcon = f=>f.dr ? '💤' : f.ps ? '🐾' : f.rs ? '🎵' : f.po ? '🚓' : f.tm ? '⏰' : f.ik ? '⛸️' : f.rf ? '🏮' : f.rk ? '🏁' : f.hs ? '🏡' : f.ga ? '🔧' : WHERE_IC[f.ov] || WHERE_IC[f.sc] || '🙂';
 const tagName = f=>window.Tags ? Tags.short(f.nm) : f.nm;
 const LAYER_SAYS = {lMusic:'is in the Music Dome', lDance:'is in the Dance Dome', lDraw:'is in the Draw Lab', lHome:'is in the Home dome', lWord:'is at a letter door', lDock:'is visiting an island', lChart:'is looking at the treasure chart', lPlace:'is visiting the town', lHouse:'is in a house'};
 const FIXED_ROLES = ['diver1', 'diver2', 'papa', 'mama'];
@@ -2865,7 +2876,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, ik:window.Rink ? Rink.here() : 0, rk:window.Race ? Race.here() : 0, hw:window.Hwy ? Hwy.here() : 0, hd:window.Holi ? Holi.code() : '', fw:window.Holi ? Holi.fw() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pd:window.Life && scene === 'drive' && dv2 ? Life.parade() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, ik:window.Rink ? Rink.here() : 0, rf:window.Reef ? Reef.here() : 0, rk:window.Race ? Race.here() : 0, hw:window.Hwy ? Hwy.here() : 0, hd:window.Holi ? Holi.code() : '', fw:window.Holi ? Holi.fw() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pd:window.Life && scene === 'drive' && dv2 ? Life.parade() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), nn:hasName(me) ? 1 : 0, lk:window.Looks ? Looks.code(save && save.lk, me.look) : '', id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -2926,6 +2937,7 @@ function netNear(){
   if(window.Disc && Disc.on) return peerList().some(p=>p.s.rs);
   if(window.Cop && Cop.on) return peerList().some(p=>p.s.po);
   if(window.Times && Times.on) return Times.together();
+  if(window.Reef && Reef.on) return Reef.together();
   if(window.Rink && Rink.on) return Rink.together();
   if(window.Race && Race.on) return Race.together();
   if(window.Hwy && Hwy.on) return Hwy.together();
@@ -3024,7 +3036,7 @@ function friendSeaFP(proj, g, t){
   return list;
 }
 function drawRadar(t){
-  if(window.Garage && Garage.on || window.Gym && Gym.on || window.Plane && Plane.on || window.Pets && Pets.on || window.Disc && Disc.on || window.Race && Race.on || window.Hwy && Hwy.on) return;
+  if(window.Garage && Garage.on || window.Gym && Gym.on || window.Plane && Plane.on || window.Pets && Pets.on || window.Disc && Disc.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Reef && Reef.on) return;
   if(Net.st !== 'on' || !P || scene === 'title' || !peerList().length) return;
   if(scene === 'boat' && bt && bt.gaze) return;
   const g = ctx, R = 46, cx = VW - R - (scene === 'drive' ? 88 : 14), cy = scene === 'boat' ? 250 : 110;
@@ -3404,6 +3416,7 @@ function startDrive(from){
 function driveBar(){
   if(window.Train && Train.on) return Train.bar();
   if(window.Play && Play.on) return Play.bar();
+  if(window.Reef && Reef.on) return Reef.bar();
   if(window.Rink && Rink.on) return Rink.bar();
   if(window.Race && Race.on) return Race.bar();
   if(window.Hwy && Hwy.on) return Hwy.bar();
@@ -3465,6 +3478,7 @@ function updateDrive(dt){
   if(window.Art) Art.tick(dt);
   if(window.Gym && Gym.on) return Gym.tick(dt);
   if(window.Plane && Plane.on) return Plane.tick(dt);
+  if(window.Reef && Reef.tick(dt)) return;             // at the bottom of the sea
   if(window.Rink && Rink.tick(dt)) return;             // on the ice
   if(window.Race && Race.tick(dt)) return;             // at the raceway
   if(window.Hwy && Hwy.tick(dt)) return;               // on the highway
@@ -3524,6 +3538,7 @@ function drawDrive(t){
   if(window.Garage && Garage.on){ Garage.draw(ctx, t); return; }
   if(window.Pets && Pets.on){ Pets.draw(ctx, t); return; }
   if(window.Disc && Disc.on){ Disc.draw(ctx, t); return; }
+  if(window.Reef && Reef.on){ Reef.draw(ctx, t); return; }
   if(window.Times && Times.on){ Times.draw(ctx, t); return; }
   if(window.Rink && Rink.on){ Rink.draw(ctx, t); return; }
   if(window.Race && Race.on){ Race.draw(ctx, t); return; }
@@ -3609,6 +3624,7 @@ cv.addEventListener('pointerdown', e=>{ if(scene !== 'drive' || !dv2 || overlay)
   if(window.Garage && Garage.on) return Garage.down(e);
   if(window.Pets && Pets.on) return Pets.down(e);
   if(window.Disc && Disc.on) return Disc.down(e);
+  if(window.Reef && Reef.on) return Reef.down(e);
   if(window.Times && Times.on) return Times.down(e);
   if(window.Rink && Rink.on) return Rink.down(e);
   if(window.Race && Race.on || window.Hwy && Hwy.on) return;
@@ -3664,6 +3680,7 @@ const PLACES = [
   {id:'police',  name:'Police station', ic:'🚓', x:1462, y:1012, w:150, h:80, roof:'#2d4a86', stop:[1537, 1200]},
   {id:'airport', name:'Airport',       ic:'✈️', x:1040, y:-140, w:230, h:115, roof:'#2f6f95', stop:[1200, 75], who:'amy'},
   {id:'race',    name:'Raceway',       ic:'🏁', x:0, y:-90, w:180, h:120, roof:'#d9302f', stop:[90, 105]},
+  {id:'reef',    name:'Sea elevator',  ic:'🫧', x:1605, y:1296, w:90, h:90, roof:'#2f8f8a', stop:[1650, 1200]},
   {id:'holiday', name:'Holiday shop',  ic:'🎁', x:425, y:642, w:120, h:88, roof:'#2f8f4e', stop:[485, 800]},
   {id:'gas',     name:'Gus’s Gas',     ic:'⛽', x:1330, y:1288, w:220, h:130, roof:'#e84a4a', stop:[1440, 1335], who:'gus', open:true},
 ];
@@ -3834,6 +3851,8 @@ function drawTown(g, t, sx, sy, z){
       [['#1b1c20', 40], ['#33363d', 30], ['#b5485a', 15], ['#ffe08a', 4]].forEach(c=>{ g.fillStyle = c[0]; g.beginPath(); g.arc(x + w/2, y + h/2, c[1]*z, 0, 7); g.fill(); });
     } else if(p.id === 'gym'){
       ['#f6f6f2', '#9aa0a8', '#ffd23f', '#ff8a2f', '#2f9a55', '#2f62d0', '#22262e'].forEach((c, k)=>{ g.fillStyle = c; g.fillRect(x + (40 + k*26)*z, y + 78*z, 14*z, 36*z); });
+    } else if(p.id === 'reef'){
+      [['#a9e2f2', 38], ['#e6faff', 24]].forEach(c=>{ g.fillStyle = c[0]; g.beginPath(); g.arc(x + w/2, y + h/2, c[1]*z, 0, 7); g.fill(); });
     } else if(p.id === 'race'){
       for(let k=0; k<18; k++) for(let j=0; j<2; j++){ g.fillStyle = (k + j) % 2 ? '#ffffff' : '#1d232b'; g.fillRect(x + k*10*z, y + (50 + j*10)*z, 10*z, 10*z); }
     } else if(p.id === 'airport'){
@@ -3929,7 +3948,7 @@ function placeShow(eye, title, folk, say, body, who){
   const c = $('#plFace'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   c.hidden = !folk;
   if(folk){ if(folk.twins){ drawFolk(g, 72, 104, 1.05, folk, 1); drawFolk(g, 168, 108, 1.05, Object.assign({}, folk, {style:'short'}), 2.3, folk.shirt2); } else drawFolk(g, 120, 104, 1.45, folk, 1); }
-  placeSay(say); $('#plLeave').textContent = window.Pets && Pets.on || window.Disc && Disc.on ? 'Back to the shop' : window.Times && Times.on || window.Rink && Rink.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Cop && Cop.busy() ? 'Close' : 'Back to town';
+  placeSay(say); $('#plLeave').textContent = window.Pets && Pets.on || window.Disc && Disc.on ? 'Back to the shop' : window.Times && Times.on || window.Rink && Rink.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Reef && Reef.on || window.Cop && Cop.busy() ? 'Close' : 'Back to town';
   const b = $('#plBody'); b.innerHTML = ''; if(body) body(b);
   openLayer('lPlace');
 }
@@ -4021,6 +4040,7 @@ function enterPlace(id){
   if(id === 'police' && window.Cop) return Cop.open();
   if(id === 'airport' && window.Plane) return Plane.open();
   if(id === 'race') return Race.open();
+  if(id === 'reef') return Reef.station();
   if(id === 'holiday') return Holi.open();
   if(id === 'park'){
     return placeShow(eye, 'The park', null, T.q.kims === 1 ? 'The twins’ ball must be here somewhere. Drive along Bell Lane past the pond!' : 'What do you want to play on?', b=>Play.card(b));
@@ -5421,7 +5441,7 @@ function updateYard(dt){
       yard.asked = true;
       choose('The hole goes all the way down', 'How do you want to get to Bubble Town?',
         'There are tunnels under the yard, full of treasure. Or you can jump straight in.',
-        {ic:'⛏️', label:'Dig the tunnels', desc:'Find treasure on the way down', fn:startTunnel},
+        {ic:'⛏️', label:'Dig the tunnels', desc:buriedGold() ? '🧰 Your gold is down there!' : 'Find treasure on the way down', fn:startTunnel},
         {ic:'🌊', label:'Dive right in', desc:'Straight down to the water', fn:yardJump});
     }
   } else if(yard.phase === 'jump'){
@@ -5974,7 +5994,7 @@ const TLAYERS = [
   {to:1.01,a:'#52636a', b:'#3f5059', spk:['#6f858c','#33424a','#8aa3aa']},
 ];
 const TREASURE = {
-  pearl:{v:1}, gem:{v:4, msg:'A gem!'}, shell:{v:2, msg:'A seashell, way down here?'}, bone:{v:3, msg:'A fossil!'},
+  pearl:{v:1}, gem:{v:4, msg:'A gem!'}, shell:{v:2, msg:'A seashell, way down here?'}, bone:{v:3, msg:'A fossil!'}, gold:{v:0, msg:'🧰 Your gold from 600 years ago!'},
 };
 const BUGC = ['#b07cff','#ff8a5c','#58cf98','#ff6f9c','#ffc94f'];
 let tun = null;
@@ -6018,6 +6038,13 @@ function startTunnel(){
     if(grid[r][c] !== 1 || tun.items.some(o=>o.c === c && o.r === r)) continue;
     tun.items.push({c, r, k:kinds[(r0() * kinds.length) | 0], got:false, ph:R(0, 9)}); i++;
   }
+  // the gold she buried long ago (timeland.js): the same side, deep down
+  const buried = buriedGold();
+  if(buried){
+    const c = buried.at === 0 ? 1 : buried.at === 2 ? COLS - 2 : mid, r = Math.floor(ROWS * .62);
+    grid[r][c] = 1; tun.rocks = tun.rocks.filter(k=>!(k.c === c && k.r === r)); tun.items = tun.items.filter(o=>!(o.c === c && o.r === r));
+    tun.bugs = tun.bugs.filter(b=>!(b.r === r && Math.abs(b.c - c) < 2)); tun.items.push({c, r, k:'gold', got:false, ph:0}); tun.gold = buried;
+  }
   tun.crack = RI(5, ROWS - 5);
   if(grid[tun.crack][COLS - 1] === 2){ grid[tun.crack][COLS - 1] = 1; tun.rocks = tun.rocks.filter(k=>!(k.c === COLS - 1 && k.r === tun.crack)); }
   tun.p = {c:mid, r:0, x:(mid + .5)*cs, y:.5*cs, tc:mid, tr:0, moving:false, soil:false, face:1, hurt:0, stun:0, lx:0, ly:0};
@@ -6032,7 +6059,12 @@ function startTunnel(){
   tun.sg.globalCompositeOperation = 'source-over';
   scene = 'tunnel'; openLayer(null); showHud(true);
   setSkip('Skip ›', ()=>{ if(scene === 'tunnel') startDive(); });
-  toast('Dig down to Bubble Town!');
+  if(tun.gold){ const say = 'Your gold is down there! You buried it ' + ['on the left side', 'in the middle', 'on the right side'][tun.gold.at] + '. Dig deep!'; toast('🧰 ' + say); sayEn(say); } else toast('Dig down to Bubble Town!');
+}
+function buriedGold(){ const L = save && save.town && save.town.life, g = L && L.time && L.time.gold; return g && g.st === 2 && g.at >= 0 && g.at < 3 ? g : null; }
+function foundGold(){
+  const g = buriedGold(); if(!g) return; g.st = 3; g.n = (g.n || 0) + 1; const pay = g.n === 1 ? 10 : 4; Life.biz().coins += pay; Life.remember('gold', '🧰', 'I dug up the gold that I buried 600 years ago'); persist(); Audio_.great();
+  toast('🧰 Your gold from 600 years ago! +' + pay + ' 💰'); sayEn('You found it! Your gold waited for 600 years.');
 }
 function buildSoil(){
   const T = tun, cs = T.cs, sc = window.LEGACY ? 1 : Math.min(DPR, 2);
@@ -6248,7 +6280,7 @@ function tArrive(){
   const it = T.items.find(o=>!o.got && o.c === p.c && o.r === p.r);
   if(it){
     it.got = true;
-    const d = TREASURE[it.k];
+    const d = TREASURE[it.k]; if(it.k === 'gold'){ foundGold(); tParts(p.x, p.y, 34, ['#ffd23f','#fff3c4','#ffb52e'], 240*T.cs/60, 60); return; }
     save.pearls += d.v; T.got += d.v; persist(); updateHud(); Audio_.sparkle();
     if(it.k === 'gem') tally('jewels'); else if(it.k === 'bone' || it.k === 'shell') tally(it.k === 'bone' ? 'fossils' : 'shellsEver');
     tParts(p.x, p.y, 14, it.k === 'gem' ? ['#7df0ff','#ffffff','#bdf7ff'] : ['#ffd479','#ffffff','#fff3c4'], 160*T.cs/60, -60);
@@ -6428,7 +6460,15 @@ function drawTunnel(t){
   }
 }
 function drawTreasure(g, k, x, y, r, t){
-  if(k === 'pearl'){
+  if(k === 'gold'){                                        // the chest of the mermaids, open a little
+    const q = r*1.35, gl = g.createRadialGradient(x, y, q*.3, x, y, q*(2 + Math.sin(t*3)*.15));
+    gl.addColorStop(0, 'rgba(255,226,120,.75)'); gl.addColorStop(1, 'rgba(255,214,90,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, q*2.2, 0, 7); g.fill();
+    g.strokeStyle = '#3a200e'; g.lineWidth = q*.12; g.lineJoin = 'round';
+    g.fillStyle = '#c9512f'; g.beginPath(); g.moveTo(x - q, y - q*.34); g.quadraticCurveTo(x - q*.95, y - q*1.1, x - q*.5, y - q*1.1); g.lineTo(x + q*.5, y - q*1.1); g.quadraticCurveTo(x + q*.95, y - q*1.1, x + q, y - q*.34); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#ffd23f'; g.strokeStyle = '#b57a14'; g.lineWidth = q*.05; for(let i=0; i<6; i++){ g.beginPath(); g.arc(x - q*.7 + i*q*.28, y - q*.2 - (i % 2)*q*.16, q*.24, 0, 7); g.fill(); g.stroke(); }
+    g.strokeStyle = '#3a200e'; g.lineWidth = q*.12; g.fillStyle = '#b8472a'; roundRect(g, x - q, y - q*.12, q*2, q*.92, q*.1); g.fill(); g.stroke();
+    g.fillStyle = '#ffcf4a'; g.fillRect(x - q*.72, y - q*.06, q*.18, q*.8); g.fillRect(x + q*.54, y - q*.06, q*.18, q*.8); roundRect(g, x - q*.2, y + q*.08, q*.4, q*.38, q*.07); g.fill();
+  } else if(k === 'pearl'){
     const pg = g.createRadialGradient(x - r*.35, y - r*.35, r*.1, x, y, r);
     pg.addColorStop(0, '#ffffff'); pg.addColorStop(.55, '#f3e6cf'); pg.addColorStop(1, '#b9a383');
     g.fillStyle = pg; g.beginPath(); g.arc(x, y, r*.75, 0, 7); g.fill();
@@ -7216,6 +7256,7 @@ $('#chipBack').onclick = ()=>{
   else if(scene === 'show'){ dance = null; leaveDome(); }
   else if(scene === 'maze') mazeExit();
   else if(scene === 'boat') boatDive();
+  else if(scene === 'drive' && window.Reef && Reef.on) Reef.close();
   else if(scene === 'drive' && window.Times && Times.on) Times.close();
   else if(scene === 'drive' && window.Rink && Rink.on) Rink.close();
   else if(scene === 'drive' && window.Race && Race.on) Race.close();
@@ -8469,43 +8510,44 @@ requestAnimationFrame(frame);
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="help.js?v=1"></script>
 <script src="sounds.js?v=2"></script>
-<script src="voices.js?v=11"></script>
+<script src="voices.js?v=12"></script>
 <script src="house.js?v=12"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
-<script src="tags.js?v=15"></script>
+<script src="tags.js?v=16"></script>
 <script src="link.js?v=11"></script>
 <script src="city.js?v=16"></script>
 <script src="parking.js?v=5"></script>
-<script src="townlife.js?v=26"></script>
+<script src="townlife.js?v=27"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=12"></script>
-<script src="gym.js?v=4"></script>
+<script src="gym.js?v=5"></script>
 <script src="spar.js?v=2"></script>
 <script src="plane.js?v=4"></script>
 <script src="santa.js?v=1"></script>
-<script src="deep.js?v=4"></script>
+<script src="deep.js?v=5"></script>
 <script src="pets.js?v=4"></script>
 <script src="art.js?v=2"></script>
 <script src="records.js?v=2"></script>
 <script src="police.js?v=3"></script>
 <script src="times.js?v=2"></script>
-<script src="timeland.js?v=1"></script>
+<script src="timeland.js?v=2"></script>
 <script src="timeroad.js?v=1"></script>
 <script src="train.js?v=3"></script>
-<script src="looks.js?v=1"></script>
+<script src="looks.js?v=2"></script>
 <script src="play.js?v=1"></script>
-<script src="amb.js?v=5"></script>
+<script src="amb.js?v=6"></script>
 <script src="desks.js?v=2"></script>
 <script src="rink.js?v=1"></script>
 <script src="race.js?v=3"></script>
 <script src="highway.js?v=2"></script>
-<script src="holiday.js?v=2"></script>
-<script src="menu.js?v=6"></script>
-<script src="map.js?v=7"></script>
-<script src="town3d.js?v=26"></script>
+<script src="reef.js?v=1"></script>
+<script src="holiday.js?v=3"></script>
+<script src="menu.js?v=7"></script>
+<script src="map.js?v=8"></script>
+<script src="town3d.js?v=27"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
-(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Train Looks Play Amb Desk Rink Race Hwy Holi Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
+(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Train Looks Play Amb Desk Rink Race Hwy Reef Holi Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
   try{ n = +sessionStorage.getItem('bt.again') || 0; if(!miss.length) sessionStorage.removeItem('bt.again'); else if(n < 2){ sessionStorage.setItem('bt.again', n + 1); setTimeout(function(){ location.reload(); }, 400 + n*1500); } }catch(e){} })();
 </script>
 

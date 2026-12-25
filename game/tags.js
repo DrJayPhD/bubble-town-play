@@ -33,6 +33,7 @@ var PLACE = {
   records: 'This is the record store. You can hear songs on a record player or a CD player.',
   police:  'This is the police station. Officer Grace teaches the rules of the road. If you get too many tickets, your car waits here.',
   holiday: 'This is the holiday shop. Mrs. Holly has decorations for your yard, and a calendar with every holiday.',
+  reef: 'This is the sea elevator. It goes down to Lantern Reef, a town at the bottom of the sea.',
   race: 'This is the raceway. It has a speedway and an off-road trail, and you may drive as fast as you can. There are no tickets here!',
   airport: 'This is the airport. You can learn how a Cessna 172 works, and fly it over the town.',
   gas:     'This is the gas station. When your car is low on gas, Mr. Gus helps you fill it up.'

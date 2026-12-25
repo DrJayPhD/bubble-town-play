@@ -315,7 +315,7 @@ function tape(i, first){ var r; panel('🥋', BELTS[i][0] + ' belt', 'How many s
 /* ============================ EVERY FRAME ============================ */
 function pal(){ var q = null; if(Net.st === 'on') peerList().forEach(function(p){ if(!q && p.s) q = Life.look(p.s); }); return q || {kid:1, skin:'#e9c39e', hair:'#4a2f1a', style:'short', shirt:'#f2f2ee'}; }
 function looks(){
-  var me = Life.me(), p = pal(), k = G.m && G.m.c === 'kick', b = mine(); function L(f, gi, belt, trim, ph){ return {f:{kid:f.kid, skin:f.skin, hair:f.hair, style:f.style, shirt:gi, headOnly:1}, skin:f.skin, gi:gi, belt:belt, trim:trim, ph:ph, kick:k, glove:k ? '#d9302f' : '', pants:k ? '#22262e' : ''}; }
+  var me = Life.me(), p = pal(), k = G.m && G.m.c === 'kick', b = mine(); function L(f, gi, belt, trim, ph){ return {f:{kid:f.kid, boy:f.boy, man:f.man, skin:f.skin, hair:f.hair, style:f.style, shirt:gi, headOnly:1}, skin:f.skin, gi:gi, belt:belt, trim:trim, ph:ph, kick:k, glove:k ? '#d9302f' : '', pants:k ? '#22262e' : ''}; }
   if(G.lk) return G.lk; return [L(me, me.shirt, k ? '#22262e' : b[1], b[2] || b[1], 0), L(p, p.shirt === me.shirt ? '#f2f2ee' : p.shirt, W, W, 2)];
 }
 function tick(dt){
@@ -342,7 +342,7 @@ function down(e){ if(G && G.mode === 'walk') return Spar.down(e); if(G) G.drag =
 cv.addEventListener('pointermove', function(e){ var d = G && G.drag; if(!d || d.id !== e.pointerId) return; G.yaw -= (e.clientX - d.x)*.008; G.pit = clamp(G.pit - (e.clientY - d.y)*.005, -1.35, -.08); d.x = e.clientX; d.y = e.clientY; });
 ['pointerup', 'pointercancel'].forEach(function(n){ addEventListener(n, function(e){ if(G && G.drag && G.drag.id === e.pointerId) G.drag = null; }); });
 addEventListener('resize', function(){ if(G && box) setTimeout(function(){ if(G) G.side = VW > VH*1.4 && VH < 560; }, 300); });
-function look(f, gi, belt, trim){ return {f:{kid:f.kid, skin:f.skin, hair:f.hair, style:f.style, beard:f.beard, shirt:gi, headOnly:1}, skin:f.skin, gi:gi, belt:belt, trim:trim || belt, ph:f.kid ? 1 : 0}; }
+function look(f, gi, belt, trim){ return {f:{kid:f.kid, boy:f.boy, man:f.man, skin:f.skin, hair:f.hair, style:f.style, beard:f.beard, shirt:gi, headOnly:1}, skin:f.skin, gi:gi, belt:belt, trim:trim || belt, ph:f.kid ? 1 : 0}; }
 function room(){ return /^(walk|who|ask|asked)$/.test(G.mode); }
 var kit = {G:function(){ return G; }, O:O, lie:lie, kneel:kneel, stand:stand, ride:ride, wrap:wrap, inGuard:inGuard, byId:byId, mix:mix, full:full, body:body, pose:pose, cur:cur, look:look, panel:panel, row:row, btn:btn, el:el, say:say, easy:easy, data:data, mine:mine, stripe:stripe, beltPic:beltPic, BELTS:BELTS, COACH:COACH, home:function(){ G.lk = null; home(); }};
 var API = window.Gym = {kit:kit, here:function(){ return Spar.here(); }, got:function(r, d){ Spar.got(r, d); }, on:false, open:open, close:close, tick:tick, draw:draw, down:down, title:title, sign:function(){ return save && Life.saved ? (data().nm || 'GYM').toUpperCase() : 'GYM'; }, _:function(){ return {G:G, MOVES:MOVES, at:at, watch:watch, turn:turn, game:game, data:data, step:step, home:home, BELTS:BELTS, pose:pose}; }};

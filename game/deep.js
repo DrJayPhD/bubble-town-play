@@ -22,6 +22,8 @@ var HOLES = [
   {id:'market', n:'Market Street', x:1885, y:715, stop:[1885, 800], px:2600, py:1080, out:[1885, 747], look:-1.57},
   {id:'coast',  n:'Coast Road',  x:658,  y:1110, stop:[658, 1200],  px:250,  py:1030, out:[692, 1112], look:-1.57},
   {id:'pond',   n:'Duck pond',   x:2240, y:1065, stop:[2000, 1010], px:940,  py:330, pond:1, out:[2240, 1020], look:1.57}];
+/* the pipe between the domes and Lantern Reef: see reef.js. It is not one of the secret ways into town */
+var REEF = {id:'reef', n:'Lantern Reef', px:1820, py:1590, reef:1}; REEF.pipe = {id:'pipe', hole:REEF, x:REEF.px, y:REEF.py, r:64, label:REEF.n};
 HOLES.forEach(function(h){ h.pipe = {id:'pipe', hole:h, x:h.px, y:h.py, r:64, label:h.n}; });
 var DREAMS = [
   {id:'sea',    ic:'🐠', n:'Swim in the sea'}, {id:'build', ic:'🦀', n:'Coral Run'}, {id:'maze', ic:'✨', n:'The Glow Maze'},
@@ -79,8 +81,11 @@ function look(){ cam.x = clamp(player.x - VW/2, 0, Math.max(0, WORLD.w - VW)); c
 function tick(D){ var F = D.foot; if(!F) return; var up = F.h > 0; if(F.deepUp && !up && !F.deepNo){ HOLES.forEach(function(h){ if(!h.pond && Math.hypot(D.x - h.x, D.y - h.y) < 22) jumpIn(h); }); } if(!up) F.deepNo = 0; F.deepUp = up; }
 
 /* ============================ SEA TO TOWN ============================ */
-function nearPipe(x, y){ if(indoors() && trip.k === 'bed') return null; for(var i=0; i<HOLES.length; i++){ var p = HOLES[i].pipe; if(p !== rearm && Math.hypot(x - p.x, y - p.y) < 58) return p; } return null; }
-function upPipe(h){ plain(); var D = trip && trip.D; if(!trip) trip = {k:'hole'}; trip.go = 1; found()[h.id] = 1; persist(); go('town', h.pond ? 'Up to the ducks…' : 'Up to ' + h.n + '…', 'pipe', function(){ comeUp(h, D); }); }
+function nearPipe(x, y){ if(indoors() && trip.k === 'bed') return null; var L = HOLES.concat(REEF); for(var i=0; i<L.length; i++){ var p = L[i].pipe; if(p !== rearm && Math.hypot(x - p.x, y - p.y) < 58) return p; } return null; }
+function upPipe(h){ plain(); var D = trip && trip.D; if(h.reef) return toReef(D); if(!trip) trip = {k:'hole'}; trip.go = 1; found()[h.id] = 1; persist(); go('town', h.pond ? 'Up to the ducks…' : 'Up to ' + h.n + '…', 'pipe', function(){ comeUp(h, D); }); }
+/* the sea with the domes, and the town at the bottom */
+function toReef(D){ persist(); go('reef', 'Down to ' + REEF.n + '…', 'pipe', function(){ trip = null; if(D){ scene = 'drive'; dv2 = D; openLayer(null); sparks = []; showHud(true); setSkip(null); } else startDrive('garage'); dv2.at = null; el('boatBar').hidden = false; Reef.go('sea'); }); }
+function fromReef(){ var D = dv2; if(!D || scene !== 'drive') return; D.v = 0; D.auto = D.goal = null; el('boatBar').hidden = true; dv2 = null; trip = {k:'hole', from:'coast', D:D, base:'drive', go:1}; go('sea', 'To the domes…', 'pipe', function(){ arriveOcean(); plain(); player.x = REEF.px; player.y = REEF.py - 70; player.vy = -190; rearm = REEF.pipe; look(); toast('🫧 The domes! Swim back into the pipe for ' + REEF.n); }); }
 function comeUp(h, D){
   trip = null; if(D){ scene = 'drive'; dv2 = D; openLayer(null); sparks = []; showHud(true); setSkip(null); } else startDrive('garage');
   if(!dv2.foot) Life.act('out'); D = dv2; var o = h.out; D.x = o[0]; D.y = o[1]; D.v = 0; D.auto = D.goal = null; D.at = null; D.foot.ride = ''; D.foot.h = .1; D.foot.vh = 240; D.foot.j = 1; D.foot.deepNo = 1; D.foot.x = null; D.a = D.foot.look = h.look; Life.pads();
@@ -125,13 +130,13 @@ function asleep(){ var q = trip; if(!q || q.k !== 'bed' || !q.house || !(busy ||
 /* ============================ PICTURES ============================ */
 function drawPipes(g, t){
   if(dreaming()) return;
-  HOLES.forEach(function(h){ var x = h.px, y = h.py, i; if(x < cam.x - 160 || x > cam.x + VW + 160 || y < cam.y - 160 || y > cam.y + VH + 200) return;
+  HOLES.concat(REEF).forEach(function(h){ var x = h.px, y = h.py, i; if(x < cam.x - 160 || x > cam.x + VW + 160 || y < cam.y - 160 || y > cam.y + VH + 200) return;
     g.fillStyle = '#4a5a63'; g.beginPath(); g.ellipse(x, y + 88, 92, 26, 0, 0, 7); g.fill(); g.fillStyle = '#5f727c'; g.beginPath(); g.ellipse(x - 10, y + 82, 70, 17, 0, 0, 7); g.fill();
     [['#ff8fb0', -72, 70], ['#ffb35c', 74, 72], ['#b59aff', -54, 80]].forEach(function(c){ g.fillStyle = c[0]; for(i=0; i<3; i++){ g.beginPath(); g.arc(x + c[1] + i*7 - 7, y + c[2] - (i % 2)*9, 7, 0, 7); g.fill(); } });
     var b = g.createLinearGradient(x - 44, 0, x + 44, 0); b.addColorStop(0, '#1f8a5f'); b.addColorStop(.35, '#6fe0a8'); b.addColorStop(1, '#176a4c'); g.fillStyle = b; g.fillRect(x - 38, y, 76, 84); roundRect(g, x - 48, y - 18, 96, 26, 8); g.fill();
     g.fillStyle = '#06283a'; g.beginPath(); g.ellipse(x, y - 17, 40, 9, 0, 0, 7); g.fill();
     for(i=0; i<4; i++){ var k = (t*.45 + i*.25) % 1; g.strokeStyle = 'rgba(215,250,255,' + (1 - k)*.8 + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x + Math.sin(t*2 + i*2)*14, y - 22 - k*90, 4 + i, 0, 7); g.stroke(); }
-    g.font = '700 16px Comfortaa, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; var s = (h.pond ? '🦆 ' : '⬆ ') + h.n, w = g.measureText(s).width + 20; g.fillStyle = 'rgba(3,24,43,.72)'; roundRect(g, x - w/2, y + 28, w, 26, 13); g.fill(); g.fillStyle = '#fff'; g.fillText(s, x, y + 42); });
+    g.font = '700 16px Comfortaa, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; var s = (h.pond ? '🦆 ' : h.reef ? '🏮 ' : '⬆ ') + h.n, w = g.measureText(s).width + 20; g.fillStyle = 'rgba(3,24,43,.72)'; roundRect(g, x - w/2, y + 28, w, 26, 13); g.fill(); g.fillStyle = '#fff'; g.fillText(s, x, y + 42); });
 }
 /* the simple town seen from above */
 function top(g, sx, sy, z, t){ HOLES.forEach(function(h){ var x = sx(h.x), y = sy(h.y); if(x < -60 || y < -60 || x > VW + 60 || y > VH + 60) return; if(!h.pond){ g.fillStyle = '#4b565e'; g.beginPath(); g.arc(x, y, 18*z, 0, 7); g.fill(); g.strokeStyle = '#8b98a1'; g.lineWidth = 2*z; g.beginPath(); g.arc(x, y, 13*z, 0, 7); g.moveTo(x - 9*z, y - 4*z); g.lineTo(x + 9*z, y - 4*z); g.moveTo(x - 9*z, y + 4*z); g.lineTo(x + 9*z, y + 4*z); g.stroke(); }
@@ -139,5 +144,5 @@ function top(g, sx, sy, z, t){ HOLES.forEach(function(h){ var x = sx(h.x), y = s
 function tellTag(id, card){ var h = hole(id); card('🕳️', 'A secret way', null, 'This manhole on ' + h.n + ' goes down to the sea. ' + SAFE, h.stop[0], h.stop[1], '🕳️ Driving to ' + h.n, function(b){ if(dv2 && near(dv2) === h) plBtn(b, '🌊 Jump in!', function(){ Life.saved().deepOk = 1; placeLeave(); jumpIn(h, true); }); }); }
 function closest(){ var b = null, bd = 1e9; HOLES.forEach(function(h){ if(h.pond) return; var d = Math.hypot(dv2.x - h.x, dv2.y - h.y); if(d < bd){ bd = d; b = h; } }); return b; }
 
-window.Deep = {holes:HOLES, dreams:DREAMS, on:on, sliding:function(){ return !!slide; }, land:land, drawSlide:drawSlide, bar:bar, act:act, tick:tick, near:nearPipe, enter:enter, leave:leave, up:up, daylight:daylight, upText:upText, holeText:holeText, dream:dream, tub:tub, dreaming:function(){ return dreaming() || !!(trip && trip.k === 'bed' && (busy || slide)); }, asleep:asleep, drawPipes:drawPipes, top:top, tell:tellTag, closest:closest, _:function(){ return {trip:trip, slide:slide, busy:busy, jumpIn:jumpIn, hole:hole}; }};
+window.Deep = {fromReef:fromReef, holes:HOLES, dreams:DREAMS, on:on, sliding:function(){ return !!slide; }, land:land, drawSlide:drawSlide, bar:bar, act:act, tick:tick, near:nearPipe, enter:enter, leave:leave, up:up, daylight:daylight, upText:upText, holeText:holeText, dream:dream, tub:tub, dreaming:function(){ return dreaming() || !!(trip && trip.k === 'bed' && (busy || slide)); }, asleep:asleep, drawPipes:drawPipes, top:top, tell:tellTag, closest:closest, _:function(){ return {trip:trip, slide:slide, busy:busy, jumpIn:jumpIn, hole:hole}; }};
 })();

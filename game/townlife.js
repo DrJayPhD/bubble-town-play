@@ -234,14 +234,16 @@ function person(g, x, y, z, f, o){
   if(f.style === 'braids'){ g.fillStyle = f.hair; [-7, 7].forEach(function(bx){ for(var b=0; b<4; b++){ g.beginPath(); g.arc(bx, -25 + b*3.2, 2.3 - b*.15, 0, 7); g.fill(); } }); }
   if(f.style === 'curly'){ g.fillStyle = f.hair; [[-7, -26], [-8, -31], [-5, -35.5], [0, -37], [5, -35.5], [8, -31], [7, -26]].forEach(function(q){ g.beginPath(); g.arc(q[0], q[1], 3.3, 0, 7); g.fill(); }); }
   if(f.style === 'pony'){ g.fillStyle = f.hair; g.beginPath(); g.ellipse(-8, -25 + Math.abs(sw), 3, 7, .3, 0, 7); g.fill(); }
-  g.fillStyle = f.shirt; roundRect(g, -6.5, -22, 13, 15, 4.5); g.fill();
+  g.fillStyle = f.shirt; if(f.man){ g.beginPath(); g.moveTo(-7.4, -22); g.quadraticCurveTo(-9.6, -21.6, -9, -17.5); g.lineTo(-5.8, -7); g.lineTo(5.8, -7); g.lineTo(9, -17.5); g.quadraticCurveTo(9.6, -21.6, 7.4, -22); g.fill(); g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = .8; g.beginPath(); g.moveTo(-5.4, -15); g.lineTo(-1.2, -14.4); g.moveTo(1.2, -14.4); g.lineTo(5.4, -15); g.stroke(); } else { roundRect(g, -6.5, -22, 13, 15, f.boy ? 3 : 4.5); g.fill(); }
   if(f.apron){ g.fillStyle = f.apron; g.fillRect(-4, -17, 8, 9); }
-  g.strokeStyle = f.shirt; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-6, -19); g.lineTo(-8 - sw, -11 + sw);
-  if(o.wave){ g.moveTo(6, -19); g.lineTo(11, -28 + Math.sin((o.ph || 0)*12)*2); } else { g.moveTo(6, -19); g.lineTo(8 - sw, -11 - sw); } g.stroke();
+  var ax = f.man ? 2 : 0; g.strokeStyle = f.shirt; g.lineWidth = f.man ? 4.8 : 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-6 - ax, -19); g.lineTo(-8 - ax - sw, -11 + sw);
+  if(o.wave){ g.moveTo(6 + ax, -19); g.lineTo(11 + ax, -28 + Math.sin((o.ph || 0)*12)*2); } else { g.moveTo(6 + ax, -19); g.lineTo(8 + ax - sw, -11 - sw); } g.stroke();
   g.fillStyle = f.skin; g.beginPath(); g.arc(0, -28, 7, 0, 7); g.fill();
   if(f.style !== 'bald'){ g.fillStyle = f.hair; g.beginPath();
     if(o.back) g.arc(0, -28.5, 7.4, 0, 7); else g.arc(0, -29.5, 7.3, Math.PI*.98, Math.PI*2.02); g.fill();
     if(f.style === 'spiky'){ g.beginPath(); g.moveTo(-7.2, -29); [[-9, -36, -4.6, -34.6], [-4.4, -41, -.6, -36.4], [2, -42, 3.4, -36], [8, -39.4, 7.2, -29]].forEach(function(q){ g.lineTo(q[0], q[1]); g.lineTo(q[2], q[3]); }); g.fill(); }
+    if(f.style === 'flat'){ g.beginPath(); g.moveTo(-7.3, -28.6); g.lineTo(-7.3, -36.6); g.lineTo(7.3, -36.6); g.lineTo(7.3, -28.6); g.lineTo(6, -32); g.lineTo(-6, -32); g.fill(); }
+    if(f.style === 'side'){ g.beginPath(); g.moveTo(-6.6, -32); g.quadraticCurveTo(-5, -39.4, 3, -38.6); g.quadraticCurveTo(9.4, -37.6, 8, -29.6); g.quadraticCurveTo(4, -33, -6.6, -32); g.fill(); }
     if(f.style === 'bun'){ g.beginPath(); g.arc(0, -37, 3.4, 0, 7); g.fill(); } }
   if(!o.back){ g.fillStyle = '#2a1f2e'; g.beginPath(); g.arc(-1, -27.4, 1.1, 0, 7); g.arc(4, -27.4, 1.1, 0, 7); g.fill();
     if(f.beard){ g.fillStyle = f.beard; g.beginPath(); g.arc(1, -24, 5, 0, Math.PI); g.fill(); }
@@ -761,7 +763,7 @@ var CREW = [
 var PICKER = {name:'Mei', wage:6, rate:14};
 var LOOK = {theo:{skin:'#e9c39e', hair:'#6b4423', style:'short'}, nora:{skin:'#8d5a3b', hair:'#1a1a22', style:'curly'}, ben:{skin:'#f7dcc6', hair:'#f3d27a', style:'short', glasses:1}, lucy:{skin:'#f7dcc6', hair:'#b5532b', style:'pony'}, omar:{skin:'#c68a5e', hair:'#1a1a22', style:'short'}};
 var COSTS = [10, 30, 50, 80, 120];
-var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9, race:.9, holiday:1.1, records:1, police:.4};
+var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9, reef:.6, race:.9, holiday:1.1, records:1, police:.4};
 
 function biz(){
   var L = lf(); if(!L.biz) L.biz = {coins:20, lemons:10, price:2, stands:[], picker:0, cups:0, tree:12, last:Date.now(), led:{'in':0, lem:0, wage:0, stand:0}};
@@ -1150,7 +1152,7 @@ function scene3(t){
   var mine_ = D.foot ? D.foot.car : D; if(window.Cop) Cop.scene(man, C, t); if(window.Times) Times.scene(O, t); if(window.Train) Train.scene(man, t); if(!(D.foot && !D.veh && window.Cop && Cop.mineGone())) C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || (window.Garage ? Garage.kind() : 'car'), col:window.Garage ? Garage.color() : SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot});
   if(window.Play) Play.people(man, t);
   if(D.foot && !(window.Play && Play.on) && D.work === undefined && (window.Train && Train.on ? Train.view() !== 0 : v !== 'fp')) man(D.x, D.y, D.foot.h + (window.Train ? Train.up(D.x, D.y) : 0), v === 'fp' ? D.foot.look : D.a, me(), {ph:D.foot.ph, mv:D.v > 10 && D.foot.ride !== 'scoot', ride:D.foot.ride, wave:D.foot.wave > D.t, me:1});
-  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga || f.ik || f.rk || (window.Play && f.py) || (window.Train && Train.friend(f))) return; if(f.wk) man(f.fx, f.fy, f.jh || 0, f.fh, look3(f), {ph:t, ride:f.rd || '', mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); else C.push({x:f.fx, y:f.fy, a:f.fh, kind:window.Garage && Garage.CARS[f.vk] ? f.vk : 'car', col:/^#[0-9a-f]{6}$/i.test(f.vc) ? f.vc : SUITS[f.su] || SUITS[0]}); }); if(window.Garage) C.push.apply(C, Garage.onShow());
+  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga || f.ik || f.rk || f.rf || (window.Play && f.py) || (window.Train && Train.friend(f))) return; if(f.wk) man(f.fx, f.fy, f.jh || 0, f.fh, look3(f), {ph:t, ride:f.rd || '', mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); else C.push({x:f.fx, y:f.fy, a:f.fh, kind:window.Garage && Garage.CARS[f.vk] ? f.vk : 'car', col:/^#[0-9a-f]{6}$/i.test(f.vc) ? f.vc : SUITS[f.su] || SUITS[0]}); }); if(window.Garage) C.push.apply(C, Garage.onShow());
   return {people:P, cars:C, things:O};
 }
 /* words, bubbles and little pictures on top of the 3D view. P turns a place into pixels, see says if a wall hides it */
