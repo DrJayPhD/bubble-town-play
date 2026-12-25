@@ -25,7 +25,7 @@ var hid = mk('button'); hid.id = 'mapOut'; hid.hidden = true; hid.type = 'button
 EXITS.lMap = 'mapOut';
 
 /* ============================ WHAT IS ON IT ============================ */
-var SHORT = {gym:'Gym', salon:'Salon', grocery:'Grocery', gas:'Gas', icecream:'Ice cream', records:'Records', cars:'Car shop', police:'Police'};
+var SHORT = {holiday:'Holidays', gym:'Gym', salon:'Salon', grocery:'Grocery', gas:'Gas', icecream:'Ice cream', records:'Records', cars:'Car shop', police:'Police'};
 function list(){
   var L = [], g = window.Garage ? Garage.spots() : [];
   function add(id, ic, n, s, x, y, stop, o){ var q = {id:id, ic:ic, n:n, s:s, x:x, y:y, stop:stop}; for(var k in o || {}) q[k] = o[k]; L.push(q); }

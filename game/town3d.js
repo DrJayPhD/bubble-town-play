@@ -214,6 +214,8 @@ function makeWorld(){
       for(k=0; k<4; k++){ S.box(x + 19 + k*8, x + 20.4 + k*8, 15, 33, fy + 1, fy + 2.4, '#5f6a74'); } door(cx, fy + 1, front, '#2d4a86'); S.box(cx - 50, cx + 50, 50, 68, fy - 4, fy, '#2d4a86'); S.box(cx - 47, cx + 47, 52, 66, fy - .4, fy + .8, '#ffffff'); S.em = 3; S.ball(cx - 62, 57, fy - 6, 4, '#4f8dff', 9, 6); S.ball(cx + 62, 57, fy - 6, 4, '#ff5a5a', 9, 6); S.em = 0; F.flat(x + w + 4, y - 2, 46, d + 14, '#8a939b'); bulbs(x, y, w, d, 46); labels.push({x:cx, y:fy + 2, h:59, sign:'POLICE', a:-Math.PI/2, m:900, big:1}); L = 80; }
     else if(p.id === 'airport'){ shadow(x, y, w, d, 50); S.box(x, x + w, 0, 40, y, y + d, '#eef3f6'); S.box(x - 3, x + w + 3, 40, 47, y - 3, y + d + 3, xm ? '#ffffff' : p.roof); S.em = 2; [[x + 12, cx - 22], [cx + 22, x + w - 12]].forEach(function(q){ S.box(q[0], q[1], 8, 32, fy - 1, fy + 1.2, '#bfe6ff'); S.box(q[0], q[1], 8, 32, y - 1.2, y + 1, '#bfe6ff'); }); S.em = 0; door(cx, fy + 1, front, '#2f6f95'); S.box(cx - 66, cx + 66, 47, 66, fy - 4, fy, '#2f6f95'); S.box(cx - 63, cx + 63, 49, 64, fy - .4, fy + .8, '#ffffff');
       S.cone(x + 26, 40, 96, y + 40, 15, 12, '#dfe6ea', 10); S.em = 2; S.cone(x + 26, 96, 111, y + 40, 15, 20, '#8fd0ee', 10); S.em = 0; S.cone(x + 26, 111, 115, y + 40, 22, 20, xm ? '#ffffff' : '#c2405f', 10); S.stick([x + 26, 115, y + 40], [x + 26, 132, y + 40], .7, '#8a939b'); S.em = 3; S.ball(x + 26, 133, y + 40, 2, '#ff4d4d', 8, 6); S.em = 0; bulbs(x, y, w, d, 47); labels.push({x:cx, y:fy + 2, h:56.5, sign:'AIRPORT', a:-Math.PI/2, m:900, big:1}); L = 78; }
+    else if(p.id === 'holiday'){ shadow(x, y, w, d, 60); S.box(x, x + w, 0, 40, y, y + d, '#fff4e2'); S.gable(x - 3, x + w + 3, 40, 34, y - 3, y + d + 3, roofC(p.roof), '#fff4e2'); S.box(x - .8, x + w + .8, 0, 8, y - .8, y + d + .8, '#c2405f'); S.em = 2; [[x + 8, cx - 15], [cx + 15, x + w - 8]].forEach(function(q){ S.box(q[0], q[1], 9, 29, fy - 1, fy + 1.2, '#ffe9b0'); }); S.em = 0;
+      for(k=0; k<10; k++) S.box(x + 4 + k*11.2, x + 15.2 + k*11.2, 31, 34, fy, fy + 15, k % 2 ? '#ffffff' : '#d9302f'); door(cx, fy + 1, front, '#2f6b47'); S.box(cx - 57, cx + 57, 40, 58, fy + 3, fy + 6, '#2f6b47'); S.ball(x + 24, 14, fy + 2, 4, '#d9302f', 8, 6); S.ball(x + 36, 14, fy + 2, 4, '#ffcf3f', 8, 6); S.box(x + w - 40, x + w - 28, 9, 21, fy + .6, fy + 2.4, '#4fa8ff'); S.box(x + w - 35, x + w - 33, 9, 21, fy + 2.4, fy + 3, '#ffffff'); S.ball(cx - 7, 76, y + d/2, 9, '#e8334a', 9, 6, 0, .6, 5); S.ball(cx + 7, 76, y + d/2, 9, '#e8334a', 9, 6, 0, .6, 5); S.ball(cx, 75, y + d/2, 4.5, '#ffcf3f', 8, 6); bulbs(x, y, w, d, 40); labels.push({x:cx, y:fy + 7, h:49, sign:'HOLIDAY SHOP', a:-Math.PI/2, m:900, big:1, sz:12, ink:'#ffffff'}); L = 100; }
     else if(p.id === 'race'){ var sq = function(x0, x1, h0, z){ for(k=0; k<(x1 - x0)/9; k++) for(var j=0; j<2; j++) S.box(x0 + k*9, x0 + k*9 + 9, h0 + j*9, h0 + j*9 + 9, z - 1, z, (k + j) % 2 ? '#1d232b' : '#ffffff'); }; shadow(x, y, 56, d, 60); shadow(x + w - 56, y, 56, d, 60);
       [[x, x + 56], [x + w - 56, x + w]].forEach(function(q){ S.box(q[0], q[1], 0, 54, y, y + d, '#f4f6f8'); S.box(q[0] - .8, q[1] + .8, 0, 9, y - .8, y + d + .8, '#d9302f'); S.box(q[0] - 3, q[1] + 3, 54, 60, y - 3, y + d + 3, xm ? '#ffffff' : p.roof); S.em = 2; S.box(q[0] + 10, q[1] - 10, 16, 38, fy - 1, fy + 1.2, '#bfe6ff'); S.em = 0; });
       F.flat(x + 56, y - 60, w - 112, d + 100, '#5a626b'); S.box(x + 40, x + w - 40, 54, 84, fy - 18, fy - 4, '#d9302f'); sq(x + 45, x + w - 45, 60, fy - 3); S.box(x + 52, x + 58, 0, 54, fy - 14, fy - 6, '#d9302f'); S.box(x + w - 58, x + w - 52, 0, 54, fy - 14, fy - 6, '#d9302f'); [x + 8, x + 28, x + 48, x + w - 48, x + w - 28, x + w - 8].forEach(function(q, n){ S.stick([q, 60, fy - 6], [q, 92, fy - 6], .8, '#e8ecef'); S.box(q + .8, q + 15, 81, 91, fy - 6.4, fy - 5.6, ['#ffd23f', '#4fa8ff', '#6ee6a0', '#ff8ad0', '#ffd23f', '#4fa8ff'][n]); }); bulbs(x, y, 56, d, 54); bulbs(x + w - 56, y, 56, d, 54); L = 104; }
@@ -278,6 +280,7 @@ function makeWorld(){
   [-1, 1].forEach(function(s){ S.at(City.SCHOOL_X + s*26, 800 + s*49, s > 0 ? Math.PI : 0); S.cone(0, 0, 40, 0, 1.3, 1.3, '#8d98a2', 6, 0); S.stick([-1,33,0],[-1,51,0],6.4,'#c8f03a'); S.off(); labels.push({x:City.SCHOOL_X + s*26, y:800 + s*49, h:42, t:'🚸', m:420, plain:1}); });
 
   if(window.Train) Train.world(F, S, xm, LOW, trees, labels);
+  if(window.Holi) Holi.world(F, S, labels, lampsAt, trees);
 
   /* ---- hills far away, and the sky ---- */
   for(i=0; i<16; i++) S.ball(-900 + i*380, -60, -1400 - (i % 3)*170, 390 + (i*53) % 160, xm ? ['#dfeaf2', '#cfdfe9'][i % 2] : ['#7fb98a', '#6aa97c'][i % 2], 9, 4, 0, .5, 210 + (i*67) % 130, 220);
@@ -408,6 +411,7 @@ function place(dt){
   if(window.Play && Play.on && v !== 'up'){ var pc = Play.cam(tanV); if(pc){ airCam(pc); return; } }
   if(window.Train){ if(Train.on){ var tc = Train.cam(tanV); if(tc){ airCam(tc); return; } } else if(F && v !== 'up') eh += Train.up(D.x, D.y); }
   if(D.rum){ ex += Math.random()*2.4 - 1.2; eh += Math.random()*2.6 - 1.3; }
+  if(window.Holi && v !== 'up' && D.work === undefined) pit += Holi.look(dt);
   aim(ex, ey, eh, yaw, pit);
 }
 function aim(ex, ey, eh, yaw, pit){
@@ -644,7 +648,7 @@ function over(g, t){
   var v = City.view(), far = v === 'up' ? 1200 : 1000; g.textBaseline = 'middle'; g.textAlign = 'center';
   labels.concat(window.Deep ? Deep.holes.filter(function(h){ return !h.pond; }).map(function(h){ return {x:h.x, y:h.y, h:50, t:'🕳️', key:'deep:' + h.id, m:520}; }) : []).map(function(l){ return {l:l, d:Math.hypot(l.x - cam.x, l.y - cam.y)}; }).sort(function(a, b){ return b.d - a.d; }).forEach(function(o){
     var l = o.l; if(o.d > (l.m || far)) return; var p = proj(l.x, l.y, l.h); if(!p || p.x < -120 || p.x > VW + 120 || p.y < -30 || p.y > VH) return;
-    if(l.sign){ if(Math.cos(l.a - cam.yawNow) < .3 || p.k < .55 || !sees(l.x, l.y, l.h)) return; g.fillStyle = l.sign === 'STOP' ? '#ffffff' : '#1c2430'; g.font = '700 ' + Math.max(5, (l.big ? 17 : l.sign === 'STOP' ? 6 : 10.5)*p.k) + 'px Nunito, sans-serif'; g.fillText(l.sign, p.x, p.y); return; }
+    if(l.sign){ if(Math.cos(l.a - cam.yawNow) < .3 || p.k < .55 || !sees(l.x, l.y, l.h)) return; g.fillStyle = l.ink || (l.sign === 'STOP' ? '#ffffff' : '#1c2430'); g.font = '700 ' + Math.max(5, (l.sz ? l.sz : l.big ? 17 : l.sign === 'STOP' ? 6 : 10.5)*p.k) + 'px Nunito, sans-serif'; g.fillText(l.sign, p.x, p.y); return; }
     if(!sees(l.x, l.y, l.h, 1)) return; var a = clamp((( l.m || far) - o.d)/160, 0, 1); g.globalAlpha = a;
     if(l.no !== undefined){ var r = clamp(9*p.k, 8, 20); g.fillStyle = '#12324a'; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.strokeStyle = '#ffd479'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff'; g.font = '700 ' + Math.round(r*1.2) + 'px Comfortaa, sans-serif'; g.fillText(l.no, p.x, p.y + 1); }
     else if(l.plain){ g.font = Math.round(clamp(15*p.k, 8, 40)) + 'px serif'; g.fillText(l.t, p.x, p.y); }
@@ -676,7 +680,7 @@ function draw(t){
   if(!ok() || !dv2) return false; show(true);
   try{
     pace(t - last); if(dead) return false; var dt = clamp(t - last, 0, .05); last = t; if(dv2.foot && dv2.foot.look === undefined) dv2.foot.look = dv2.a; if(!dv2.foot && dv2 !== cam.D){ cam.set = 0; cam.D = dv2; }
-    var key = [City.rev(), Life.white(), City.growing() ? City.growing().id : ''].join(); if(!world || key !== wkey || t > (world.chk || 0)){ var hk = window.House && House.shape ? TOWN_HOUSES.map(function(h){ if(!h.kid) return ''; var s = House.shape(h); return s ? s.key : ''; }).join() : ''; if(!world || key + hk !== world.key){ makeWorld(); world.key = key + hk; } wkey = key; world.chk = t + 3; }
+    var key = [window.Holi ? Holi.key() : '', City.rev(), Life.white(), City.growing() ? City.growing().id : ''].join(); if(!world || key !== wkey || t > (world.chk || 0)){ var hk = window.House && House.shape ? TOWN_HOUSES.map(function(h){ if(!h.kid) return ''; var s = House.shape(h); return s ? s.key : ''; }).join() : ''; if(!world || key + hk !== world.key){ makeWorld(); world.key = key + hk; } wkey = key; world.chk = t + 3; }
     scene_(t, dt); var g = ctx; g.clearRect(0, 0, VW, VH); over(g, t); dash(g, t); Life.over(g, t, proj, sees, cam, City.view());
     g.globalAlpha = 1; return true;
   }catch(e){ console.error('3D', e); if(++errs > 5){ why = String(e && e.message || e).slice(0, 60); dead = true; show(false); return false; } return true; }

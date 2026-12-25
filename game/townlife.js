@@ -718,7 +718,7 @@ function talkPed(p){
       else { p.st = 'stay'; var s = SPOTS.slice().sort(function(){ return Math.random() - .5; })[0]; startJob({n:a.find, ic:a.f, pay:10, ped:p, thanks:p.name + ' is so happy!', mem:['stranger', '💛', 'I helped ' + p.name + ' in the street'], steps:[{x:s[0], y:s[1], r:46, ic:a.f, txt:a.find}, {at:function(){ return [p.x, p.y]; }, r:60, ic:'💛', txt:a.back}], end:function(){ say(p, 'Thank you!', 3); freePed(p); }}); }
     }); }); }
   var m = Math.random() < .65 ? memoryLine() : null;
-  placeShow('In town · ' + p.name, p.name, p, m || pick(holiday() ? CHAT.concat(XCHAT, XCHAT) : CHAT), function(){});
+  placeShow('In town · ' + p.name, p.name, p, m || pick(holiday() ? CHAT.concat(XCHAT, XCHAT, window.Holi && Holi.party() ? ['Happy New Year!', 'Will you watch the fireworks?', 'С Новым годом! That means Happy New Year.'] : [], window.Holi && Holi.russia() ? ['С Рождеством! Christmas in Russia is on January 7.', 'I am looking for the first star.'] : []) : CHAT), function(){});
 }
 /* the neighbors, after their first favor: they remember, and have something new */
 var FAV = {
@@ -761,7 +761,7 @@ var CREW = [
 var PICKER = {name:'Mei', wage:6, rate:14};
 var LOOK = {theo:{skin:'#e9c39e', hair:'#6b4423', style:'short'}, nora:{skin:'#8d5a3b', hair:'#1a1a22', style:'curly'}, ben:{skin:'#f7dcc6', hair:'#f3d27a', style:'short', glasses:1}, lucy:{skin:'#f7dcc6', hair:'#b5532b', style:'pony'}, omar:{skin:'#c68a5e', hair:'#1a1a22', style:'short'}};
 var COSTS = [10, 30, 50, 80, 120];
-var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9, race:.9, records:1, police:.4};
+var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9, race:.9, holiday:1.1, records:1, police:.4};
 
 function biz(){
   var L = lf(); if(!L.biz) L.biz = {coins:20, lemons:10, price:2, stands:[], picker:0, cups:0, tree:12, last:Date.now(), led:{'in':0, lem:0, wage:0, stand:0}};
@@ -994,10 +994,12 @@ function bar(want, D){
   if(santaTime() && window.Sleigh && !job && !D.veh && Math.abs(D.v) < 60) want.unshift(['sleigh', '🎅 Ride with Santa']);
   if(job && job.steps[job.i].q && job.skip) want.unshift(['quiz', '❓ ' + job.n]);
   if(parade && Math.abs(D.y - 780) > 150) want.unshift(['parade', '🎉 See the parade']);
+  if(window.Holi) Holi.chips(want);
   want.push(['jobs', '⭐ Missions'], window.Art ? ['shops', '💰 My shops ' + biz().coins] : ['biz', '🍋 Lemonade ' + biz().coins + ' 💰'], ['mem', '📔 Memories']);
 }
 function act(id){
   var D = dv2, i;
+  if(window.Holi && Holi.act(id)) return;
   if(window.Play && Play.act(id)) return;
   if(id === 'sleigh') return Sleigh.open(); if(id === 'parade') return watchParade();
   if(id === 'ball') callBall(); else if(id === 'out') getOut(); else if(id === 'getin') getIn(); else if(id === 'call') callCar();
@@ -1081,6 +1083,7 @@ function draw(g, t, sx, sy, z){
     g.restore(); }
   LAMPS.forEach(function(l){ var x = sx(l[0]), y = sy(l[1]); if(!vis(x, y, 50)) return; g.strokeStyle = '#3a4450'; g.lineWidth = 3*z; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 34*z); g.stroke(); g.fillStyle = dk > .3 ? '#ffe9a8' : '#dfe6ea'; g.beginPath(); g.arc(x, y - 36*z, 5*z, 0, 7); g.fill(); });
   if(xm) TOWN_HOUSES.concat(PLACES).forEach(function(h){ if(h.id === 'park' || h.id === 'gas') return; var x = sx(h.x), y = sy(h.y); if(x < VW + 20 && x + h.w*z > -20 && y < VH + 20 && y + h.h*z > -20) lights(g, x, y, h.w*z, h.h*z, z, t); });
+  if(window.Holi) Holi.flat(g, sx, sy, z, t);
   if(D.placing) drawPlacing(g, sx, sy, z, t);
 }
 function myCar(g, z, t){ var D = dv2; if(!D.veh) return false; drawCar(g, VW/2, VH/2, {kind:D.veh, a:D.a}, z, t); return true; }
@@ -1094,7 +1097,7 @@ var flakes = []; for(var fi=0; fi<(LOW ? 22 : 70); fi++) flakes.push([Math.rando
 function sky(g, t, sx, sy, z){
   var D = dv2, i;
   fx.forEach(function(p){ var x = sx(p.x), y = sy(p.y), a = 1 - p.t/p.life; g.globalAlpha = Math.max(0, a); if(p.k === 't'){ shadowText(g, p.txt, x, y - p.t*30, 17, p.c); } else { g.fillStyle = p.c; g.beginPath(); g.arc(x, y - p.h*z, p.r*z, 0, 7); g.fill(); } }); g.globalAlpha = 1;
-  drawSanta(g, t, sx, sy, z);
+  drawSanta(g, t, sx, sy, z); if(window.Holi) Holi.over(g, t);
   if(holiday()){ g.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(function(f, k){ var x = ((f[0]*VW + Math.sin(t*.8 + k)*18 - D.x*z*.6*f[2]) % VW + VW) % VW, y = ((f[1]*VH + t*46*f[2] - D.y*z*.6*f[2]) % VH + VH) % VH; g.beginPath(); g.arc(x, y, 1.2 + f[2]*1.7, 0, 7); g.fill(); }); }
   // which way: the job, and a peek at where Santa is
   if(job && (job.steps[job.i].at || job.steps[job.i].x)){ var a = stepAt(); arrow(g, sx(a[0]), sy(a[1]), job.steps[job.i].ic, '#ffd479', t); }
@@ -1170,6 +1173,7 @@ function over3(g, t, P, see, cam, v){
   function point(x, y, h, s, col){ var p = P(x, y, h); if(p){ arrow(g, p.x, p.y, s, col, t); return; } var a = Math.atan2(y - cam.y, x - cam.x) - cam.yawNow; arrow(g, VW/2 + Math.sin(a)*VW*3, VH/2 + VH*3*Math.max(.2, -Math.cos(a)), s, col, t); }
   var s = job && job.steps[job.i]; if(s && (s.at || s.x)){ var A = stepAt(); ring(A[0], A[1], 26 + Math.sin(t*5)*4, 'rgba(255,212,121,.9)'); var q = P(A[0], A[1], 40 + Math.abs(Math.sin(t*4))*10); if(q){ g.font = Math.round(clamp(30*q.k, 22, 60)) + 'px serif'; g.textAlign = 'center'; g.fillText(s.ic, q.x, q.y); } point(A[0], A[1], 20, s.ic, '#ffd479'); } else if(santa && !job) point(santa.x, santa.y, santaAt(), '🎅', '#ff6b6b');
   var go = D.auto ? D.auto[D.auto.length - 1] : D.goal ? [D.goal.x, D.goal.y] : null; if(go) ring(go[0], go[1], 14 + Math.sin(t*6)*3, 'rgba(255,255,255,.85)');
+  if(window.Holi) Holi.over(g, t, City.view() === 'up' ? null : P, see, cam);
   if(window.Pets) Pets.over(g, t, P, see);
   if(window.Art) Art.over(g, t, P, see);
   if(D.placing){ var m = spot() || {x:D.x, y:D.y}, all = biz().stands.concat([m]); all.forEach(function(s){ ring(s.x, s.y, REACH/2, share(s, all) < .97 ? '#ff5050' : '#ffd23f'); }); ic('🍋', m.x, m.y, 10, 40, 2000); }
@@ -1203,7 +1207,7 @@ function lamps(){
   LAMPS = []; ROADS.forEach(function(r){ if(!r.name) return; var hor = r.y1 === r.y2, L = hor ? r.x2 - r.x1 : r.y2 - r.y1; for(var d=130, k=0; d<L - 60; d+=260, k++){ var x = hor ? r.x1 + d : r.x1 + (k % 2 ? 1 : -1)*(r.half + 14), y = hor ? r.y1 + (k % 2 ? 1 : -1)*(r.half + 14) : r.y1 + d; if(!inSolid(x, y, 2) && nearRoad(x, y) > 46 && dist(x, y, MANGER[0], MANGER[1]) > 60) LAMPS.push([x, y]); } });
 }
 function tick(dt){
-  var D = dv2; if(!D || !save) return; setup(); clock = (clock + dt/DAY) % 1; City.tick(dt); if(window.Play) Play.tick(dt);
+  var D = dv2; if(!D || !save) return; setup(); clock = (clock + dt/DAY) % 1; City.tick(dt); if(window.Play) Play.tick(dt); if(window.Holi) Holi.tick(dt);
   peds.forEach(function(p){ pedTick(p, dt, D); }); if(!parade) cars.forEach(function(c){ trafficTick(c, dt, D); });
   items.forEach(function(o){ itemTick(o, dt, D); }); ballTick(dt); ornTick(D); santaTick(dt); eventTick(dt); jobTick(dt); bizTick(dt);
   fx = fx.filter(function(p){ p.t += dt; if(p.k === 'p'){ p.x += p.vx*dt; p.y += p.vy*dt; p.h += p.vh*dt; if(!p.fl){ p.vh -= 260*dt; if(p.h < 0) p.h = 0; } } return p.t < p.life; }); if(fx.length > 300) fx.splice(0, fx.length - 300);
