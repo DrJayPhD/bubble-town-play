@@ -761,7 +761,7 @@ var CREW = [
 var PICKER = {name:'Mei', wage:6, rate:14};
 var LOOK = {theo:{skin:'#e9c39e', hair:'#6b4423', style:'short'}, nora:{skin:'#8d5a3b', hair:'#1a1a22', style:'curly'}, ben:{skin:'#f7dcc6', hair:'#f3d27a', style:'short', glasses:1}, lucy:{skin:'#f7dcc6', hair:'#b5532b', style:'pony'}, omar:{skin:'#c68a5e', hair:'#1a1a22', style:'short'}};
 var COSTS = [10, 30, 50, 80, 120];
-var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9, records:1, police:.4};
+var DRAW = {school:1.1, church:.8, grocery:1.3, dentist:.4, icecream:1.1, park:1.4, gas:.5, gym:1.2, airport:.9, race:.9, records:1, police:.4};
 
 function biz(){
   var L = lf(); if(!L.biz) L.biz = {coins:20, lemons:10, price:2, stands:[], picker:0, cups:0, tree:12, last:Date.now(), led:{'in':0, lem:0, wage:0, stand:0}};
@@ -1147,7 +1147,7 @@ function scene3(t){
   var mine_ = D.foot ? D.foot.car : D; if(window.Cop) Cop.scene(man, C, t); if(window.Times) Times.scene(O, t); if(window.Train) Train.scene(man, t); if(!(D.foot && !D.veh && window.Cop && Cop.mineGone())) C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || (window.Garage ? Garage.kind() : 'car'), col:window.Garage ? Garage.color() : SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot});
   if(window.Play) Play.people(man, t);
   if(D.foot && !(window.Play && Play.on) && D.work === undefined && (window.Train && Train.on ? Train.view() !== 0 : v !== 'fp')) man(D.x, D.y, D.foot.h + (window.Train ? Train.up(D.x, D.y) : 0), v === 'fp' ? D.foot.look : D.a, me(), {ph:D.foot.ph, mv:D.v > 10 && D.foot.ride !== 'scoot', ride:D.foot.ride, wave:D.foot.wave > D.t, me:1});
-  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga || f.ik || (window.Play && f.py) || (window.Train && Train.friend(f))) return; if(f.wk) man(f.fx, f.fy, f.jh || 0, f.fh, look3(f), {ph:t, ride:f.rd || '', mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); else C.push({x:f.fx, y:f.fy, a:f.fh, kind:window.Garage && Garage.CARS[f.vk] ? f.vk : 'car', col:/^#[0-9a-f]{6}$/i.test(f.vc) ? f.vc : SUITS[f.su] || SUITS[0]}); }); if(window.Garage) C.push.apply(C, Garage.onShow());
+  if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga || f.ik || f.rk || (window.Play && f.py) || (window.Train && Train.friend(f))) return; if(f.wk) man(f.fx, f.fy, f.jh || 0, f.fh, look3(f), {ph:t, ride:f.rd || '', mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); else C.push({x:f.fx, y:f.fy, a:f.fh, kind:window.Garage && Garage.CARS[f.vk] ? f.vk : 'car', col:/^#[0-9a-f]{6}$/i.test(f.vc) ? f.vc : SUITS[f.su] || SUITS[0]}); }); if(window.Garage) C.push.apply(C, Garage.onShow());
   return {people:P, cars:C, things:O};
 }
 /* words, bubbles and little pictures on top of the 3D view. P turns a place into pixels, see says if a wall hides it */

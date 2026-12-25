@@ -20,6 +20,7 @@ var WOMEN = ['samantha', 'ava', 'allison', 'zoe', 'susan', 'nicky', 'joelle', 'n
 var CAST = {
   teller:          {g:'w', v:['samantha', 'ava', 'allison'], p:1, r:.95},
   'Coach Leo':     {g:'m', v:['evan', 'aaron', 'daniel'], p:.88, r:.97},
+  'Miss Dash':     {g:'w', v:['karen', 'tessa', 'ava'], p:1.08, r:1.06},
   'Sunny':         {g:'w', v:['nicky', 'zoe', 'samantha'], p:1.28, r:1.03},
   'Captain Amy':   {g:'w', v:['allison', 'karen'], p:1.02, r:.98},
   'Mrs. Rosa':     {g:'w', v:['moira'], p:.86, r:.84},

@@ -23,6 +23,7 @@ if(window.Park) return;
    blue  which stall is the wheelchair one, counted from 0 */
 var D54 = 54, L = [
   {id:'airport', n:'Airport parking', box:[744, -16, 1112, 154], gate:[[1112, -16, 1262, 90], [1112, 90, 1136, 152]], road:[1200, 90], mid:{y:69}, rows:[[752, -14, 9, 'n', 40], [752, 98, 9, 's', 40]], blue:8, for_:['airport'], post:[1122, -24]},
+  {id:'race',    n:'Raceway parking', box:[152, 62, 276, 172], gate:[[122, 64, 152, 110]], road:[90, 87], mid:{y:87}, rows:[[154, 114, 3, 's', 40]], blue:2, for_:['race'], post:[146, 54]},
   {id:'school',  n:'School parking',  box:[1290, 632, 1560, 742], gate:[[1316, 742, 1362, 762], [1500, 742, 1546, 762]], road:[1339, 800], mid:{y:714}, rows:[[1294, 634, 3, 'n', 36], [1448, 634, 3, 'n', 36]], blue:2, for_:['school'], post:[1284, 750]},
   {id:'grocery', n:'Grocery parking', box:[1930, 624, 2260, 742], gate:[[1950, 742, 1996, 762], [2196, 742, 2242, 762]], road:[1973, 800], mid:{y:711}, rows:[[1935, 626, 8, 'n', 40]], blue:3, for_:['grocery', 'salon'], post:[1922, 750]},
   {id:'market',  n:'Market Street parking', box:[1588, 858, 1782, 1006], gate:[[1662, 838, 1708, 858]], road:[1685, 800], mid:{x:1685}, rows:[[1590, 878, 3, 'w', 40], [1726, 878, 3, 'e', 40]], blue:0, for_:['church', 'dentist', 'icecream'], post:[1722, 850]},
