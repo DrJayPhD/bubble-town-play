@@ -994,12 +994,12 @@ function bar(want, D){
   if(santaTime() && window.Sleigh && !job && !D.veh && Math.abs(D.v) < 60) want.unshift(['sleigh', '🎅 Ride with Santa']);
   if(job && job.steps[job.i].q && job.skip) want.unshift(['quiz', '❓ ' + job.n]);
   if(parade && Math.abs(D.y - 780) > 150) want.unshift(['parade', '🎉 See the parade']);
-  if(window.Holi) Holi.chips(want);
+  if(window.Holi) Holi.chips(want); if(window.Hwy) Hwy.chips(want);
   want.push(['jobs', '⭐ Missions'], window.Art ? ['shops', '💰 My shops ' + biz().coins] : ['biz', '🍋 Lemonade ' + biz().coins + ' 💰'], ['mem', '📔 Memories']);
 }
 function act(id){
   var D = dv2, i;
-  if(window.Holi && Holi.act(id)) return;
+  if(window.Holi && Holi.act(id)) return; if(window.Hwy && Hwy.act(id)) return;
   if(window.Play && Play.act(id)) return;
   if(id === 'sleigh') return Sleigh.open(); if(id === 'parade') return watchParade();
   if(id === 'ball') callBall(); else if(id === 'out') getOut(); else if(id === 'getin') getIn(); else if(id === 'call') callCar();
@@ -1083,7 +1083,7 @@ function draw(g, t, sx, sy, z){
     g.restore(); }
   LAMPS.forEach(function(l){ var x = sx(l[0]), y = sy(l[1]); if(!vis(x, y, 50)) return; g.strokeStyle = '#3a4450'; g.lineWidth = 3*z; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 34*z); g.stroke(); g.fillStyle = dk > .3 ? '#ffe9a8' : '#dfe6ea'; g.beginPath(); g.arc(x, y - 36*z, 5*z, 0, 7); g.fill(); });
   if(xm) TOWN_HOUSES.concat(PLACES).forEach(function(h){ if(h.id === 'park' || h.id === 'gas') return; var x = sx(h.x), y = sy(h.y); if(x < VW + 20 && x + h.w*z > -20 && y < VH + 20 && y + h.h*z > -20) lights(g, x, y, h.w*z, h.h*z, z, t); });
-  if(window.Holi) Holi.flat(g, sx, sy, z, t);
+  if(window.Holi) Holi.flat(g, sx, sy, z, t); if(window.Hwy) Hwy.flat(g, sx, sy, z);
   if(D.placing) drawPlacing(g, sx, sy, z, t);
 }
 function myCar(g, z, t){ var D = dv2; if(!D.veh) return false; drawCar(g, VW/2, VH/2, {kind:D.veh, a:D.a}, z, t); return true; }

@@ -33,6 +33,7 @@ function list(){
   PLACES.forEach(function(p){ add(p.id, p.ic, p.name, SHORT[p.id] || p.name, p.x + p.w/2, p.y + p.h/2, p.stop); });
   if(window.House) TOWN_HOUSES.forEach(function(h){ if(!h.kid) return; var a = g.filter(function(s){ return s.id === h.kid; })[0]; add('h:' + h.kid, '🏡', House.title(h.kid), window.Tags ? Tags.who(h.kid) : 'House', h.x + h.w/2, h.y + h.h/2, h.stop, {gar:a && a.stop}); });
   if(window.Train) Train.ST.forEach(function(q){ add('rail:' + q.id, '🚂', q.n, q.id === 'harbor' ? 'Pier train' : q.n.split(' ')[0], q.pin[0] + (q.id === 'harbor' ? 70 : 0), Math.min(q.pin[1], 1490), q.stop); });
+  if(window.Hwy) Hwy.EX.forEach(function(e, i){ if(e.t) add('hwy:' + i, '🛣️', 'Highway: exit ' + e.no + ', ' + e.st, '', e.post[0], e.post[1], e.t, {sm:1}); });
   add('rosa', '🌹', FOLKS.rosa.name, 'Mrs. Rosa', 255, 315, FOLKS.rosa.stop); add('kims', '⚽', FOLKS.kims.name, 'The Kims', 335, 665, FOLKS.kims.stop); add('ivan', '🍵', FOLKS.ivan.name, 'Ivan', 1025, 315, FOLKS.ivan.stop);
   if(window.City){ var C = City.city(); Object.keys(C.lots).forEach(function(id){ var l = City.LOTS[id], k = City.KINDS[C.lots[id]], s = null; if(!l || !k) return; Object.keys(l.rd).forEach(function(r){ if(!s && C.roads[r]) s = l.rd[r]; }); if(!s) return; add('l:' + id, k.ic, k.n, k.n, l.x + l.w/2, l.y + (l.y === 325 ? 0 : l.h/2), C.lots[id] === 'pets' && window.Pets && Pets.stop() || s); }); }
   if(window.Deep){ var h = Deep.closest(); if(h) add('hole', '🕳️', 'Secret way to the sea', '', h.x, h.y, h.stop, {sm:1}); }

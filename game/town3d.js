@@ -280,7 +280,7 @@ function makeWorld(){
   [-1, 1].forEach(function(s){ S.at(City.SCHOOL_X + s*26, 800 + s*49, s > 0 ? Math.PI : 0); S.cone(0, 0, 40, 0, 1.3, 1.3, '#8d98a2', 6, 0); S.stick([-1,33,0],[-1,51,0],6.4,'#c8f03a'); S.off(); labels.push({x:City.SCHOOL_X + s*26, y:800 + s*49, h:42, t:'🚸', m:420, plain:1}); });
 
   if(window.Train) Train.world(F, S, xm, LOW, trees, labels);
-  if(window.Holi) Holi.world(F, S, labels, lampsAt, trees);
+  if(window.Holi) Holi.world(F, S, labels, lampsAt, trees); if(window.Hwy) Hwy.world(S, labels);
 
   /* ---- hills far away, and the sky ---- */
   for(i=0; i<16; i++) S.ball(-900 + i*380, -60, -1400 - (i % 3)*170, 390 + (i*53) % 160, xm ? ['#dfeaf2', '#cfdfe9'][i % 2] : ['#7fb98a', '#6aa97c'][i % 2], 9, 4, 0, .5, 210 + (i*67) % 130, 220);
@@ -333,6 +333,7 @@ function carMesh(k){
   if(k === 'car' || k === 'tree'){ M.hull([[-27, 7, 11.4, 8.6], [-26, 5, 14, 11.2], [-22, 4, 15.8, 12.7], [-8, 3.8, 16.2, 13.2], [8, 3.8, 15.9, 13.2], [18, 4, 14.6, 12.8], [24, 4.6, 12.8, 11.6], [26.6, 6, 10.8, 9.4], [27.4, 7.2, 9.4, 6.5]], B); M.hull([[-21, 13, 15.4, 8.8], [-18, 13, 19.4, 10.2], [-12.5, 13, 24.2, 10.7], [-3, 13, 25.2, 10.8], [4, 13, 23.6, 10.6], [9, 13, 19, 10.3], [13.6, 13, 15.6, 9.4]], G); M.hull([[-14.6, 22.6, 24.2, 8.6], [-11, 22.8, 26, 9.9], [-4, 23, 26.8, 10.2], [2, 22.8, 25.8, 9.8], [5.2, 22.2, 23.8, 8.6]], B);
     for(s=-1; s<2; s+=2){ M.stick([4.2,23.6,s*9.6],[12.4,15.2,s*10.2],.75,B); M.stick([-13,23.8,s*9.6],[-19.6,15.4,s*9.6],.9,B); M.stick([-4.6,24.4,s*10.3],[-4.8,15.4,s*11.3],.75,B); M.ball(7.4, 17.6, s*13.2, 1.5, B, 9, 6, 0, 1, 1.5, 1.9); M.ball(-8, 13.2, s*13.1, 1.4, '#e8ecef', 7, 5, 0, 1, .5, .4); } M.ball(27, 6.4, 0, .9, '#59626a', 10, 6, 0, 1, 1.1, 6); wheels([-15.5, 16], 11.8, 5.2); ends(-26.4, 26.4, 13, 9);
     if(k === 'tree'){ M.stick([18,31,0],[-20,31,0],1.6,'#7a4a2a'); [0, 1, 2].forEach(function(i){ var x = 14 - i*11; for(var q=0; q<7; q++){ var a = q/7*TAU, b = (q+1)/7*TAU, r = 5 + i*2; M.tri([x+3,31,0],[x-12,31+Math.sin(a)*r,Math.cos(a)*r],[x-12,31+Math.sin(b)*r,Math.cos(b)*r],[0,Math.sin(a),Math.cos(a)],rgb('#2f8f4e')); } }); } }
+  else if(k === 'semi' && window.Hwy) Hwy.truck(M, B);
   else if((k === 'indy' || k === 'buggy') && window.Race) Race.car(M, k, B);
   else if(k === 'cop'){ var NV = '#22345f'; M.hull([[-29, 7, 12, 9], [-28, 5, 14.4, 11.6], [-23, 4, 15.4, 12.8], [-8, 3.8, 15.6, 13.2], [8, 3.8, 15.4, 13.2], [20, 4, 14.4, 12.8], [27, 4.6, 12.8, 11.4], [29, 6, 11, 9]], NV); M.box(-12, 9, 5.5, 14.6, -13.7, 13.7, '#ffffff'); M.hull([[-20, 13, 15, 8.6], [-16, 13, 20, 10], [-9, 13, 24, 10.6], [0, 13, 24, 10.6], [6, 13, 21, 10.2], [13, 13, 15.4, 9.4]], G); M.hull([[-12, 22, 23.6, 9], [-8, 22.4, 25, 10], [0, 22.4, 24.8, 9.9], [3, 21.8, 23.2, 8.8]], '#ffffff');
     M.box(-6.5, -1.5, 24.6, 26, -9.5, 9.5, '#2b3138'); M.em = 1; M.box(-6, -2, 26, 29, -9, -.6, {s:4}); M.box(-6, -2, 26, 29, .6, 9, {s:5}); M.em = 0; for(s=-1; s<2; s+=2){ M.stick([5,23,s*9.4],[12,15.2,s*10],.75,'#ffffff'); M.stick([-3.6,24,s*10.2],[-3.8,15,s*11.4],.75,'#ffffff'); M.stick([-12,23,s*9.4],[-18,15.2,s*9.6],.9,'#ffffff'); M.ball(-1.5, 10, s*13.6, 2.6, '#ffd23f', 10, 6, 0, 1, 2.6, .5); } M.box(28, 31, 5, 10.5, -7, 7, '#2b3138'); wheels([-17, 18], 12, 5.4); ends(-28, 28.4, 13, 8.6); }
@@ -366,6 +367,7 @@ function thing(k){
   else if(k === 'rug'){ for(i=0; i<40; i++) M.flat(-50 + (i % 10)*10, -20 + Math.floor(i/10)*10, 10, 10, (i + Math.floor(i/10)) % 2 ? '#ffffff' : '#2b2f38', .5); M.flat(-54, -24, 108, 4, '#d9302f', .5); M.flat(-54, 20, 108, 4, '#d9302f', .5); M.flat(-54, -20, 4, 40, '#d9302f', .5); M.flat(50, -20, 4, 40, '#d9302f', .5); }
   else if(k.indexOf('art:') === 0 && window.Art) Art.mesh(M, k, LOW);
   else if(k.indexOf('era:') === 0 && window.Times) Times.mesh(M, k, LOW);
+  else if(k.indexOf('hwy:') === 0 && window.Hwy) Hwy.mesh(M, k, LOW);
   else if(k.indexOf('race:') === 0 && window.Race) Race.mesh(M, k, LOW);
   else if(k.indexOf('rink:') === 0 && window.Rink) Rink.mesh(M, k, LOW);
   else if(k.indexOf('rail:') === 0 && window.Train) Train.mesh(M, k, LOW);
