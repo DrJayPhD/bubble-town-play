@@ -158,6 +158,7 @@ function crossings(){
 }
 /* g, y or r for cars going across ('h') or up and down ('v') */
 function light(c, ax){ var t = (clock + c.off) % 24; if(ax === 'v') t = (t + 12) % 24; return t < 8.6 ? 'g' : t < 11 ? 'y' : 'r'; }
+function untilGreen(c, ax){ var t = (clock + c.off) % 24; if(ax === 'v') t = (t + 12) % 24; return t < 8.6 ? 0 : 24 - t; }
 function left(c, ax){ var t = (clock + c.off) % 24; if(ax === 'v') t = (t + 12) % 24; return 8.6 - t; }
 /* may somebody walk across road r here? Cars on it must have a red light, with time enough to get over */
 function walkOk(c, r){ if(!c.light) return true; return light(c, r.hor ? 'h' : 'v') === 'r' && left(c, r.hor ? 'v' : 'h') > 3; }
@@ -217,7 +218,7 @@ var LEVEL = [[0, 'Learner', '🔰'], [8, 'Driver', '🚗'], [25, 'Safe driver', 
 function level(){ var g = city().good, b = 0, i; for(i=0; i<LEVEL.length; i++) if(g >= LEVEL[i][0]) b = i; return b; }
 var stat = {red:0, stop:0, walk:0, lane:0, sig:0, miss:0};      // this drive, for the driving school
 function good(n, txt){
-  if(window.Cop) Cop.clean(); var C = city(), was = level(); C.br += n; C.good++; streak++; if(window.Life && Life.pop) Life.pop('+' + n + ' 🧱 ' + txt, '#b8ffcf'); Audio_.good();
+  if(window.Cop) Cop.clean(txt); var C = city(), was = level(); C.br += n; C.good++; streak++; if(window.Life && Life.pop) Life.pop('+' + n + ' 🧱 ' + txt, '#b8ffcf'); Audio_.good();
   if(level() > was){ var L = LEVEL[level()]; C.br += 10; setTimeout(function(){ toast(L[2] + ' You are a ' + L[1] + ' now! +10 🧱'); Audio_.great(); }, 900); if(window.Life && Life.remember) Life.remember('drive' + level(), L[2], 'My driving license says ' + L[1]); }
   keep();
 }
@@ -243,11 +244,12 @@ function grade(D, dt){
   D.rum = rum; if(rum){ G.rt = (G.rt || 0) - dt; if(G.rt <= 0){ G.rt = .085; Audio_.tone(62, .07, 'square', .09); Audio_.tone(93, .06, 'sawtooth', .04); } }
   // lights and stop signs: judged once you are past the white line and the crosswalk
   var n = next(D.x, D.y, d[0], d[1], 200);
-  if(n && off < .7 && n.d > -20){ if(G.c !== n.c){ G.c = n.c; G.min = 999; G.red = 0; G.sig = ''; G.in = d; G.past = 0; }
+  if(n && off < .7 && n.d > -36){ if(G.c !== n.c){ G.c = n.c; G.min = 999; G.red = 0; G.sig = ''; G.in = d; G.past = 0; G.at = ''; }
+    if(n.d <= 0 && !G.at) G.at = n.st;      // what the light said at the white line is what counts
     if(n.d < 75){ G.min = Math.min(G.min, v); if(n.st === 'r' && v < 12) G.red = 1; if(D.blink) G.sig = D.blink; }
-    if(n.d < 150 && n.st === 'r' && v > 120) tip('red', '🔴 Red light! Slow down and stop', 9); else if(n.d < 150 && n.st === 'stop' && v > 110) tip('ss', '🛑 A stop sign! Get ready to stop', 9); }
-  else if(G.c && !G.past && inside && n && n.d <= -20){ G.past = 1;
-    if(n.st === 'r' && D.v > 0) miss('ran', '🔴 Oops! Red means stop'); else if(n.st === 'stop'){ if(G.min < 16){ stat.stop++; good(2, 'Good stop!'); } else miss('ranS', '🛑 Oops! Stop all the way at a stop sign'); }
+    if(window.Cop); else if(n.d < 150 && n.st === 'r' && v > 120) tip('red', '🔴 Red light! Slow down and stop', 9); else if(n.d < 150 && n.st === 'stop' && v > 110) tip('ss', '🛑 A stop sign! Get ready to stop', 9); }
+  else if(G.c && !G.past && inside && n && n.d <= -36){ G.past = 1;
+    if(n.st === 'r' && D.v > 0 && (G.at === 'y' || G.at === 'g')) tip('yel', '💛 Yellow means get ready to stop', 20); else if(n.st === 'r' && D.v > 0 && G.red && G.sig === 'r') tip('ror', '➡️ You stopped, looked and turned right. Careful!', 20); else if(n.st === 'r' && D.v > 0) miss('ran', '🔴 Oops! Red means stop'); else if(n.st === 'stop'){ if(G.min < 16){ stat.stop++; good(2, 'Good stop!'); } else miss('ranS', '🛑 Oops! Stop all the way at a stop sign'); }
     else if(G.red){ stat.red++; good(2, 'You waited for green!'); } else if(n.st === 'g') good(1, 'Green means go!'); else if(n.st === 'y') tip('yel', '💛 Yellow means get ready to stop', 20); }
   // did you signal your turn?
   if(G.c && G.past && !inside && Math.hypot(D.x - G.c.x, D.y - G.c.y) < 420){ var turn = G['in'][0]*d[1] - G['in'][1]*d[0], want = turn > 0 ? 'r' : turn < 0 ? 'l' : '';
@@ -267,7 +269,7 @@ function bumped(){ miss('bump', '🚶 Always stop for people'); }
 function steer(D, v, dt, maxV){
   var gas = -v.y, side = v.x, tgt, rate, d; if(gas > -.25 && Math.abs(side) > .4) gas = Math.max(gas, .32);
   D.steer = lerp(D.steer || 0, side, Math.min(1, dt*7));
-  if(gas > .12){ tgt = gas*maxV; rate = D.v < 0 ? 5 : 1.5; D.brake = 0; } else if(gas < -.15){ if(D.v > 6){ tgt = 0; rate = 5; D.brake = 1; } else { tgt = -75; rate = 1.6; D.brake = 0; } } else { tgt = 0; rate = 1.7; D.brake = D.v > 30 ? 1 : 0; }
+  if(gas > .12){ tgt = gas*maxV; rate = D.v < 0 ? 5 : D.help && D.v > tgt*1.06 ? 4.5 : 1.5; D.brake = rate === 4.5 ? 1 : 0; } else if(gas < -.15){ if(D.v > 6){ tgt = 0; rate = 5; D.brake = 1; } else { tgt = -75; rate = 1.6; D.brake = 0; } } else { tgt = 0; rate = 1.7; D.brake = D.v > 30 ? 1 : 0; }
   D.v = lerp(D.v, tgt, Math.min(1, dt*rate)); if(!gas && Math.abs(D.v) < 3) D.v = 0;
   D.a += Math.sign(D.steer)*Math.pow(Math.abs(D.steer), 1.4)*dt*(2.3 - Math.min(1.1, Math.abs(D.v)/300))*clamp(D.v/70, -1, 1);
   // a little help: with the wheel nearly straight the car lines itself up with the road, and for the littlest driver it finds the lane too
@@ -484,7 +486,7 @@ function flat(g, sx, sy, z){
     if(window.Tags) Tags.draw(g, x + l.w*z/2, y + l.h*z/2, KINDS[k].ic, 'lot:' + id); });
   edges().forEach(function(e){ if(window.Tags) Tags.draw(g, sx(e[0]), sy(e[1]), '🏗️', 'edge'); });
 }
-window.City = {rebuild:load, flat:flat, send:send, got:got, by:by, stop:stop, _merge:merge, entries:entries, rev:function(){ return rev; }, clock:function(){ return clock; }, setClock:function(c){ clock = c; }, crossings:crossings, light:light, walkOk:walkOk, next:next, roadAt:roadAt, onPave:onPave, crossNear:crossNear, lane:lane, marks:marks, arrows:getArrows,
+window.City = {rebuild:load, flat:flat, send:send, got:got, by:by, stop:stop, _merge:merge, entries:entries, rev:function(){ return rev; }, clock:function(){ return clock; }, setClock:function(c){ clock = c; }, crossings:crossings, light:light, untilGreen:untilGreen, walkOk:walkOk, next:next, roadAt:roadAt, onPave:onPave, crossNear:crossNear, lane:lane, marks:marks, arrows:getArrows,
   grade:grade, steer:steer, lanePath:lanePath, autoMax:autoMax, bumped:bumped, good:good, stat:stat, city:city, LOTS:LOTS, KINDS:KINDS, NEW:NEW_ROADS, parts:parts, solids:solids, trees:trees, edges:edges, open:open, stadium:stadium, growing:function(){ return grow; }, SCHOOL_X:SCHOOL_X,
   view:view, tools:tools, toolKey:toolKey, bar:bar, act:act, tick:tick, hud:hud, planner:planner, lot:lotPanel, road:roadPanel, advice:advice, changed:changed, heading:heading, level:level};
 })();

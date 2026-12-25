@@ -3431,6 +3431,7 @@ function updateDrive(dt){
   const mine = Math.hypot(v.x, v.y) > .2;
   let maxV = (onRoad ? 330 : window.Garage && !D.veh && Garage.rough() ? 240 : 140)*fuelSlow();
   if(window.City && !mine && D.auto) maxV = City.autoMax(D, maxV);
+  if(window.Cop && !D.auto && !D.goal) maxV = Cop.assist(D, maxV); else D.help = 0;
   let want = null, gas = 0;
   const cop = window.Cop && Cop.hold(D, dt);                 // stopped by the police
   const held = cop || window.Park && Park.slide(D, dt, mine);       // gliding into a parking spot, or backing out of one
@@ -8352,7 +8353,7 @@ requestAnimationFrame(frame);
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=12"></script>
 <script src="link.js?v=10"></script>
-<script src="city.js?v=11"></script>
+<script src="city.js?v=12"></script>
 <script src="parking.js?v=3"></script>
 <script src="townlife.js?v=18"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
@@ -8364,7 +8365,7 @@ requestAnimationFrame(frame);
 <script src="pets.js?v=3"></script>
 <script src="art.js?v=2"></script>
 <script src="records.js?v=2"></script>
-<script src="police.js?v=1"></script>
+<script src="police.js?v=2"></script>
 <script src="times.js?v=1"></script>
 <script src="train.js?v=1"></script>
 <script src="map.js?v=4"></script>
