@@ -109,6 +109,9 @@ function leave(k, goal){
   D.x = e.back[0]; D.y = e.back[1]; D.a = e.a; D.v = 0; D.auto = D.goal = null; D.at = null; showPads(true); if(Life.pads) Life.pads(); driveBar(); if(!goal) toast('🚗 Exit ' + e.no + ': ' + e.st + '. Slow down for the town!');
 }
 function close(){ if(API.on) leave(S.from); }
+/* away to another time, and back again on the same spot. See times.js */
+function nap(){ API.on = false; $('toast').style.top = ''; }
+function wake(){ if(!S) return false; API.on = true; $('toast').style.top = '64%'; S.v = 55*MPH; S.cam = null; S.sayT = 0; pals = {}; fill(); showPads(true); labels(); $('boatBar').dataset.key = ''; bar(); return true; }
 function stop(){ if(!S) return; S.goal = S.les = S.ct = null; $('boatBar').dataset.key = ''; bar(); }
 function menu(){
   if(!S) return; var d = data(), got = SEE.filter(function(q){ return d.pic[q.id]; }).length; placeShow('🛣️ Loop 1', 'What do you want to do?', null, 'Loop 1 goes all the way around town. If you miss your exit, just go around again!', function(b){ var g = el('div'); g.className = 'grid3'; b.appendChild(g);
@@ -154,7 +157,7 @@ function want(){
 function zone(){ var o = null; EX.forEach(function(e, k){ var a = e.gore - S.s, b = S.s - e.join; if(a > 0 && a < (e.sea ? 1200 : 900)) o = {k:k, out:1, left:a}; else if(b >= 0 && b < (e.sea ? 1000 : 800)) o = {k:k, left:(e.sea ? 1000 : 800) - b}; }); return o; }
 function tick(dt){
   if(!API.on){ idle(dt); return false; } if(!S || !dv2 || scene !== 'drive'){ API.on = false; S = null; return true; } var s = S; s.t += dt; if($('pads').hidden) showPads(true); if(s.sayT > 0) s.sayT -= dt; if(s.pop && (s.pop.k += dt) > 1.9) s.pop = null; if(s.cool > 0) s.cool -= dt; if(s.bt > 0) s.bt -= dt; s.flash = Math.max(0, s.flash - dt*2.4); pal(dt);
-  if(!overlay){ move(dt); if(!S) return true; bots(dt); guide(dt); if(!S) return true; } labels(); bar(); return true;
+  if(!overlay){ move(dt); if(!S || !API.on) return true; bots(dt); guide(dt); if(!S) return true; } labels(); bar(); return true;
 }
 function move(dt){
   var s = S, r = R[s.P], v = stickVec(), brake = v.y > .55 && Math.abs(v.x) < .8, st = Math.abs(v.x) > .28 ? v.x : 0, tp = want(), main = s.P === 'm', z = main ? zone() : null, lo, hi, g, a, nl;
@@ -170,7 +173,8 @@ function move(dt){
   nl = s.lat + dl; if(nl > hi) nl = Math.max(hi, s.lat - 70*dt); if(nl < lo) nl = lo;
   if(main && Math.abs(nl - s.lat) > .01){ var side = nl > s.lat ? 1 : -1, b = s.bots.filter(function(b){ if(b.P !== 'm' || b.dir < 0) return false; var e = mod(b.s - s.s + r.L/2, r.L) - r.L/2, w = (b.lat - nl)*side; return Math.abs(e) < 34 + b.l && w > 0 && w < 29; })[0]; if(b){ nl = s.lat; if(z && !z.out && s.lat > 60) b.yield_ = 1.4; if(st && s.cool <= 0){ s.cool = 1.6; Audio_.tone(620, .09, 'square', .05); Audio_.tone(620, .09, 'square', .05, .14); pop('✋ A car is there. Wait!', '#ffffff'); if(!s.seen.blind) once('blind', 'Wait! A car is next to us. Look first, then move over.'); } } }
   s.lv = (nl - s.lat)/(dt || 1); s.lat = nl; s.blink = s.lv > 14 ? 1 : s.lv < -14 ? -1 : 0; if(s.blink && Math.floor(s.t*2.6) !== s.bk){ s.bk = Math.floor(s.t*2.6); Audio_.tone(s.bk % 2 ? 900 : 760, .025, 'square', .025); }
-  s.s += s.v*dt; if(main) mainRoad(z); else if(s.s >= r.L - 2) ends(); if(S) s.ms = mainS();
+  s.s += s.v*dt; if(main && s.kind === 'time' && window.Times && !s.goal && !s.les && !s.ct && Times.drive(dt, s.v/MPH, easy() ? 45 : 50, 'hwy')){ nap(); return; }
+  if(main) mainRoad(z); else if(s.s >= r.L - 2) ends(); if(S) s.ms = mainS();
 }
 function mainRoad(z){
   var s = S, L = R.m.L, k; EX.forEach(function(e, i){ if(s.s >= e.gore && s.s - s.v*.2 < e.gore && s.gone !== i){ s.gone = i; if(s.lat > 64){ k = i; } else if(s.goal && s.goal.k === i){ s.goal.miss++; say('We missed exit ' + e.no + '. That is okay! We never turn back on a highway. This road is a loop, so we go around and try again.'); pop('🔄 Around again!'); } } });
@@ -213,8 +217,8 @@ function guide(dt){
 }
 function labels(){ var a = $('padA'), b = $('padB'), x = S.P === 'o' ? 'PHOTO' : S.bt > 0 ? '💨' : 'PASS'; if(a.hidden) a.hidden = false; if(b.hidden) b.hidden = false; if(a.textContent !== x) a.textContent = x; if(b.textContent !== 'HONK') b.textContent = 'HONK'; }
 function bar(){
-  if(!S) return; var busy = S.goal || S.les || S.ct, L = [['view', '👀 View'], busy ? ['stop', '✖ Stop'] : ['menu', '🛣️ What to do']], b = $('boatBar'), key; if(!busy) L.push(['town', '🏘️ Town']); key = 'hwy' + L.map(function(w){ return w[1]; }).join(); b.hidden = false; if(b.dataset.key === key) return; b.dataset.key = key; b.innerHTML = '';
-  L.forEach(function(w){ var c = el('button', '', w[1]); c.className = 'chip'; c.type = 'button'; c.onclick = function(ev){ ev.stopPropagation(); if(!S) return; Audio_.blip(700); if(w[0] === 'stop') stop(); else if(w[0] === 'menu') menu(); else if(w[0] === 'view'){ S.view = 1 - S.view; S.cam = null; data().view = S.view; keep(); } else close(); }; b.appendChild(c); });
+  if(!S) return; var busy = S.goal || S.les || S.ct, L = [['view', '👀 View'], busy ? ['stop', '✖ Stop'] : ['menu', '🛣️ What to do']], b = $('boatBar'), key; if(!busy) L.push(['town', '🏘️ Town']); if(!busy && S.kind === 'time' && window.Times) L.unshift(['time', Times.set() ? '⏰ Going to: ' + Times.ERAS[Times.set()].ic : '⏰ Set the time']); key = 'hwy' + L.map(function(w){ return w[1]; }).join(); b.hidden = false; if(b.dataset.key === key) return; b.dataset.key = key; b.innerHTML = '';
+  L.forEach(function(w){ var c = el('button', '', w[1]); c.className = 'chip'; c.type = 'button'; c.onclick = function(ev){ ev.stopPropagation(); if(!S) return; Audio_.blip(700); if(w[0] === 'stop') stop(); else if(w[0] === 'menu') menu(); else if(w[0] === 'time') Times.panel('hwy'); else if(w[0] === 'view'){ S.view = 1 - S.view; S.cam = null; data().view = S.view; keep(); } else close(); }; b.appendChild(c); });
 }
 
 /* ============================ FRIENDS ON THE OTHER IPAD ============================ */
@@ -257,6 +261,7 @@ function hud(g, t_, spot, me, low, tall){
   // speed, and the speed limit
   var lim = main || s.P.charAt(0) === 'n' && s.s > R[s.P].L*.6 ? 70 : s.P === 'o' ? s.s < 700 || s.s > R.o.L - 700 ? 45 : 35 : 30, sx = VW < 700 ? 92 : VW/2, sy = VH - (low ? 16 : 26), mph = Math.round(s.v/MPH); H.pill(g, sx - 74, sy - 52, 148, 62); g.fillStyle = '#fff'; g.font = '700 32px Comfortaa, sans-serif'; g.fillText(mph, sx - 18, sy - 19); g.font = '700 14px Nunito, sans-serif'; g.fillStyle = '#a9d3e6'; g.fillText('mph', sx + 40, sy - 20); H.pill(g, sx - 60, sy - 8, 120, 8, 'rgba(255,255,255,.2)'); H.pill(g, sx - 60, sy - 8, Math.max(8, 120*clamp(mph/70, 0, 1)), 8, s.slow ? '#ffd23f' : '#6ee6a0');
   var lx = VW < 700 ? sx - 74 : sx + 82, ly = VW < 700 ? sy - 126 : sy - 56; g.fillStyle = '#fff'; g.strokeStyle = '#1c2430'; g.lineWidth = 2; roundRect(g, lx, ly, 48, 66, 6); g.fill(); g.stroke(); g.fillStyle = '#1c2430'; g.font = '800 10px Nunito, sans-serif'; g.fillText('SPEED', lx + 24, ly + 15); g.fillText('LIMIT', lx + 24, ly + 26); g.font = '800 27px Nunito, sans-serif'; g.fillText(lim, lx + 24, ly + 53);
+  if(main && s.kind === 'time' && window.Times && !s.goal && !s.les && !s.ct) Times.gauge(g, s.v/MPH, easy() ? 45 : 50, VH*(tall ? .47 : .3));
   // the little map
   var m = low ? 84 : tall ? 100 : 122, mx = VW - m - 16, my = low ? 60 : tall ? 122 : 70, sc = m/8400, X = function(x){ return mx + m/2 + x*sc; }, Y = function(v){ return my + 26 + (v + 1500)*sc + m*.12; }; g.lineJoin = 'round'; [['rgba(3,24,43,.78)', 8], ['#ffffff', 3.4]].forEach(function(l){ [R.o, R.m].forEach(function(r, n){ g.strokeStyle = l[1] < 5 && !n ? '#7fd0ff' : l[0]; g.lineWidth = l[1]; g.beginPath(); for(i=0; i<r.n; i+=3){ if(i) g.lineTo(X(r.P[i].x), Y(r.P[i].y)); else g.moveTo(X(r.P[i].x), Y(r.P[i].y)); } if(n) g.closePath(); g.stroke(); }); });
   g.textBaseline = 'middle'; EX.forEach(function(e, k){ var p = at(R.m, e.gore, 520), on = s.goal && (easy() || s.goal.miss) && s.goal.k === k; g.fillStyle = on ? '#ffd23f' : e.sea ? '#2f6fb8' : '#1f7a45'; g.beginPath(); g.arc(X(p.x), Y(p.y), on ? 9 : 7.5, 0, 7); g.fill(); g.fillStyle = on ? '#17324a' : '#fff'; g.font = '800 11px Nunito, sans-serif'; g.fillText(e.no, X(p.x), Y(p.y) + .5); }); g.textBaseline = 'alphabetic';
@@ -339,7 +344,7 @@ function world(S_, labels){ EX.forEach(function(e){
   (ew ? [0, Math.PI] : [Math.PI/2, -Math.PI/2]).forEach(function(a){ labels.push({x:x - Math.cos(a)*2.6, y:y - Math.sin(a)*2.6, h:55, sign:'HIGHWAY ↗', a:a, m:700, big:1, sz:7.6, ink:'#ffffff'}); }); }); }
 function flatTown(g, sx, sy, z){ g.textAlign = 'center'; EX.forEach(function(e){ if(!e.post) return; var x = sx(e.post[0]), y = sy(e.post[1]); if(x < -60 || x > VW + 60 || y < -60 || y > VH + 60) return; H.pill(g, x - 44, y - 13, 88, 26, '#1f7a45'); g.fillStyle = '#fff'; g.font = '800 13px Nunito, sans-serif'; g.fillText('🛣️ Highway', x, y + 5); }); }
 
-API.go = go; API.enter = enter; API.close = close; API.tick = tick; API.draw = draw; API.A = A; API.B = B; API.bar = bar; API.mesh = mesh; API.truck = truck; API.here = here; API.chips = chips; API.act = act; API.world = world; API.flat = flatTown; API.EX = EX;
+API.wake = wake; API.go = go; API.enter = enter; API.close = close; API.tick = tick; API.draw = draw; API.A = A; API.B = B; API.bar = bar; API.mesh = mesh; API.truck = truck; API.here = here; API.chips = chips; API.act = act; API.world = world; API.flat = flatTown; API.EX = EX;
 API.info = function(){ return S ? {g:1, k:S.v/MPH/70*.72, bt:S.bt > 0, air:false, idle:false, crowd:S.P === 'o' && coast() ? .8 : 0, near:S.bots.reduce(function(m, b){ if(b.P !== S.P) return m; var r = R[b.P], e = b.s - S.s; if(r.closed) e = mod(e + r.L/2, r.L) - r.L/2; return Math.min(m, Math.hypot(e, b.lat - S.lat)); }, 1e9)} : null; };
 API.together = function(){ return !!(S && Object.keys(pals).length); };
 API._ = function(){ return {S:S, R:roads(), pals:pals, at:at, goal:goal, find:find, lesson:lesson, count:count, menu:menu, stop:stop, zone:zone, SEE:SEE, data:data, clear:clear, parts:parts}; };

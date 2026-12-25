@@ -8469,7 +8469,7 @@ requestAnimationFrame(frame);
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="help.js?v=1"></script>
 <script src="sounds.js?v=2"></script>
-<script src="voices.js?v=10"></script>
+<script src="voices.js?v=11"></script>
 <script src="house.js?v=12"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=15"></script>
@@ -8488,22 +8488,24 @@ requestAnimationFrame(frame);
 <script src="art.js?v=2"></script>
 <script src="records.js?v=2"></script>
 <script src="police.js?v=3"></script>
-<script src="times.js?v=1"></script>
+<script src="times.js?v=2"></script>
+<script src="timeland.js?v=1"></script>
+<script src="timeroad.js?v=1"></script>
 <script src="train.js?v=3"></script>
 <script src="looks.js?v=1"></script>
 <script src="play.js?v=1"></script>
-<script src="amb.js?v=4"></script>
+<script src="amb.js?v=5"></script>
 <script src="desks.js?v=2"></script>
 <script src="rink.js?v=1"></script>
-<script src="race.js?v=2"></script>
-<script src="highway.js?v=1"></script>
+<script src="race.js?v=3"></script>
+<script src="highway.js?v=2"></script>
 <script src="holiday.js?v=2"></script>
 <script src="menu.js?v=6"></script>
 <script src="map.js?v=7"></script>
 <script src="town3d.js?v=26"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
-(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times Train Looks Play Amb Desk Rink Race Hwy Holi Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
+(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Train Looks Play Amb Desk Rink Race Hwy Holi Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
   try{ n = +sessionStorage.getItem('bt.again') || 0; if(!miss.length) sessionStorage.removeItem('bt.again'); else if(n < 2){ sessionStorage.setItem('bt.again', n + 1); setTimeout(function(){ location.reload(); }, 400 + n*1500); } }catch(e){} })();
 </script>
 

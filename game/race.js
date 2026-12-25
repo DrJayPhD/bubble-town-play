@@ -74,7 +74,7 @@ function open(){
 function tile(g, ic, t, fn, sub, sel){ var c = el('div'), i = el('span', '', ic); c.className = 'tile' + (sel ? ' sel' : ''); i.className = 'big'; c.appendChild(i); c.appendChild(document.createTextNode(t)); if(sub) c.appendChild(el('span', 'display:block;font-size:14px;opacity:.85', sub)); c.onclick = function(){ Audio_.blip(820); fn(); }; g.appendChild(c); return c; }
 function enter(id){
   var D = dv2, d = data(), t = track(id); if(!D || scene !== 'drive') return; openLayer(null); D.v = 0; D.auto = D.goal = null; pals = {}; if(window.Amb) Amb.end();
-  S = {t:0, tr:t, mode:'', lap:0, prog:0, turbo:1, bt:0, fx:[], sayT:0, steer:0, bots:[], cnt:0, view:d.view || 0, seen:{}, off:0, wrong:0, air:0, max:0, cool:0, fast:0}; pickCar(d['car' + t.g]); put(-120, 0);
+  S = {t:0, tr:t, mode:'', lap:0, prog:0, turbo:1, bt:0, fx:[], sayT:0, steer:0, bots:[], cnt:0, view:d.view || 0, seen:{}, off:0, wrong:0, air:0, max:0, cool:0, fast:0}; pickCar(window.Times && Times.set() ? 'time' : d['car' + t.g]); put(-120, 0);
   API.on = true; $('boatBar').dataset.key = ''; $('toast').style.top = '64%'; showPads(true); if(window.Town3D && Town3D.reset) Town3D.reset(); labels(); bar();
   setTimeout(function(){ if(S && !overlay && !S.mode) say(easy() || data().help === 2 ? 'The car goes by itself. Move the stick left and right, and tap TURBO!' : 'The gas is automatic. Steer with the stick, and pull it down to brake. Tap TURBO to go faster!'); }, 400);
 }
@@ -84,6 +84,9 @@ function close(){
   if(!API.on) return; API.on = false; S = null; $('toast').style.top = ''; try{ speechSynthesis.cancel(); }catch(e){} if(window.Town3D && Town3D.reset) Town3D.reset(); $('boatBar').dataset.key = ''; keep();
   if(dv2 && scene === 'drive'){ dv2.v = 0; showPads(true); if(Life.pads) Life.pads(); driveBar(); toast('🚗 Back on the street. Slow and careful here!'); }
 }
+/* how fast the Comet must go here to travel in time, and coming back to the same spot */
+function warp(){ return S.tr.g ? easy() ? 30 : 35 : easy() ? 100 : 120; }
+function wake(){ if(!S) return false; var p = S.prog; put(S.s, 0); S.prog = p; S.v = S.tr.g ? 120 : 300; S.bt = 0; pals = {}; API.on = true; $('toast').style.top = '64%'; showPads(true); labels(); $('boatBar').dataset.key = ''; bar(); return true; }
 function stop(){ if(!S) return; S.mode = ''; S.bots = []; S.cnt = 0; S.gate = null; S.stars = null; S.pop = null; S.prog = 0; $('boatBar').dataset.key = ''; bar(); }
 function menu(){
   if(!S) return; var t = S.tr, d = data(); placeShow('🏁 ' + (t.g ? 'Off-road trail' : 'Speedway'), 'What do you want to do?', null, 'Pick something, or just drive around!', function(b){ var g = el('div'); g.className = 'grid3'; b.appendChild(g);
@@ -140,7 +143,7 @@ function tick(dt){
   if(!API.on) return false; if(!S || !dv2 || scene !== 'drive'){ close(); return true; } var s = S, t = s.tr, i; s.t += dt; if($('pads').hidden) showPads(true); if(s.sayT > 0) s.sayT -= dt; if(s.pop && (s.pop.k += dt) > 1.7) s.pop = null; if(s.cool > 0) s.cool -= dt;
   s.fx = s.fx.filter(function(p){ p.t += dt/p.l; p.x += p.vx*dt; p.y += p.vy*dt; p.h += p.vh*dt; if(p.g) p.vh -= 260*dt; return p.t < 1; }); pal(dt);
   if(s.cnt > 0){ if(!overlay){ s.cnt -= dt; i = Math.ceil(s.cnt); if(i < s.shown && i < 4){ s.shown = i; if(i > 0) Audio_.tone(440, .2, 'square', .08); else { Audio_.tone(880, .6, 'square', .09); pop('GO!', '#6ee6a0'); } } } labels(); bar(); return true; }
-  if(overlay){ s.v *= Math.exp(-dt*2.5); s.fast = 0; } move(dt); if(!S) return true; bots(dt);
+  if(overlay){ s.v *= Math.exp(-dt*2.5); s.fast = 0; } move(dt); if(!S) return true; if(s.kind === 'time' && !s.mode && !overlay && window.Times && Times.drive(dt, s.v/t.mph, warp(), 'race')){ API.on = false; $('toast').style.top = ''; return true; } bots(dt);
   if(s.mode && !overlay){ s.t0 += dt; var L = t.L, lap = Math.floor(s.prog/L); if(lap > s.lap || (lap === 0 && s.lap === 0 && 0)){ if(s.mode === 'speed'){ s.lapT = s.t0; } s.lap = lap; if(s.fin && lap >= s.fin){ finish(); return true; } if(s.fin > 1 && lap > 0){ pop(lap === s.fin - 1 ? '🏁 Last lap!' : 'Lap ' + (lap + 1)); Audio_.tone(660, .15, 'square', .06); Audio_.tone(880, .25, 'square', .06, .15); if(lap === s.fin - 1) say('Last lap!'); } }
     if(s.mode === 'race'){ var p = place(); if(s.pos && p < s.pos && s.t0 > 2){ Audio_.tone(700 + (6 - p)*90, .1, 'triangle', .08); if(p === 1) say('You are in first place!'); } s.pos = p; }
     if(s.gate) gates(); if(s.stars) s.stars.forEach(function(q){ if(q.x) return; var e = mod(s.s - q.s + L/2, L) - L/2; if(Math.abs(e) < 26 + s.v*dt && Math.abs(s.lat - q.lat) < 30 && (!q.up || s.z > height(t, s.s, s.lat, s.x, s.y) + 5)){ q.x = 1; s.got++; Audio_.tone(880 + s.got*60, .15, 'triangle', .1); Audio_.tone(1175 + s.got*60, .2, 'triangle', .08, .08); party(s.x, s.y, s.z + 20, 10); } }); }
@@ -186,8 +189,8 @@ function bots(dt){
 }
 function labels(){ var a = $('padA'), b = $('padB'), x = S.bt > 0 ? '🔥' : S.turbo < 1 ? Math.floor(S.turbo*100) + '%' : 'TURBO'; if(a.hidden) a.hidden = false; if(b.hidden) b.hidden = false; if(a.textContent !== x) a.textContent = x; if(b.textContent !== 'HONK') b.textContent = 'HONK'; }
 function bar(){
-  if(!S) return; var L = S.mode ? [['stop', '✖ Stop']] : [['menu', '🏁 What to do'], ['leave', '🚪 Leave']], b = $('boatBar'), j = !S.mode && joinable(), key; if(j) L.unshift(['join', '🏁 Race with ' + tagName(j.s)]); L.splice(L.length - (S.mode ? 0 : 1), 0, ['view', '👀 View']); key = 'race' + L.map(function(w){ return w[1]; }).join(); b.hidden = false; if(b.dataset.key === key) return; b.dataset.key = key; b.innerHTML = '';
-  L.forEach(function(w){ var c = el('button', '', w[1]); c.className = 'chip'; c.type = 'button'; c.onclick = function(ev){ ev.stopPropagation(); if(!S) return; Audio_.blip(700); if(w[0] === 'stop') stop(); else if(w[0] === 'menu') menu(); else if(w[0] === 'view'){ S.view = 1 - S.view; S.cam = null; data().view = S.view; keep(); } else if(w[0] === 'join'){ var o = joinable(); if(o) race(o.cnt); } else close(); }; b.appendChild(c); });
+  if(!S) return; var L = S.mode ? [['stop', '✖ Stop']] : [['menu', '🏁 What to do'], ['leave', '🚪 Leave']], b = $('boatBar'), j = !S.mode && joinable(), key; if(j) L.unshift(['join', '🏁 Race with ' + tagName(j.s)]); L.splice(L.length - (S.mode ? 0 : 1), 0, ['view', '👀 View']); if(!S.mode && S.kind === 'time' && window.Times) L.unshift(['time', Times.set() ? '⏰ Going to: ' + Times.ERAS[Times.set()].ic : '⏰ Set the time']); key = 'race' + L.map(function(w){ return w[1]; }).join(); b.hidden = false; if(b.dataset.key === key) return; b.dataset.key = key; b.innerHTML = '';
+  L.forEach(function(w){ var c = el('button', '', w[1]); c.className = 'chip'; c.type = 'button'; c.onclick = function(ev){ ev.stopPropagation(); if(!S) return; Audio_.blip(700); if(w[0] === 'stop') stop(); else if(w[0] === 'menu') menu(); else if(w[0] === 'time') Times.panel('race'); else if(w[0] === 'view'){ S.view = 1 - S.view; S.cam = null; data().view = S.view; keep(); } else if(w[0] === 'join'){ var o = joinable(); if(o) race(o.cnt); } else close(); }; b.appendChild(c); });
 }
 
 /* ============================ FRIENDS ON THE OTHER IPAD ============================ */
@@ -229,6 +232,7 @@ function hud(g, t_, spot, low, tall){
   if(top_){ g.font = '700 ' + z + 'px Comfortaa, sans-serif'; w = g.measureText(top_).width + 36; pill(g, VW/2 - w/2, y, w, z + 17); g.fillStyle = '#fff'; g.fillText(top_, VW/2, y + z + 3); }
   // how fast?
   var mph = Math.round(s.v/t.mph), sx = VW < 560 ? 92 : VW/2, sy = VH - (low ? 16 : 26), k = clamp(s.v/(top(s.kind, t.g)*1.16), 0, 1); pill(g, sx - 74, sy - 52, 148, 62); g.fillStyle = s.bt > 0 ? '#ffb02e' : '#ffffff'; g.font = '700 32px Comfortaa, sans-serif'; g.fillText(mph, sx - 18, sy - 19); g.font = '700 14px Nunito, sans-serif'; g.fillStyle = '#a9d3e6'; g.fillText('mph', sx + 40, sy - 20); pill(g, sx - 60, sy - 8, 120, 8, 'rgba(255,255,255,.2)'); pill(g, sx - 60, sy - 8, Math.max(8, 120*k), 8, s.slip ? '#6ee6a0' : k > .85 ? '#ff7a4f' : '#7fe6ff');
+  if(s.kind === 'time' && !s.mode && window.Times) Times.gauge(g, s.v/t.mph, warp(), VH*(tall ? .47 : .3));
   // the little map
   var m = low ? 84 : 116, mx = VW - m - 16, my = low ? 60 : tall ? 112 : 70, bx = t.box, sc = Math.min(m/(bx[2] - bx[0]), m/(bx[3] - bx[1])), X = function(x){ return mx + m/2 + (x - (bx[0] + bx[2])/2)*sc; }, Y = function(v){ return my + m*.35 + (v - (bx[1] + bx[3])/2)*sc; }; if(!tall || !top_ || VW > 500 || 1){ g.lineJoin = 'round'; [['rgba(3,24,43,.75)', 9], ['#ffffff', 4]].forEach(function(l){ g.strokeStyle = l[0]; g.lineWidth = l[1]; g.beginPath(); for(i=0; i<t.n; i+=2){ if(i) g.lineTo(X(t.P[i].x), Y(t.P[i].y)); else g.moveTo(X(t.P[i].x), Y(t.P[i].y)); } g.closePath(); g.stroke(); });
     s.bots.forEach(function(b){ if(b.x === undefined) return; dot(b.x, b.y, 3, b.c); }); Object.keys(pals).forEach(function(k){ if(pals[k].t === t.id) dot(pals[k].x, pals[k].y, 4.5, '#ff7ab0'); }); dot(s.x, s.y, 5.5, '#ffd23f'); } function dot(x, y, r, c){ g.fillStyle = c; g.strokeStyle = '#03182b'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(x), Y(y), r, 0, 7); g.fill(); g.stroke(); }
@@ -298,7 +302,7 @@ function car(M, k, B){
     [[-18, 15.5, 10.4], [19, 15.5, 9.6]].forEach(function(q){ [-1, 1].forEach(function(z){ M.wheel(q[0], q[2], z*q[1], q[2], 4.2, '#23272d', '#ffd23f'); M.stick([q[0], q[2], z*12], [q[0], 13, z*6], 1, '#59626a'); }); }); }
 }
 
-API.h = {pill:pill, words:words, mixc:mixc, tile:tile}; API.open = open; API.close = close; API.tick = tick; API.draw = draw; API.A = A; API.B = B; API.bar = bar; API.mesh = mesh; API.car = car; API.here = here; API.down = function(){}; API.speed = function(){ return S && !(S.cnt > 0) ? S.v : 0; }; API.info = function(){ return S ? {g:S.tr.g, k:S.v/(top(S.kind, S.tr.g) || 1), bt:S.bt > 0, air:S.air > .1, idle:S.cnt > 0, crowd:S.tr.g ? 0 : clamp(1 - Math.hypot(S.x, S.y - 1050)/1700, 0, 1), near:S.bots.reduce(function(m, b){ return b.x === undefined ? m : Math.min(m, Math.hypot(b.x - S.x, b.y - S.y)); }, 1e9)} : null; };
+API.h = {pill:pill, words:words, mixc:mixc, tile:tile}; API.wake = wake; API.open = open; API.close = close; API.tick = tick; API.draw = draw; API.A = A; API.B = B; API.bar = bar; API.mesh = mesh; API.car = car; API.here = here; API.down = function(){}; API.speed = function(){ return S && !(S.cnt > 0) ? S.v : 0; }; API.info = function(){ return S ? {g:S.tr.g, k:S.v/(top(S.kind, S.tr.g) || 1), bt:S.bt > 0, air:S.air > .1, idle:S.cnt > 0, crowd:S.tr.g ? 0 : clamp(1 - Math.hypot(S.x, S.y - 1050)/1700, 0, 1), near:S.bots.reduce(function(m, b){ return b.x === undefined ? m : Math.min(m, Math.hypot(b.x - S.x, b.y - S.y)); }, 1e9)} : null; };
 API.together = function(){ return !!(S && Object.keys(pals).some(function(k){ return pals[k].t === S.tr.id; })); };
 API._ = function(){ return {S:S, pals:pals, enter:enter, race:race, speedy:speedy, stars:stars, nums:nums, tune:tune, cars:cars, menu:menu, stop:stop, track:track, loc:loc, at:at, place:place, data:data, ask:ask, put:put}; };
 })();
