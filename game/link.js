@@ -45,7 +45,7 @@ function state(){
   return ['🔎', 'Looking for ' + nm + '…', 'On the other iPad, open Bubble Town' + (s ? ' and pick ' + (s === 'diver1' ? 'the first diver' : 'the second diver') : '') + '. Its 👭 button must show the same code as this one.'];
 }
 function blocked(){ for(var k in Net.peers) if(Net.peers[k].blocked && !(Net.peers[k].conn && Net.peers[k].conn.open)) return FIXED_ROLES.indexOf(k) >= 0 ? k : 'friend'; return ''; }
-function where(f){ return f.dr ? 'is asleep, and dreaming' : f.hs ? 'is in ' + House.title(f.hs.id) : f.ga && window.Garage ? 'is in ' + Garage.name(f.ga.id) : f.gy ? 'is training in the gym' : f.ap ? 'is flying an airplane' : LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing'; }
+function where(f){ return f.dr ? 'is asleep, and dreaming' : f.hs ? 'is in ' + House.title(f.hs.id) : f.ga && window.Garage ? 'is in ' + Garage.name(f.ga.id) : f.gy ? 'is training in the gym' : f.ap ? f.ap[6] ? 'is flying with Santa' : 'is flying an airplane' : LAYER_SAYS[f.ov] || SCENE_SAYS[f.sc] || 'is playing'; }
 
 /* ---------------- the card ---------------- */
 function btn(box, label, fn, cls){ var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || 'gold'); b.textContent = label; b.style.margin = '6px 8px 0 0'; b.onclick = fn; box.appendChild(b); return b; }

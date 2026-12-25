@@ -53,7 +53,7 @@ function drawSlide(g, t){
     for(i=13; i>=0; i--){ a = ((i + 1 - dir*(dv.t*3.2 % 1))/14); if(a <= 0) continue; r = R*Math.pow(a, 2.1); var c = Math.round(26 + a*70), odd = (i + Math.floor(dv.t*3.2)*dir + 1000) % 2; g.fillStyle = 'rgb(' + Math.round(c*.45) + ',' + (c + (odd ? 46 : 26)) + ',' + (c + (odd ? 60 : 74)) + ')'; g.beginPath(); g.arc(cx + Math.sin(t*1.7)*30*(1 - a)*S, cy + Math.cos(t*1.3)*18*(1 - a)*S, r, 0, 7); g.fill(); }
   }
   dv.bub.forEach(function(b){ g.strokeStyle = 'rgba(220,252,255,.6)'; g.lineWidth = 1.2; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.stroke(); });
-  g.save(); g.translate(cx + Math.sin(dv.t*2.4)*VW*.03, cy); g.rotate(slide.look === 'dream' ? Math.sin(t*1.4)*.12 : (slide.to === 'town' ? 0 : Math.PI) + Math.sin(dv.t*1.7)*.35); drawDiver(g, 0, 0, 2.5*S, SUITS[save.suit], HAIRS[save.hair], dv.t*3, 1, 1); g.restore();
+  g.save(); g.translate(cx + Math.sin(dv.t*2.4)*VW*.03, cy); g.rotate(slide.look === 'dream' ? Math.sin(t*1.4)*.12 : (slide.to === 'town' ? 0 : Math.PI) + Math.sin(dv.t*1.7)*.35); drawDiver(g, 0, 0, 2.5*S, SUITS[save.suit], HAIRS[save.hair], dv.t*3, 1, 1, null, wetLook()); g.restore();
   if(k > .8){ g.fillStyle = 'rgba(210,250,255,' + (k - .8)*4.2 + ')'; g.fillRect(0, 0, VW, VH); }
   shadowText(g, slide.txt, cx, VH*.84, Math.min(VW*.05, 28), '#eaf9ff'); return true;
 }

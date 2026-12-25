@@ -184,7 +184,8 @@ function tick(dt){
   if(tryT > 0){ tryT -= dt; if(tryT <= 0){ tryT = 0; toast('🚦 The test drive is over. Did you like it?'); } }
   gT -= dt; if(gT <= 0){ gT = 3; var v = mine(); if(v.goal && v.own.indexOf(v.goal) < 0 && coins() >= CARS[v.goal].cost){ toast('⭐ You saved enough for the ' + CARS[v.goal].n.toLowerCase() + '! Go to the car shop'); Audio_.great(); v.goal = ''; keep(); } }
 }
-function honk(){ var h = CARS[kind()].horn; Audio_.tone(h[0], .22, 'square', .06); Audio_.tone(h[1], .24, 'square', .05, .16); }
+var REED = {car:[466, 587], jeep:[370, 466], truck:[277, 349, 415], van:[415, 523], sport:[440, 554, 659], time:[392, 494]};
+function honk(twice){ var k = kind(), h = REED[k] || REED.car, low = k === 'truck'; if(twice){ Snd.horn(h, .12, .07, 0, low); Snd.horn(h, .16, .07, .22, low); } else Snd.horn(h, .42, .1, 0, low); }
 var G = window.Garage = {on:false, trying:function(){ return tryT > 0; }, colorOf:function(k){ return colorOf(mine(), k); }, here:here, send:send, got:got, open:open, close:close, shop:shop, kind:kind, color:color, rough:function(){ return !!CARS[kind()].off; }, near:near, spots:spots, solids:solids, onShow:onShow, YARD:YARD, home:function(){ return !spots().some(function(s){ return s.id === P; }); }, name:name, down:down, move:move, up:up, draw:draw, tick:tick, honk:honk, ride:ride, fast:fast, CARS:CARS, _:function(){ return {room:room, v:mine(), tryT:tryT}; }};
 cv.addEventListener('pointermove', function(e){ if(G.on) move(e); }); ['pointerup', 'pointercancel'].forEach(function(n){ addEventListener(n, function(e){ if(G.on) up(e); }); });
 })();

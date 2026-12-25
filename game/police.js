@@ -147,7 +147,7 @@ function paint(q){
   x = q.x - 58; g.fillStyle = '#ff6f9c'; roundRect(g, x, 150, 58, 20, 7); g.fill(); roundRect(g, x + 12, 137, 32, 18, 7); g.fill(); g.fillStyle = '#cfeeff'; g.fillRect(x + 28, 141, 13, 9); g.fillRect(x + 15, 141, 10, 9); g.fillStyle = '#22282e'; [14, 44].forEach(function(w){ g.beginPath(); g.arc(x + w, 171, 7, 0, 7); g.fill(); }); if(!q.go){ g.fillStyle = '#ff2020'; g.fillRect(x - 1, 154, 4, 8); }
   g.textAlign = 'left'; g.font = '16px serif'; for(i=0; i<TURNS.length; i++) g.fillText(i < q.i ? '⭐' : '▫️', 10 + i*22, 24);
 }
-function siren(){ Audio_.sweep(620, 1150, .42, 'triangle', .07); Audio_.sweep(1150, 620, .42, 'triangle', .07, .43); }
+function siren(){ Snd.siren(.055, 1.2); }
 /* true while she has to stay where she is */
 function hold(D, dt){
   if(!S) return false; if(S.D !== D || D.foot){ S = null; return false; }
@@ -157,7 +157,7 @@ function hold(D, dt){
     // never stop in the middle of the crossing: roll through it, then over to the side
     var roll = c && S.t < 2.6; D.a += clamp(wrapA(a - D.a), -2*dt, 2*dt); D.v = lerp(D.v, roll ? 150 : 0, Math.min(1, dt*(roll ? 3 : 2.4)));
     if(!roll && r && !r.stub && r.hor === (h[0] !== 0) && D.v > 4){ var s = r.hor ? (D.y - r.y1)*h[0] : -(D.x - r.x1)*h[1], to = clamp(r.half - 14 - s, -30*dt, 30*dt); D.x += -h[1]*to; D.y += h[0]*to; }
-    S.u = Math.min(84, S.u + dt*(roll ? 120 : 165)); S.wail -= dt; if(S.wail <= 0){ S.wail = .9; siren(); }
+    S.u = Math.min(84, S.u + dt*(roll ? 120 : 165)); S.wail -= dt; if(S.wail <= 0){ S.wail = 1.2; siren(); }
     if(S.u >= 84 && Math.abs(D.v) < 6){ S.st = 'walk'; S.t = 0; D.v = 0; Audio_.thud(); }
   } else D.v = 0;
   S.h = h; S.a = a;

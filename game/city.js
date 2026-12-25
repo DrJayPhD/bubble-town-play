@@ -19,9 +19,9 @@ var clock = 0;
 /* ============================ ROADS ============================
    k: 2 = one lane each way, 4 = two lanes each way,
       5 = two lanes each way and a turn lane in the middle.
-   n lanes each way, w lane width, m the middle lane, half = half the road. */
-var SPEC = {2:{n:1, w:40, m:0}, 4:{n:2, w:32, m:0}, 5:{n:2, w:30, m:30}};
-function setKind(r, k){ var s = SPEC[k]; r.k = k; r.n = s.n; r.w = s.w; r.m = s.m; r.half = s.m/2 + s.n*s.w; r.hor = r.y1 === r.y2; return r; }
+   n lanes each way, w lane width, m the middle lane, b the bike lane, half = half the road. */
+var SPEC = {2:{n:1, w:30, m:0, b:14}, 4:{n:2, w:29, m:0, b:13}, 5:{n:2, w:28, m:26, b:12}};
+function setKind(r, k){ var s = SPEC[k]; r.k = k; r.n = s.n; r.w = s.w; r.m = s.m; r.b = s.b; r.half = s.m/2 + s.n*s.w + s.b; r.hor = r.y1 === r.y2; return r; }
 function byName(n){ return ROADS.filter(function(r){ return r.name === n; })[0]; }
 ROADS.forEach(function(r){ setKind(r, 2); r.stub = !r.name; });
 setKind(byName('Coast Road'), 5).lim = 30; setKind(byName('Main Street'), 4).lim = 25;
@@ -190,7 +190,7 @@ function marks(){
       else if(r.line === 'dash') for(d=6; d<L - 20; d+=44) rect(r, s0 + d, 0, 24, 3, Y);
       else { rect(r, s0, -3, L, 2.4, Y); rect(r, s0, 3, L, 2.4, Y); }
       if(r.n > 1) [-1, 1].forEach(function(q){ for(d=6; d<L - 20; d+=48) rect(r, s0 + d, q*(r.m/2 + r.w), 24, 2.6, W); });
-      [-1, 1].forEach(function(q){ rect(r, s0, q*(r.half - 6), L, 2, W); if(r.k > 2 || r.line !== 'dash') for(d=0; d<L - 4; d+=11) rect(r, s0 + d, q*(r.half - 2), 5, 4, '#4d545b'); });   // the edge line, and a rumble strip outside it
+      [-1, 1].forEach(function(q){ rect(r, s0, q*(r.half - r.b/2 - .5), L, r.b - 1, '#5b9a72'); rect(r, s0, q*(r.half - r.b), L, 2.4, W); if(r.k > 2 || r.line !== 'dash') for(d=0; d<L - 4; d+=11) rect(r, s0 + d, q*(r.half - 2), 5, 4, '#4d545b'); });   // the green bike lane with its white line, and a rumble strip outside it
     });
     // crosswalks and stop lines
     cut.forEach(function(k){ [-1, 1].forEach(function(side){ var A = k.c.arm, has = r.hor ? (side < 0 ? A.w : A.e) : (side < 0 ? A.n : A.s); if(has !== r) return;
@@ -238,7 +238,8 @@ function grade(D, dt){
     var s = r.hor ? (D.y - r.y1)*d[0] : -(D.x - r.x1)*d[1], nx = next(D.x, D.y, d[0], d[1], 300);
     if(s < -8){ rum = 1; tip('side', 'Drive on the right side of the yellow line ➡️'); }
     else if(r.m ? (s < r.m/2 - 1 && !nx) : s < 4){ rum = .6; tip('mid', r.m ? 'The middle lane is only for turning left' : 'Rumble! You are touching the yellow line'); }
-    else if(s > r.half - 7){ rum = 1; tip('edge', 'Rumble! Come back into your lane ⬅️'); }
+    else if(s > r.half - r.b + 5 && s <= r.half - 5){ if(!nx || nx.d > 120 || nx.d < -30) tip('bikes', '🚲 The green lane is for bicycles. Come back a little ⬅️', 12); }
+    else if(s > r.half - 5){ rum = 1; tip('edge', 'Rumble! Come back into your lane ⬅️'); }
     if(rum){ G.ok = 0; streak = 0; } else { G.ok = (G.ok || 0) + dt; stat.lane += dt; if(G.ok > 9){ G.ok = 0; good(1, 'Nice lane!'); } }
   }
   D.rum = rum; if(rum){ G.rt = (G.rt || 0) - dt; if(G.rt <= 0){ G.rt = .085; Audio_.tone(62, .07, 'square', .09); Audio_.tone(93, .06, 'sawtooth', .04); } }
@@ -273,9 +274,13 @@ function steer(D, v, dt, maxV){
   D.v = lerp(D.v, tgt, Math.min(1, dt*rate)); if(!gas && Math.abs(D.v) < 3) D.v = 0;
   D.a += Math.sign(D.steer)*Math.pow(Math.abs(D.steer), 1.4)*dt*(2.3 - Math.min(1.1, Math.abs(D.v)/300))*clamp(D.v/70, -1, 1);
   // a little help: with the wheel nearly straight the car lines itself up with the road, and for the littlest driver it finds the lane too
-  if(Math.abs(side) < .28 && D.v > 25){ var r = roadAt(D.x, D.y, 6); d = heading(D); if(r && !r.stub && r.hor === (d[0] !== 0)){ var da = wrapA(Math.atan2(d[1], d[0]) - D.a), easy = save.mode === 'easy';
-    if(easy){ var s = r.hor ? (D.y - r.y1)*d[0] : -(D.x - r.x1)*d[1], w = r.n > 1 && s > r.m/2 + r.w ? 1 : 0; da += clamp((lane(r, w) - s)*.012, -.32, .32); }
-    if(Math.abs(da) < .6) D.a += da*Math.min(1, dt*(easy ? 3.2 : 1.5)); } }
+  // and finds the middle of the lane. Turning the wheel far always wins
+  if(Math.abs(side) < .62 && D.v > 25){ var r = roadAt(D.x, D.y, 16); d = heading(D); if(r && !r.stub && r.hor === (d[0] !== 0)){ var da = wrapA(Math.atan2(d[1], d[0]) - D.a), easy = save.mode === 'easy', s = r.hor ? (D.y - r.y1)*d[0] : -(D.x - r.x1)*d[1];
+    if(Math.abs(side) < .28){
+      if(easy || s > (r.m ? r.m/2 - 5 : -6)){ var w = r.n > 1 && s > r.m/2 + r.w ? 1 : 0; da += clamp((lane(r, w) - s)*(easy ? .014 : .011), -.32, .32); }
+      if(Math.abs(da) < .6) D.a += da*Math.min(1, dt*(easy ? 3.2 : 2.4)); }
+    else if(da < 0 && da > -.6 && s > r.half - r.b - 4){ var c = crossNear(D.x, D.y, 400);      // drifting over the bike lane with a light touch: hold her on the road, except where she may want to turn
+      if(!c || Math.max(Math.abs(D.x - c.x) - c.v.half, Math.abs(D.y - c.y) - c.h.half) > 80) D.a += da*Math.min(1, dt*6); } } }
 }
 
 /* the way there, in the right lane (or on the sidewalk when walking) */
@@ -284,7 +289,7 @@ function lanePath(P, foot){
   function legRoad(a, b){ var h = Math.abs(a[1] - b[1]) < 1, v = Math.abs(a[0] - b[0]) < 1, i, r; if(h === v) return null; for(i=0; i<ROADS.length; i++){ r = ROADS[i]; if(r.hor === h && (h ? Math.abs(r.y1 - a[1]) < 1 && Math.min(a[0], b[0]) >= r.x1 - 2 && Math.max(a[0], b[0]) <= r.x2 + 2 : Math.abs(r.x1 - a[0]) < 1 && Math.min(a[1], b[1]) >= r.y1 - 2 && Math.max(a[1], b[1]) <= r.y2 + 2)) return r; }
     for(i=0; i<ROADS.length; i++){ r = ROADS[i]; if(!r.stub && r.hor === h && Math.abs((h ? r.y1 - a[1] : r.x1 - a[0])) < 1) return r; } return null; }
   for(i=0; i + 1<n; i++){ var a = P[i], b = P[i+1], r = legRoad(a, b), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0])/L, (b[1] - a[1])/L], o = 0;
-    if(r && !r.stub){ var c = P[i+2], t = 0; if(c) t = d[0]*(c[1] - b[1]) - d[1]*(c[0] - b[0]); o = foot ? r.half + 13 : lane(r, t < -1 ? 0 : 1); }
+    if(r && !r.stub){ var c = P[i+2], t = 0; if(c) t = d[0]*(c[1] - b[1]) - d[1]*(c[0] - b[0]); o = foot === 2 ? r.half - r.b/2 : foot ? r.half + 10 : lane(r, t < -1 ? 0 : 1); }
     off.push([-d[1]*o, d[0]*o]); }
   out.push([P[0][0] + off[0][0], P[0][1] + off[0][1]]);
   for(i=1; i<n - 1; i++) out.push([P[i][0] + off[i-1][0] + off[i][0], P[i][1] + off[i-1][1] + off[i][1]]);

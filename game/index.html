@@ -924,7 +924,7 @@ function pressA(){
   if(!overlay && scene === 'tunnel'){ tunnelDash(); return; }
   if(!overlay && scene === 'run'){ runJump(); return; }
   if(!overlay && scene === 'boat'){ boatJump(); return; }
-  if(!overlay && scene === 'drive'){ if(window.Times && Times.on) Times.jump(); else if(window.Train && Train.on) Train.whistle(); else if(!(window.Life && Life.A())) honk(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Sleigh && Sleigh.press()) return; if(window.Times && Times.on) Times.jump(); else if(window.Train && Train.on) Train.whistle(); else if(!(window.Life && Life.A())) honk(); return; }
   if(overlay || scene !== 'ocean') return;
   Audio_.init();
   if(player.ride){ sharkTrick(); return; }
@@ -980,6 +980,7 @@ function tickToast(){ if(toastT && now() > toastT){ $('#toast').classList.remove
 /* ============================ DIVER ART ============================ */
 // look: {k:'kid'|'papa'|'mama', acc:prize id}; left out, it is this iPad's own player
 function myLook(){ const d = P && typeof ALL_PLAYERS !== 'undefined' ? ALL_PLAYERS.find(x=>x.id === P) : null; return {k:d && d.look || 'kid', acc:save && save.acc || ''}; }
+const wetLook = ()=>Object.assign(myLook(), {wet:1});      // in the water the mask goes over her eyes
 function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   // a slim girl in a wetsuit: ponytail with a bow, mask pushed up on her forehead
   look = look || myLook();
@@ -1067,10 +1068,10 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
     g.beginPath(); g.moveTo(-4, -17.5); g.lineTo(-.6, -20.6); g.lineTo(-1.2, -15.8); g.closePath(); g.fill();
     g.fillStyle = shade(bow, -30); g.beginPath(); g.arc(-4, -17.6, 1.1, 0, 7); g.fill();
   }
-  // mask, pushed up on her forehead
-  g.fillStyle = 'rgba(190,245,255,.55)'; g.strokeStyle = '#e8f8ff'; g.lineWidth = .9;
+  // mask, pushed up on her forehead when she is in the air
+  if(!look.wet){ g.fillStyle = 'rgba(190,245,255,.55)'; g.strokeStyle = '#e8f8ff'; g.lineWidth = .9;
   g.beginPath(); g.ellipse(2.2, -17.4, 4.4, 2.1, -.08, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(.4, -18.4, 1.6, .7);
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(.4, -18.4, 1.6, .7); }
   // eyes with lashes, rosy cheeks, a smile
   for(const ex of [-.4, 3.6]){
     g.fillStyle = '#2a1f2e'; g.beginPath(); g.ellipse(ex, -11.6, .95, 1.35, 0, 0, 7); g.fill();
@@ -1092,6 +1093,12 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   if(mama){ g.fillStyle = '#ffd479'; g.beginPath(); g.arc(-4.9, -8.6, .9, 0, 7); g.fill(); }
   g.strokeStyle = papa ? '#7a3a3a' : '#a4485a'; g.lineWidth = .65;
   g.beginPath(); g.arc(1.8, -9.4, 1.5, .25*Math.PI, .8*Math.PI); g.stroke();
+  if(look.wet){                               // in the water: over her eyes and nose, with the strap around her head
+    g.strokeStyle = '#1f3a4a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-3.6, -12.4); g.lineTo(-6, -13.2); g.stroke();
+    g.beginPath(); g.moveTo(-3.4, -13.4); g.quadraticCurveTo(-3.2, -15, -1.4, -15); g.lineTo(5, -15); g.quadraticCurveTo(6.9, -15, 7, -13.4); g.lineTo(6.7, -11); g.quadraticCurveTo(6.4, -9.3, 4.6, -9.4); g.quadraticCurveTo(2.9, -9.5, 2.5, -8.7); g.quadraticCurveTo(1.6, -8, .8, -8.8); g.quadraticCurveTo(.2, -9.5, -1.3, -9.4); g.quadraticCurveTo(-3, -9.4, -3.2, -11); g.closePath();
+    g.fillStyle = 'rgba(170,236,255,.32)'; g.fill(); g.strokeStyle = '#ffb02e'; g.lineWidth = 1.1; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = .7; g.beginPath(); g.moveTo(4.6, -14); g.lineTo(5.9, -12.2); g.moveTo(-2.3, -14); g.lineTo(-1.5, -14); g.stroke();
+  }
   drawAcc(g, look.acc);
   g.restore();
 }
@@ -2954,7 +2961,7 @@ const lookFrom = f=>({k:f.kind || 'kid', acc:f.acc || ''});
 function drawFriendOcean(g, t){
   if(Net.st !== 'on') return;
   for(const p of peerList()){ const f = p.s; if(f.sc !== 'ocean' || f.fx === null) continue;
-    drawDiver(g, f.fx, f.fy, 1.5, SUITS[f.su] || SUITS[0], HAIRS[f.ha] || HAIRS[0], t + 1.3, f.face || 1, 1, null, lookFrom(f));
+    drawDiver(g, f.fx, f.fy, 1.5, SUITS[f.su] || SUITS[0], HAIRS[f.ha] || HAIRS[0], t + 1.3, f.face || 1, 1, null, Object.assign(lookFrom(f), {wet:1}));
     drawFriendTag(g, f.fx, f.fy - 52, f); }
 }
 function friendBoatTop(g, sx, sy, h, z, t, f){
@@ -3417,7 +3424,7 @@ function driveAction(id){
   else if(id === 'boat'){ $('#boatBar').hidden = true; dv2 = null; fadeTo(()=>startBoat('harbor')); }
   else if(window.Life) Life.act(id);
 }
-function honk(){ const D = dv2; if(!D || D.t - D.honk < .6) return; D.honk = D.t; if(window.Life && Life.horn()) return; Audio_.tone(392, .25, 'square', .06); Audio_.tone(330, .25, 'square', .05, .02); }
+function honk(){ const D = dv2; if(!D || D.t - D.honk < .6) return; D.honk = D.t; if(window.Life && Life.horn()) return; Snd.horn([466, 587], .42, .1); }
 let fadeT = 0, fadeFn = null;
 function fadeTo(fn){ fadeT = .001; fadeFn = fn; Audio_.sweep(300, 120, .4, 'triangle', .06); }
 function nearRoad(x, y){ let best = 1e9; for(const r of ROADS){ const px = clamp(x, Math.min(r.x1, r.x2), Math.max(r.x1, r.x2)), py = clamp(y, Math.min(r.y1, r.y2), Math.max(r.y1, r.y2)); best = Math.min(best, Math.hypot(x - px, y - py)); }
@@ -3690,7 +3697,7 @@ function driveTo(x, y, label){
   const D = dv2; if(!D) return;
   D.slide = D.aim = null; const lot = window.Park && Park.route(D, x, y);           // the way there uses a parking lot
   if(lot && !lot.length){ D.auto = D.goal = null; toast('🅿️ You are parked here already!'); return; }
-  D.auto = lot || roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City && !lot) D.auto = City.lanePath(D.auto, !!D.foot);
+  D.auto = lot || roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City && !lot) D.auto = City.lanePath(D.auto, D.foot ? D.foot.ride === 'bike' ? 2 : 1 : 0);
   if(D.auto.length > 1 && Math.hypot(D.auto[0][0] - D.x, D.auto[0][1] - D.y) < 30) D.ai = 1;
   if(label) toast(D.foot ? label.replace('Driving', 'Walking') : label);
 }
@@ -4269,9 +4276,9 @@ function drawOceanScene(t){
 
   if(player.ride && shark.trick > 0){                     // loop the loop together
     g.save(); g.translate(shark.x, shark.y); g.rotate(-ease(1 - shark.trick) * Math.PI * 2 * player.face); g.translate(-shark.x, -shark.y);
-    drawDiver(g, player.x, player.y - 4, 1.5, SUITS[save.suit], HAIRS[save.hair], t, player.face, 0);
+    drawDiver(g, player.x, player.y - 4, 1.5, SUITS[save.suit], HAIRS[save.hair], t, player.face, 0, null, wetLook());
     g.restore();
-  } else drawDiver(g, player.x, player.y - (player.ride ? 4 : 0), 1.5, SUITS[save.suit], HAIRS[save.hair], t, player.face, player.ride ? 0 : player.kick);
+  } else drawDiver(g, player.x, player.y - (player.ride ? 4 : 0), 1.5, SUITS[save.suit], HAIRS[save.hair], t, player.face, player.ride ? 0 : player.kick, null, wetLook());
   drawFriendOcean(g, t); if(window.Pets) Pets.ocean(g, t);
 
   if(player.bonk > 0){                                    // bonk shockwave
@@ -5750,7 +5757,7 @@ function drawYardDiver(g, L, p, t){
   const sc = p.sc || 1, feet = p.feet || L.stand.y + 22*ds;
   if(p.swim){
     g.translate(p.x, p.y); g.rotate(p.face * Math.PI/2);
-    drawDiver(g, 0, 0, ds*sc*.85, SUITS[save.suit], HAIRS[save.hair], t*2.2, p.face, 1);
+    drawDiver(g, 0, 0, ds*sc*.85, SUITS[save.suit], HAIRS[save.hair], t*2.2, p.face, 1, null, wetLook());
     g.restore();
     g.save();                                               // the water over her body, and ripples
     g.fillStyle = 'rgba(60,190,215,.42)';
@@ -5850,7 +5857,7 @@ function drawDive(t){
   }
   g.save(); g.translate(VW/2 + Math.sin(dv.t*2.4)*VW*.04, VH*.45);
   g.rotate(Math.PI + Math.sin(dv.t*1.7)*.35);
-  drawDiver(g, 0, 0, 2.7*S, SUITS[save.suit], HAIRS[save.hair], dv.t*3, 1, 1);
+  drawDiver(g, 0, 0, 2.7*S, SUITS[save.suit], HAIRS[save.hair], dv.t*3, 1, 1, null, wetLook());
   g.restore();
   if(dv.t > 2.55){
     g.fillStyle = 'rgba(210,250,255,' + clamp((dv.t - 2.55) / .55, 0, 1) * .85 + ')';
@@ -8406,28 +8413,30 @@ requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="help.js?v=1"></script>
+<script src="sounds.js?v=1"></script>
 <script src="voices.js?v=5"></script>
 <script src="house.js?v=11"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=12"></script>
-<script src="link.js?v=10"></script>
-<script src="city.js?v=12"></script>
+<script src="link.js?v=11"></script>
+<script src="city.js?v=13"></script>
 <script src="parking.js?v=3"></script>
-<script src="townlife.js?v=18"></script>
+<script src="townlife.js?v=19"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
-<script src="garage.js?v=11"></script>
+<script src="garage.js?v=12"></script>
 <script src="gym.js?v=3"></script>
 <script src="spar.js?v=2"></script>
-<script src="plane.js?v=2"></script>
-<script src="deep.js?v=3"></script>
+<script src="plane.js?v=3"></script>
+<script src="santa.js?v=1"></script>
+<script src="deep.js?v=4"></script>
 <script src="pets.js?v=3"></script>
 <script src="art.js?v=2"></script>
 <script src="records.js?v=2"></script>
-<script src="police.js?v=2"></script>
+<script src="police.js?v=3"></script>
 <script src="times.js?v=1"></script>
-<script src="train.js?v=1"></script>
+<script src="train.js?v=2"></script>
 <script src="map.js?v=4"></script>
-<script src="town3d.js?v=19"></script>
+<script src="town3d.js?v=20"></script>
 
 
 </body>

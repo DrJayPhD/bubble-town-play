@@ -122,7 +122,8 @@ function board(k){
 }
 function seatOf(r){ var h = 0, i; r = String(r || ''); for(i=0; i<r.length; i++) h = (h*31 + r.charCodeAt(i)) % 997; return h % 12; }
 function say(t){ if(S){ S.say = t; S.sayT = 7; } sayEn(t, MV); }
-function whistle(v){ v = v || .09; [0, .34].forEach(function(d, i){ [587, 740, 880].forEach(function(f){ Audio_.tone(f, i ? .7 : .22, 'triangle', v*.6, d); }); }); }
+/* two longs, a short and a long: what a real engine blows before a road */
+function whistle(v, road){ Snd.whistle((v || .09)*1.1, road ? [[0, .9], [1.35, .9], [2.7, .3], [3.4, 1.5]] : v ? [[0, .35], [.65, 1]] : null); }
 
 /* ============================ RIDE ============================ */
 /* where the seat is: 3 cars, 2 rows on each side */
@@ -163,7 +164,7 @@ function leave(k){
 function close(){ if(!S) return; var r = S.r || run(S.i, now_()), k = r.st >= 0 ? r.st : (r.leg + 1) % 3; visit(k); fadeTo(function(){ leave(k); }); }
 function tick(dt){
   var D = dv2, T, i; if(!D || !save) return false; if(API.on) return ride(dt); crossTick(dt, D); T = now_();
-  for(i=0; i<2; i++){ var r = run(i, T), d = Math.floor((r.s + 420 - CROSS.s)/LEN); if(tooted[i] && d > tooted[i] && dist(D.x, D.y, W, 800) < 900) whistle(.045); tooted[i] = d; }
+  for(i=0; i<2; i++){ var r = run(i, T), d = Math.floor((r.s + 420 - CROSS.s)/LEN); if(tooted[i] && d > tooted[i] && dist(D.x, D.y, W, 800) < 900) whistle(.045, 1); tooted[i] = d; }
   if(tk){ var k = here(D); if(k >= 0 && tk.w && D.foot && next(k).t < .05 && dist(D.x, D.y, ST[k].at[0], ST[k].at[1]) < 70 && !overlay){ board(k); return true; } }
   return false;
 }

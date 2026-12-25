@@ -144,7 +144,7 @@ function nextLeg(a){
 }
 /* which road joins two corners, and where on it somebody walks */
 function roadOf(p, n){ var a = nodes[p], b = nodes[n], h = a.y === b.y, x = (a.x + b.x)/2, y = (a.y + b.y)/2, i, r; for(i=0; i<ROADS.length; i++){ r = ROADS[i]; if(r.name && r.hor === h && (h ? r.y1 === a.y && x >= r.x1 && x <= r.x2 : r.x1 === a.x && y >= r.y1 && y <= r.y2)) return r; } return ROADS[0]; }
-function walkSide(a, r){ return (a.o > 0 ? 1 : -1)*(r.half + 9 + Math.abs(a.o) % 8); }
+function walkSide(a, r){ return a.bike ? r.half - r.b/2 : (a.o > 0 ? 1 : -1)*(r.half + (Math.abs(a.o) % 8 > 4 ? 12 : 9)); }      // bicycles ride in the green lane, with the traffic
 function placeOn(a){
   a.p = Math.floor(Math.random()*nodes.length); a.n = pick(adj[a.p]); a.q = [];
   var d = dir(a.p, a.n), k = Math.random(), r = roadOf(a.p, a.n), o = a.car ? City.lane(r, a.ln) : walkSide(a, r); a.road = r; a.x = lerp(nodes[a.p].x, nodes[a.n].x, k) - d[1]*o; a.y = lerp(nodes[a.p].y, nodes[a.n].y, k) + d[0]*o; a.a = Math.atan2(d[1], d[0]);
@@ -176,6 +176,11 @@ function goTo(p, x, y, sp, dt){
 }
 function seen(x, y, m){ var D = dv2; if(!D) return false; var z = zoom(); return Math.abs(x - D.x) < VW/2/z + (m || 60) && Math.abs(y - D.y) < VH/2/z + (m || 60); }
 function zoom(){ return clamp(Math.min(VW, VH)/760, .6, 1.25); }
+/* it only counts when somebody is crossing the street, or when the car is really out of its lane */
+function atFault(p, D){
+  var r = City.roadAt(D.x, D.y, 0), out = r && !r.stub ? Math.abs(r.hor ? D.y - r.y1 : D.x - r.x1) : 999;
+  return !r || r.stub || (p.bike ? out > r.half - r.b + 2 : City.onPave(p.x, p.y) || out > r.half - 4);
+}
 function pedTick(p, dt, D){
   p.ph += dt; p.mv = 0; if(p.sayT > 0) p.sayT -= dt;
   if(p.h > 0 || p.vh){ p.vh -= 620*dt; p.h += p.vh*dt; if(p.h <= 0){ p.h = 0; p.vh = 0; } }
@@ -183,9 +188,10 @@ function pedTick(p, dt, D){
   // nobody ever gets bumped: they hop out of the way
   var d = dist(p.x, p.y, D.x, D.y);
   // only somebody in the way of the car, not everybody on the sidewalk beside it
-  if(!D.foot && d < 62 && Math.abs(D.v) > 50 && p.h === 0 && ((p.x - D.x)*Math.cos(D.a) + (p.y - D.y)*Math.sin(D.a))*(D.v > 0 ? 1 : -1) > -10 && Math.abs((p.y - D.y)*Math.cos(D.a) - (p.x - D.x)*Math.sin(D.a)) < 23){
+  if(!D.foot && d < 62 && Math.abs(D.v) > 50 && p.h === 0 && ((p.x - D.x)*Math.cos(D.a) + (p.y - D.y)*Math.sin(D.a))*(D.v > 0 ? 1 : -1) > -10 && Math.abs((p.y - D.y)*Math.cos(D.a) - (p.x - D.x)*Math.sin(D.a)) < 17){
     var s = (p.x - D.x)*-Math.sin(D.a) + (p.y - D.y)*Math.cos(D.a) >= 0 ? 1 : -1;
-    p.dvx = -Math.sin(D.a)*s*260; p.dvy = Math.cos(D.a)*s*260; p.vh = 170; p.h = .1; say(p, pick(['Whoa!', 'Hop!', 'Careful!']), 1.2); D.v *= .55; City.bumped();
+    p.vh = 170; p.h = .1; say(p, pick(['Whoa!', 'Hop!', 'Careful!']), 1.2);
+    if(atFault(p, D)){ p.dvx = -Math.sin(D.a)*s*260; p.dvy = Math.cos(D.a)*s*260; D.v *= .55; City.bumped(); } else { p.dvx = -Math.sin(D.a)*s*110; p.dvy = Math.cos(D.a)*s*110; }
   }
   if(p.st === 'walk'){
     // at night half the town goes home, but only while you are not looking
@@ -197,12 +203,13 @@ function pedTick(p, dt, D){
     if(p.t > 0){ p.t -= dt; return; }
     // stop at the curb until it is safe to cross
     var at = City.onPave(p.x, p.y), hdg = Math.atan2(p.q[0][1] - p.y, p.q[0][0] - p.x), to = at ? null : City.onPave(p.x + Math.cos(hdg)*9, p.y + Math.sin(hdg)*9); p.wait = 0;
+    if(p.bike){ var nb = City.next(p.x, p.y, Math.cos(hdg), Math.sin(hdg), 40); if(nb && nb.d > 0 && nb.d < 16){ if(nb.st === 'r' || nb.st === 'y'){ p.wait = 1; p.a = hdg; return; } if(nb.st === 'stop' && p.did !== nb.c){ p.wait = 1; p.a = hdg; p.bt = (p.bt || 0) + dt; if(p.bt < .9) return; p.bt = 0; p.did = nb.c; } } else if(!nb) p.did = null; }
     if(to){ var cr = City.crossNear(p.x, p.y); if(cr && !City.walkOk(cr, to)){ p.wait = 1; p.a = hdg; return; } if(carComing(p, to)){ p.wait = 1; p.a = hdg; return; } }
     if(goTo(p, p.q[0][0], p.q[0][1], at ? Math.max(p.sp, 62) : p.sp, dt)) p.q.shift();
-    if(p.kid && Math.random() < dt*.35 && !p.h){ p.vh = 110; p.h = .1; }
+    if(p.kid && !p.bike && Math.random() < dt*.35 && !p.h){ p.vh = 110; p.h = .1; }
     // two friends meet and have a chat
-    if(Math.random() < dt*.12) for(var i=0; i<peds.length; i++){ var o = peds[i];
-      if(o !== p && o.st === 'walk' && !o.t && !o.home && dist(o.x, o.y, p.x, p.y) < 40){ p.t = o.t = 4 + Math.random()*3; p.dirx = o.x > p.x ? 1 : -1; o.dirx = -p.dirx; p.back = o.back = false; say(p, pick(['😄', '💬', '❄️', '🎵', '👋']), 2); say(o, pick(['😂', '💬', '👍', '💛']), 3.4); break; } }
+    if(!p.bike && Math.random() < dt*.12) for(var i=0; i<peds.length; i++){ var o = peds[i];
+      if(o !== p && !o.bike && o.st === 'walk' && !o.t && !o.home && dist(o.x, o.y, p.x, p.y) < 40){ p.t = o.t = 4 + Math.random()*3; p.dirx = o.x > p.x ? 1 : -1; o.dirx = -p.dirx; p.back = o.back = false; say(p, pick(['😄', '💬', '❄️', '🎵', '👋']), 2); say(o, pick(['😂', '💬', '👍', '💛']), 3.4); break; } }
   } else if(p.st === 'buy') customerTick(p, dt);
   else if(p.st === 'follow'){ if(!D.foot){ p.x = D.x; p.y = D.y; p.hide = 1; } else { p.hide = 0; if(d > 34) goTo(p, D.x, D.y, Math.max(100, d*1.7), dt); } }
 }
@@ -267,14 +274,14 @@ function trafficTick(c, dt, D){
     if(nx.st === 'r' || (nx.st === 'y' && nx.d > c.v*.3)){ want = Math.min(want, Math.max(0, nx.d - 28)*2); c.hold = 1; }
     else if(nx.st === 'stop' && c.did !== nx.c){ want = Math.min(want, Math.max(0, nx.d - 28)*2 + 5); if(nx.d < 33){ want = 0; c.hold = 1; c.st = (c.st || 0) + dt; if(c.st > 1){ c.did = nx.c; c.st = 0; } } }
   } else if(!nx) c.did = null;
-  for(i=0; i<peds.length; i++) if(!peds[i].home && !peds[i].hide && ahead(pos, c.a, peds[i].x, peds[i].y, len, 19)){ stop = 1; break; }
+  for(i=0; i<peds.length; i++) if(!peds[i].home && !peds[i].hide && ahead(pos, c.a, peds[i].x, peds[i].y, len, peds[i].bike ? 13 : 19)){ stop = 1; break; }
   if(c.pass <= 0){
     if(ahead(pos, c.a, D.x, D.y, len + 8, D.foot ? 22 : 24)){ stop = 2; var dh = City.heading(D), dn = D.foot ? null : City.next(D.x, D.y, dh[0], dh[1], 150); if(dn && (dn.st === 'r' || dn.st === 'y' || dn.st === 'stop')) c.hold = 1; }
     if(D.foot && D.foot.car && ahead(pos, c.a, D.foot.car.x, D.foot.car.y, len + 8, 24)) stop = 2;
     for(i=0; i<cars.length; i++) if(cars[i] !== c){ var o = carPos(cars[i]); if(ahead(pos, c.a, o[0], o[1], len + 10, 18)){ stop = stop || 3; if(cars[i].hold) c.hold = 1; break; } }
   } else { c.pass -= dt; if(D.foot && ahead(pos, c.a, D.x, D.y, len, 20)) stop = 1; }
   if(stop){ want = 0; if(!c.hold) c.wait += dt;
-    if(c.wait > 2.6 && stop > 1){ c.pass = 2.4; c.wait = 0; if(stop === 2 && seen(c.x, c.y, 0)){ Audio_.tone(440, .16, 'square', .025); Audio_.tone(440, .16, 'square', .025, .22); } } }
+    if(c.wait > 2.6 && stop > 1){ c.pass = 2.4; c.wait = 0; if(stop === 2 && seen(c.x, c.y, 0)){ Snd.horn([415, 523], .14, .03); Snd.horn([415, 523], .16, .03, .26); } } }
   else c.wait = 0;
   c.shift += ((c.pass > .5 ? 40 : 0) - c.shift)*Math.min(1, dt*3);        // pull out around whatever is stopped there
   c.v += (want - c.v)*Math.min(1, dt*(want < c.v ? 7 : 1.6));
@@ -365,13 +372,13 @@ function getOut(){
 }
 function mount(k){
   var F = dv2.foot; if(!F) return; F.ride = k; pads(); Audio_.pop();
-  if(k === 'bike'){ bell(); toast('🚲 Ring ring! Off you go'); remember('bike', '🚲', 'I rode my bicycle around town'); }
+  if(k === 'bike'){ bell(); toast('🚲 Ring ring! Ride in the green lane'); remember('bike', '🚲', 'I rode my bicycle around town'); }
 }
 function getIn(){ var D = dv2, c = D.foot.car; D.x = c.x; D.y = c.y; D.a = c.a; D.foot = null; D.v = 0; D.auto = D.goal = null; pads(); Audio_.thud(); }
 function callCar(){
   var D = dv2, c = D.foot.car, best = null, bd = 1e9;
   ROADS.forEach(function(r){ var px = clamp(D.x, Math.min(r.x1, r.x2), Math.max(r.x1, r.x2)), py = clamp(D.y, Math.min(r.y1, r.y2), Math.max(r.y1, r.y2)), d = dist(D.x, D.y, px, py); if(r.name && d < bd){ bd = d; best = [px, py, r]; } });
-  c.a = best[2].y1 === best[2].y2 ? 0 : Math.PI/2; c.x = best[0] + (c.a ? -City.lane(best[2], 1) : 0); c.y = best[1] + (c.a ? 0 : City.lane(best[2], 1)); puff(c.x, c.y, 16, '#fff'); Audio_.tone(392, .15, 'square', .05); Audio_.tone(523, .2, 'square', .05, .18); toast('🚗 Beep beep! Here I am');
+  c.a = best[2].y1 === best[2].y2 ? 0 : Math.PI/2; c.x = best[0] + (c.a ? -City.lane(best[2], 1) : 0); c.y = best[1] + (c.a ? 0 : City.lane(best[2], 1)); puff(c.x, c.y, 16, '#fff'); Garage.honk(1); toast('🚗 Beep beep! Here I am');
 }
 function footTick(dt){
   var D = dv2, F = D && D.foot; if(!F) return false;
@@ -397,6 +404,7 @@ function footTick(dt){
 }
 /* crossing the street on foot has rules too */
 function footRules(D){
+  if(D.foot.ride === 'bike' && City.onPave(D.x, D.y)){ var nb = City.next(D.x, D.y, Math.cos(D.a), Math.sin(D.a), 40); D.foot.x = null; D.foot.xok = 0; if(nb && nb.st === 'r' && nb.d < 12 && nb.d > -10 && D.v > 60 && !(D.foot.xt > D.t)){ D.foot.xt = D.t + 9; toast('🚲 Red light. Bicycles stop too!'); if(easy()) sayEn('Red light. Bicycles stop too.'); } return; }
   var F = D.foot, r = City.onPave(D.x, D.y), c = r && City.crossNear(D.x, D.y, 190); if(!r){ if(F.xok){ F.xok = 0; City.stat.walk++; City.good(1, 'Safe crossing!'); } F.x = null; return; }
   if(F.x === r) return; F.x = r; F.xok = 0; if(!c || !c.light || D.auto) return;
   if(City.walkOk(c, r) || City.light(c, r.hor ? 'h' : 'v') === 'r') F.xok = 1; else if(!(F.xt > D.t)){ F.xt = D.t + 9; toast('✋ Wait for the walking light, then cross'); if(easy()) sayEn('Wait for the walking light, then cross.'); }
@@ -406,7 +414,7 @@ function jump(){
   Audio_.sweep(260 + F.j*110, 520 + F.j*200, .16, 'sine', .1); if(F.j === 3){ toast('TRIPLE JUMP!'); puff(D.x, D.y, 18, PARTY, F.h); Audio_.sparkle(); }
 }
 function bell(){
-  Audio_.tone(1568, .25, 'sine', .09); Audio_.tone(1568, .3, 'sine', .09, .16);
+  Snd.bell(2100, .05, .7); Snd.bell(2100, .05, .9, .17);
   peds.forEach(function(p){ if(!p.home && !p.hide && p.st === 'walk' && dist(p.x, p.y, dv2.x, dv2.y) < 150){ p.wave = 1.6; say(p, pick(['Hi!', 'Nice bike!', 'Ring ring!']), 1.6); } });
 }
 function throwIt(){
@@ -581,7 +589,7 @@ function jobsMenu(){
     m('school', '🚦', 'Driving school', 'Learn the rules of the road', schoolJob); m('bus', '🚌', 'Bus driver', 'Drive the bus and count', busJob); m('cones', '🍦', 'Ice cream truck', 'Sell cones, count money', coneJob);
     m('fire', '🚒', 'Save the cat', 'Drive the fire truck', fireJob); m('paper', '🚲', 'Paper route', 'Ride and find numbers', paperJob);
     m('detective', '🔍', 'Cookie mystery', 'Find the clues', detectiveJob); if(!Help.off()) m('hunt', '🔤', 'Russian words', 'Read and find the place', huntJob);
-    add('🏗️', 'Build the city', 'Roads, homes, a stadium', City.planner); add('🍕', 'Pizza delivery', '10 pearls and 9 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta);
+    add('🏗️', 'Build the city', 'Roads, homes, a stadium', City.planner); add('🍕', 'Pizza delivery', '10 pearls and 9 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta); if(santaTime() && window.Sleigh) add('🛷', 'Ride with Santa', 'Fly in the sleigh', Sleigh.open);
     b.appendChild(el('p', 'eyebrow', 'Just for fun: what do you want to drive?')); var g2 = el('div', 'grid3'); b.appendChild(g2);
     [['', '🚗', 'My car'], ['bus', '🚌', 'Bus'], ['fire', '🚒', 'Fire truck'], ['ice', '🍦', 'Ice cream truck']].forEach(function(v){ var c = el('div', 'tile' + ((dv2.veh || '') === v[0] ? ' sel' : '')); big(c, v[1]); c.appendChild(document.createTextNode(v[2])); c.onclick = function(){ placeLeave(); drive(v[0]); }; g2.appendChild(c); });
     b.appendChild(el('p', 'note', 'People with a ❗ need help too. Walk up to them and say hi. The neighbors on Maple Lane have more favors once you know them.'));
@@ -960,11 +968,13 @@ function bar(want, D){
     want.push(dist(D.x, D.y, F.car.x, F.car.y) < 75 ? ['getin', '🚗 Get in'] : ['call', '🚗 Call the car'], F.ride ? ['walk', '👟 Walk'] : ['bike', '🚲 Bicycle']);
     if(!F.ride) want.push(['scoot', '🛴 Scooter']);
   } else if(Math.abs(D.v) < 60) want.push(['out', '🚶 Get out']);
+  if(santaTime() && window.Sleigh && !job && !D.veh && Math.abs(D.v) < 60) want.unshift(['sleigh', '🎅 Ride with Santa']);
   if(job && job.steps[job.i].q && job.skip) want.unshift(['quiz', '❓ ' + job.n]);
   want.push(['jobs', '⭐ Missions'], window.Art ? ['shops', '💰 My shops ' + biz().coins] : ['biz', '🍋 Lemonade ' + biz().coins + ' 💰'], ['mem', '📔 Memories']);
 }
 function act(id){
   var D = dv2, i;
+  if(id === 'sleigh') return Sleigh.open();
   if(id === 'ball') callBall(); else if(id === 'out') getOut(); else if(id === 'getin') getIn(); else if(id === 'call') callCar();
   else if(id === 'bike' || id === 'scoot' || id === 'walk') mount(id === 'walk' ? '' : id);
   else if(id === 'quiz'){ if(job && job.steps[job.i].q) openQ(); }
@@ -1049,7 +1059,7 @@ function draw(g, t, sx, sy, z){
   if(D.placing) drawPlacing(g, sx, sy, z, t);
 }
 function myCar(g, z, t){ var D = dv2; if(!D.veh) return false; drawCar(g, VW/2, VH/2, {kind:D.veh, a:D.a}, z, t); return true; }
-function horn(){ var D = dv2; if(!D.veh && !D.foot && window.Garage){ Garage.honk(); return true; } if(D.veh === 'fire'){ Audio_.sweep(500, 800, .4, 'sine', .06); Audio_.sweep(800, 500, .4, 'sine', .06, .42); return true; } if(D.veh === 'ice'){ tune(TWINK.slice(0, 7), .06); return true; } return false; }
+function horn(){ var D = dv2; if(!D.veh && !D.foot && window.Garage){ Garage.honk(); return true; } if(D.veh === 'fire'){ Snd.siren(.06, 2.4); return true; } if(D.veh === 'bus'){ Snd.horn([233, 294, 349], .7, .12, 0, 1); return true; } if(D.veh === 'ice'){ tune(TWINK.slice(0, 7), .06); return true; } return false; }
 function drawMe(g, z, t){
   var D = dv2, F = D.foot; if(!F) return false;
   if(D.work !== undefined) return true;                        // drawn behind her stand
@@ -1079,6 +1089,7 @@ function arrow(g, x, y, ic, col, t){
 
 /* ---------------- the same town for the 3D view: who and what is where ---------------- */
 var SANTA = {skin:'#f7dcc6', hair:'#ffffff', style:'short', shirt:'#d9302f', beard:'#ffffff', santaHat:1, scarf:'#ffffff', pants:'#d9302f'};
+function gave(i){ if(santa) santa.gifts[i] = 1; }
 function roofH(h){ return h.ours ? 74 : h.kid ? 66 : 70; }
 function santaAt(){          // how high he is above the ground: over the roofs, then down onto one
   var S = santa, h = TOWN_HOUSES[S.st === 'fly' ? S.to || 0 : S.last]; return S.st === 'fly' ? roofH(h) + S.h*1.15 : roofH(h);
@@ -1161,7 +1172,7 @@ function remap(){
   while(cars.length < want) cars.push(makeCar(cars.length)); cars.forEach(function(c){ c.tn = null; c.turn = ''; placeOn(c); }); peds.forEach(function(p){ if(p.st === 'walk') placeOn(p); });
 }
 function lamps(){
-  LAMPS = []; ROADS.forEach(function(r){ if(!r.name) return; var hor = r.y1 === r.y2, L = hor ? r.x2 - r.x1 : r.y2 - r.y1; for(var d=130, k=0; d<L - 60; d+=260, k++){ var x = hor ? r.x1 + d : r.x1 + (k % 2 ? 1 : -1)*(r.half + 17), y = hor ? r.y1 + (k % 2 ? 1 : -1)*(r.half + 17) : r.y1 + d; if(!inSolid(x, y, 2) && nearRoad(x, y) > 46 && dist(x, y, MANGER[0], MANGER[1]) > 60) LAMPS.push([x, y]); } });
+  LAMPS = []; ROADS.forEach(function(r){ if(!r.name) return; var hor = r.y1 === r.y2, L = hor ? r.x2 - r.x1 : r.y2 - r.y1; for(var d=130, k=0; d<L - 60; d+=260, k++){ var x = hor ? r.x1 + d : r.x1 + (k % 2 ? 1 : -1)*(r.half + 14), y = hor ? r.y1 + (k % 2 ? 1 : -1)*(r.half + 14) : r.y1 + d; if(!inSolid(x, y, 2) && nearRoad(x, y) > 46 && dist(x, y, MANGER[0], MANGER[1]) > 60) LAMPS.push([x, y]); } });
 }
 function tick(dt){
   var D = dv2; if(!D || !save) return; setup(); clock = (clock + dt/DAY) % 1; City.tick(dt);
@@ -1174,14 +1185,14 @@ var errs = 0;
 function safe(fn, back){ return function(){ if(errs > 20) return back; try{ var r = fn.apply(null, arguments); return r === undefined ? back : r; }catch(e){ errs++; console.error('town life', e); return back; } }; }
 
 window.Life = {
-  me:me, person:person, look:look3,
+  me:me, chim:chim, roofH:roofH, gave:gave, santaTime:santaTime, person:person, look:look3,
   date:null, foot:safe(footTick, false), tick:safe(tick), draw:safe(draw), drawMe:safe(drawMe, false), myCar:safe(myCar, false), horn:safe(horn, false), sky:safe(sky), bar:safe(bar), act:safe(act), pads:safe(pads), tap:safe(tap, false), talk:safe(talk, false),
   enter:safe(function(){ setup(); remap(); job = null; dog = null; parade = null; balls = []; peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); if(window.Art) Art.enter(); }),
   A:safe(function(){ var D = dv2; if(!D || !D.foot) return false; if(D.work !== undefined) pour(); else jump(); return true; }, false), B:safe(function(){ if(dv2 && dv2.foot) throwIt(); }),
   saved:lf, biz:biz, toCar:safe(function(){ callCar(); getIn(); }), scene:scene3, over:over3, touch:touch3, houseNo:function(k){ return HOUSE_NO[k]; }, chim:chim, lamps:function(){ return LAMPS; }, puff:function(x, y){ puff(x, y, 5, ['#e8d7a8', '#ffffff'], 10); },
   drive:safe(function(dt){ cars.forEach(function(c){ trafficTick(c, dt, dv2); }); }),                 // only the traffic: what you see from an airplane
   remap:safe(remap), pop:function(txt, c){ if(dv2) pop(dv2.x, dv2.y - 46, txt, c); }, remember:remember, dark:dark, zoom:zoom,
-  pedAhead:function(x, y, a, len, half){ for(var i=0; i<peds.length; i++){ var p = peds[i]; if(!p.home && !p.hide && ahead([x, y], a, p.x, p.y, len, half) && City.onPave(p.x, p.y)) return p; } return null; },
+  pedAhead:function(x, y, a, len, half){ for(var i=0; i<peds.length; i++){ var p = peds[i]; if(!p.home && !p.hide && ahead([x, y], a, p.x, p.y, len, p.bike ? Math.min(half, 13) : half) && City.onPave(p.x, p.y)) return p; } return null; },
   carAhead:function(x, y, a, len){ var b = null; cars.forEach(function(c){ var p = carPos(c); if(ahead([x, y], a, p[0], p[1], len, 20)){ var d = dist(x, y, p[0], p[1]); if(b === null || d < b) b = d; } }); return b; },
   white:holiday, pass:function(dt){ clock = (clock + dt/DAY) % 1; }, ground:function(c){ return holiday() ? '#e6eff4' : c; },
   peer:safe(function(g, x, y, z, f, t){ person(g, x, y, z, {kid:f.kind === 'kid', skin:'#f7dcc6', hair:HAIRS[f.ha] || HAIRS[0], style:f.kind === 'papa' ? 'short' : 'pony', shirt:SUITS[f.su] || SUITS[0], beanie:1}, {ph:t, ride:f.rd || '', h:f.jh || 0, dir:Math.cos(f.fh) >= 0 ? 1 : -1, mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); }),
