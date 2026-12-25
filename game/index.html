@@ -154,6 +154,15 @@ body{margin:0;background:var(--abyss);color:var(--mist);font-family:var(--body);
 /* ---------- music dome ---------- */
 .port.wide{width:min(1100px,100%)}
 #muCv{display:block;width:100%;height:clamp(150px,30vh,250px);border-radius:16px;background:rgba(3,24,43,.55)}
+#muMap{position:relative;height:20px;margin-top:6px;border-radius:5px;overflow:hidden;background:#dfe9ee}
+#muMap canvas{display:block;width:100%;height:20px}
+#muMap i{position:absolute;top:0;height:20px;box-sizing:border-box;border:3px solid #ff9b1c;border-radius:5px;background:rgba(255,196,60,.45);transition:left .8s ease-in-out,width .8s ease-in-out}
+#kbd.slide{overflow:hidden}
+#kbd .track{position:absolute;top:0;left:0;height:100%;transition:transform .8s ease-in-out}
+#kbd .said{position:absolute;left:0;right:0;top:18%;text-align:center;pointer-events:none;z-index:5}
+#kbd .said b{display:inline-block;background:#ff9b1c;color:#1d1300;font:700 26px Comfortaa,sans-serif;padding:10px 24px;border-radius:30px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.pk .mid{display:block;width:12px;height:12px;border-radius:50%;background:#ff9b1c;margin:0 auto 4px}
+.btn.nudge{background:#ff9b1c;color:#1d1300}
 #kbd{position:relative;height:clamp(120px,26vh,200px);margin-top:6px;user-select:none;-webkit-user-select:none}
 .pk{position:absolute;top:0;border:0;cursor:pointer;padding:0;margin:0}
 .pk.white{height:100%;background:linear-gradient(180deg,#ffffff,#dfe9ee);border:1px solid #9fb3bd;border-radius:0 0 10px 10px;z-index:1}
@@ -430,6 +439,7 @@ canvas,#cv,#pads,#stickz,#pad{touch-action:none}
   <p class="sub" id="muSub"></p>
   <div class="row" id="muOpts" style="margin-bottom:10px"></div>
   <canvas id="muCv"></canvas>
+  <div id="muMap" aria-hidden="true"><canvas width="1080" height="40"></canvas><i></i></div>
   <div id="kbd"></div>
 </div></div>
 
@@ -7476,8 +7486,8 @@ let mu = null;
 const blackKey = p=>[1,3,6,8,10].indexOf(((p % 12) + 12) % 12) >= 0;
 function openMusic(){
   const easy = save.mode === 'easy';
-  mu = {mode:easy ? 'lights' : 'read', base:60, span:easy ? 13 : (innerWidth > 900 ? 25 : 18), song:null, i:0, wrong:0, x:0,
-        target:null, readOk:0, mic:false, hint:true, names:true, follow:true, t:0, pressed:{}, flash:null, done:false};
+  mu = {mode:easy ? 'lights' : 'read', base:60, span:easy ? 13 : muSpan(), song:null, i:0, wrong:0, x:0,
+        target:null, readOk:0, mic:false, hint:true, names:true, t:0, pressed:{}, flash:null, done:false};
   buildMusicUI();
   openLayer('lMusic');
   musicLoop();
@@ -7487,8 +7497,8 @@ function buildMusicUI(){
   $('#muTabs').innerHTML = '';
   [['lights','🌈 Follow the lights'], ['read','🎼 Read the note'], ['song','🎹 Learn a song'], ['free','✨ Free play']].forEach(([id, label])=>{
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mutab' + (mu.mode === id ? ' on' : ''); b.textContent = label;
-    b.onclick = ()=>{ mu.mode = id; mu.song = null; mu.target = null; mu.done = false;
-      if(id === 'lights'){ mu.base = 60; mu.span = 13; } else if(mu.span === 13){ mu.span = innerWidth > 900 ? 25 : 18; }
+    b.onclick = ()=>{ mu.mode = id; mu.song = null; mu.target = null; mu.done = false; mu.zone = -1; clearTimeout(mu.slide); mu.slide = 0;
+      if(id === 'lights'){ mu.base = 60; mu.span = 13; } else if(mu.span === 13){ mu.span = muSpan(); }
       buildMusicUI(); Audio_.blip(700); };
     $('#muTabs').appendChild(b);
   });
@@ -7508,8 +7518,9 @@ function buildMusicUI(){
     const oct = document.createElement('span'); oct.className = 'row'; oct.style.gap = '6px';
     const dn = document.createElement('button'); dn.type = 'button'; dn.className = 'btn ghost sm'; dn.textContent = '◀ lower';
     const up = document.createElement('button'); up.type = 'button'; up.className = 'btn ghost sm'; up.textContent = 'higher ▶';
-    dn.onclick = ()=>{ mu.base = Math.max(36, mu.base - 12); mu.follow = false; drawKeys(); };
-    up.onclick = ()=>{ mu.base = Math.min(72, mu.base + 12); mu.follow = false; drawKeys(); };
+    dn.id = 'muDn'; up.id = 'muUp';
+    dn.onclick = ()=>moveKeys(Math.max(36, mu.base - 12), mu.span);
+    up.onclick = ()=>moveKeys(Math.min(72, mu.base + 12), mu.span);
     oct.appendChild(dn); oct.appendChild(up); opts.appendChild(oct);
     const tog = (label, key)=>{ const l = document.createElement('label'); l.className = 'chk';
       const c = document.createElement('input'); c.type = 'checkbox'; c.checked = mu[key]; c.onchange = ()=>{ mu[key] = c.checked; drawKeys(); };
@@ -7529,9 +7540,12 @@ function startSong(id){
   mu.song = s; mu.i = 0; mu.wrong = 0; mu.done = false; mu.x = 0;
   let q = 0; mu.notes = s.notes.map(n=>{ const o = {p:n.p, q, d:n.d}; q += n.d; return o; }).filter(n=>n.p);
   mu.len = q;
-  const lo = Math.min(...mu.notes.map(n=>n.p));
-  if(mu.mode !== 'lights'){ mu.base = Math.floor(lo / 12) * 12; if(lo % 12 >= 5 && Math.max(...mu.notes.map(n=>n.p)) >= mu.base + mu.span) mu.base += 5; }
-  mu.follow = true;
+  if(mu.mode !== 'lights'){
+    // one place on the keyboard for the whole song, so nothing moves while she plays
+    const lo = Math.min(...mu.notes.map(n=>n.p)), hi = Math.max(...mu.notes.map(n=>n.p)), span = Math.max(muSpan(), hi - lo + 2);
+    const c = Math.floor(lo/12)*12, stay = mu.span === span && lo >= mu.base && hi < mu.base + span;
+    moveKeys(stay ? mu.base : hi < c + span ? c : whiteAt(lo), span);
+  }
   mu.target = mu.notes[0];
   $('#muTitle').textContent = s.name;
   $('#muSub').textContent = mu.mode === 'lights'
@@ -7541,21 +7555,60 @@ function startSong(id){
 }
 function nextReadNote(){
   const L = READ_LV[mu.readLv];
+  // the keys stay where they are for the whole level. Only a level wider than the keyboard has more than one place,
+  // and then she reads eight notes before the keys slide
+  const max = innerWidth < 600 ? 18 : 25, need = L[3] - L[2] + 1, n = Math.ceil(need/max), span = Math.min(max, Math.max(muSpan(), need));
+  if(mu.zoneLv !== mu.readLv || !(mu.zone >= 0)){ mu.zoneLv = mu.readLv; mu.zone = n > 1 ? rint(0, n - 1) : 0; mu.run = 0; }
+  else if(n > 1 && ++mu.run >= 8){ mu.run = 0; mu.zone = (mu.zone + 1) % n; }
+  const c = Math.floor(L[2]/12)*12, home = n > 1 ? whiteAt(L[2] + mu.zone*(need - span)/(n - 1)) : L[3] < c + span ? c : whiteAt(L[2]);
+  const lo = Math.max(L[2], home), hi = Math.min(L[3], home + span - 1);
   let p, tries = 0;
-  do { p = rint(L[2], L[3]); tries++; } while(((!L[4] && blackKey(p)) || (mu.target && p === mu.target.p)) && tries < 50);
+  do { p = rint(lo, hi); tries++; } while(((!L[4] && blackKey(p)) || (mu.target && p === mu.target.p)) && tries < 50);
   const clef = L[1] === 'both' ? (p < 60 ? 'bass' : 'treble') : L[1];
   mu.target = {p, clef, flat:blackKey(p) && Math.random() < .5};
-  mu.base = clamp(Math.floor((p - 4) / 12) * 12, 36, 72);
-  if(p >= mu.base + mu.span) mu.base += 12;
+  if(mu.span !== span || p < mu.base || p >= mu.base + span || !mu.run && n > 1) moveKeys(home, span);
   $('#muTitle').textContent = 'Read the note';
   $('#muSub').textContent = `Level ${mu.readLv + 1}: ${L[0]} · ${mu.readOk}/10 in a row to level up`;
   drawKeys();
 }
+/* where the keys are. They move only when they have to, and it always shows: the keys slide, a sign says which way,
+   and the orange window on the little piano above them moves along */
+const muSpan = ()=>innerWidth > 900 ? 25 : 18;
+const whiteAt = p=>{ p = Math.floor(p); return blackKey(p) ? p - 1 : p; };
+const onKeys = p=>p >= mu.base && p < mu.base + mu.span;
+function moveKeys(base, span){
+  const from = mu.shown; mu.base = base; mu.span = span;
+  if(from === undefined || from === null || from === base){ drawKeys(); return; }
+  const box = $('#kbd'), lo = Math.min(from, base), hi = Math.max(from, base) + span, count = (a, b)=>{ let c = 0; for(let p=a; p<b; p++) if(!blackKey(p)) c++; return c; };
+  const all = count(lo, hi), see = count(base, base + span), at = b=>`translateX(${-count(lo, b)/all*100}%)`;
+  clearTimeout(mu.slide); mu.slide = 0; mu.shown = base;
+  box.innerHTML = ''; box.classList.add('slide');
+  const tr = document.createElement('div'); tr.className = 'track'; tr.style.width = (all/see*100) + '%'; tr.style.transform = at(from); box.appendChild(tr);
+  putKeys(tr, lo, hi, false);
+  const sd = document.createElement('div'); sd.className = 'said'; sd.innerHTML = `<b>${base < from ? '⬅ Lower keys' : 'Higher keys ➡'}</b>`; box.appendChild(sd);
+  tr.getBoundingClientRect();                          // so that the slide starts from the old place
+  tr.style.transform = at(base); keyMap();
+  Audio_.tone(base < from ? 330 : 440, .3, 'sine', .04); Audio_.tone(base < from ? 220 : 660, .3, 'sine', .04, .25);
+  mu.slide = setTimeout(()=>{ if(!mu) return; mu.slide = 0; drawKeys(); }, 1150);
+  markTarget();
+}
+function keyMap(){
+  const m = $('#muMap'); m.hidden = mu.mode === 'lights'; if(m.hidden) return;
+  const N = 36, st = p=>(staffStep(p) + 14)/N*100, g = m.firstChild.getContext('2d'), w = 1080/N;
+  if(!m.drawn){ m.drawn = 1; g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1080, 40); for(let p=36, i=0; p<=96; p++) if(!blackKey(p)){ g.fillStyle = '#9fb2bd'; g.fillRect(i*w, 0, 1.5, 40); if(p === 60){ g.fillStyle = '#ff9b1c'; g.beginPath(); g.arc(i*w + w/2, 31, 6, 0, 7); g.fill(); } i++; if(blackKey(p + 1) && p < 96){ g.fillStyle = '#17242e'; g.fillRect(i*w - w*.3, 0, w*.6, 23); } } }
+  let top = mu.base + mu.span - 1; if(blackKey(top)) top--;
+  const box = m.lastChild; box.style.left = st(mu.base) + '%'; box.style.width = (st(top) - st(mu.base) + 100/N) + '%';
+}
 function drawKeys(){
-  const box = $('#kbd'); if(!box) return;
-  box.innerHTML = '';
+  const box = $('#kbd'); if(!box || mu.slide) return;
+  box.innerHTML = ''; box.classList.remove('slide');
+  mu.shown = mu.mode === 'lights' ? null : mu.base;
+  putKeys(box, mu.base, mu.base + mu.span, true); keyMap();
+  markTarget();
+}
+function putKeys(box, from, to, live){
   const lights = mu.mode === 'lights';
-  const whites = []; for(let p=mu.base; p<mu.base + mu.span; p++) if(lights ? !blackKey(p) : true) if(!blackKey(p)) whites.push(p);
+  const whites = []; for(let p=from; p<to; p++) if(!blackKey(p)) whites.push(p);
   const ww = 100 / whites.length;
   whites.forEach((p, i)=>{
     const k = document.createElement('button'); k.type = 'button';
@@ -7564,17 +7617,17 @@ function drawKeys(){
     if(lights) k.style.background = `linear-gradient(180deg, #ffffff 0%, ${NOTE_COL[p % 12]} 70%)`;
     k.dataset.p = p;
     if(mu.names || lights) k.innerHTML = `<span>${LETTERS[p % 12]}${lights ? '' : '<small>' + (Math.floor(p/12) - 1) + '</small>'}</span>`;
+    if(p === 60 && !lights) k.innerHTML = '<span><i class="mid"></i>' + (mu.names ? 'C<small>4</small>' : '') + '</span>';
     box.appendChild(k);
   });
   if(!lights) whites.forEach((p, i)=>{
-    if(!blackKey(p + 1) || p + 1 >= mu.base + mu.span) return;
+    if(!blackKey(p + 1) || p + 1 >= to) return;
     const k = document.createElement('button'); k.type = 'button'; k.className = 'pk black';
     k.style.left = ((i + .68)*ww) + '%'; k.style.width = (ww*.64) + '%'; k.dataset.p = p + 1;
     if(mu.names) k.innerHTML = `<span>${LETTERS[(p + 1) % 12]}</span>`;
     box.appendChild(k);
   });
-  box.querySelectorAll('.pk').forEach(k=>k.addEventListener('pointerdown', e=>{ e.preventDefault(); keyHit(+k.dataset.p, k); }));
-  markTarget();
+  box.querySelectorAll('.pk').forEach(k=>k.addEventListener('pointerdown', e=>{ e.preventDefault(); if(live) keyHit(+k.dataset.p, k); }));
 }
 function markTarget(){
   const box = $('#kbd'); if(!box) return;
@@ -7583,6 +7636,9 @@ function markTarget(){
     const show = t && !mu.done && (mu.mode === 'lights' || (mu.mode === 'song' && mu.hint));
     k.classList.toggle('want', !!(show && t.p === p));
   });
+  // she moved the keys herself and the note is not on them: point the way, and leave the keys alone
+  const t = mu.target, off = t && !mu.done && mu.mode !== 'lights' && mu.mode !== 'free' && !onKeys(t.p), dn = $('#muDn'), up = $('#muUp');
+  if(dn){ dn.classList.toggle('nudge', !!(off && t.p < mu.base)); up.classList.toggle('nudge', !!(off && t.p >= mu.base)); }
 }
 function pianoTone(p, dur){
   Audio_.init(); const ac = Audio_.ac; if(!ac) return;
@@ -7611,6 +7667,9 @@ function played(p){
         persist();
       }
       setTimeout(()=>{ if(mu && mu.mode === 'read') nextReadNote(); }, 350);
+    } else if((p - t.p) % 12 === 0){                       // the right letter in another octave is nearly right
+      mu.flash = {near:1, t:mu.t, p};
+      $('#muSub').textContent = `Yes, that is ${spellNote(t)}! Now find the ${spellNote(t)} that is ${t.p > p ? 'higher ➡' : '⬅ lower'}.`;
     } else {
       mu.readOk = 0; mu.flash = {ok:false, t:mu.t, p};
       $('#muSub').textContent = `That was ${LETTERS[p % 12]}. This one is ${spellNote(t)}: find it on the keys.`;
@@ -7626,10 +7685,9 @@ function played(p){
     mu.i++;
     if(mu.i >= mu.notes.length){ songDone(); return; }
     mu.target = mu.notes[mu.i];
-    if(mu.mode !== 'lights' && mu.follow && (mu.target.p < mu.base || mu.target.p >= mu.base + mu.span)){
-      mu.base = clamp(Math.floor((mu.target.p - 2) / 12) * 12, 36, 72); drawKeys();
-    } else markTarget();
-  } else { mu.wrong++; }
+    markTarget();
+  } else if((p - t.p) % 12 === 0){ $('#muSub').textContent = `Yes, that is ${LETTERS[p % 12]}! Now find the ${LETTERS[p % 12]} that is ${t.p > p ? 'higher ➡' : '⬅ lower'}.`; }
+  else { mu.wrong++; }
 }
 function spellNote(t){ const n = t.flat ? ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'][t.p % 12] : LETTERS[t.p % 12].replace('E♭','D♯').replace('A♭','G♯').replace('B♭','A♯'); return n; }
 function songDone(){
@@ -7721,7 +7779,7 @@ function drawRead(g, w, h){
   const gap = Math.min(16, h/14), yMid = h/2 + gap*.5;
   drawStaff(g, w*.2, w*.8, yMid, gap, t.clef);
   const step = staffStep(t.p, t.flat), y = noteY(step, yMid, gap, t.clef);
-  const f = mu.flash, col = f && mu.t - f.t < .4 ? (f.ok ? '#6ee6a0' : '#ff8aa0') : '#ffffff';
+  const f = mu.flash, col = f && mu.t - f.t < .4 ? (f.ok ? '#6ee6a0' : f.near ? '#ffd479' : '#ff8aa0') : '#ffffff';
   const acc = blackKey(t.p) ? (t.flat ? '♭' : '♯') : '';
   drawHead(g, w/2, y, gap, step, t.clef, col, false, acc);
   if(mu.names){ g.fillStyle = 'rgba(255,212,121,.0)'; }
