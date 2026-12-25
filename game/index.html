@@ -256,6 +256,7 @@ table.habits td.hn{text-align:left;white-space:nowrap}
 #lMusic h2{margin-bottom:4px} #lMusic .sub{margin-bottom:8px}
 @media (max-height:740px){#lMusic #muCv{height:22vh} #lMusic #kbd{height:25vh} #lMusic .port{padding-top:14px;padding-bottom:12px}}
 .dwrap .diver{width:100%}
+.dwrap .btn.lookb{padding:8px;font-size:15px;margin-top:8px}
 .dwrap .btn{display:block;width:100%;margin:10px 0 0;padding:13px 8px;font-size:17px}
 #nameIn{display:block;width:100%;max-width:420px;margin:8px auto 14px;font-size:32px;padding:12px;border-radius:18px;user-select:text;-webkit-user-select:text}
 #lName{align-items:flex-start}                             /* the iPad keyboard covers the bottom half */
@@ -409,6 +410,7 @@ canvas,#cv,#pads,#stickz,#pad{touch-action:none}
   <p class="eyebrow">Your look</p>
   <div class="row" id="suitRow" style="margin-bottom:10px"></div>
   <div class="row" id="hairRow"></div>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" id="btnLook" type="button">👕 Change my look</button></div>
   <hr class="rule">
   <p class="eyebrow">How hard?</p>
   <div class="grid2" id="modeRow"></div>
@@ -781,8 +783,8 @@ const ALL_PLAYERS = DIVERS.concat(GUESTS);
 function diverName(d){
   try{ return localStorage.getItem('btplay.name.'+d.id) || d.name; }catch(e){ return d.name; }
 }
-const SUITS = ['#ff6f9c','#ffd479','#57e0f0','#9d8cff','#6ee6a0','#ff9a5c'];
-const HAIRS = ['#f3d27a','#f8e6a6','#c99a4e','#6b4423','#3a2418','#1a1a22','#d8d3cc'];
+const SUITS = ['#ff6f9c','#ffd479','#57e0f0','#9d8cff','#6ee6a0','#ff9a5c','#3f7fd0','#2f9a55','#d93a36','#3d4452'];
+const HAIRS = ['#f3d27a','#f8e6a6','#c99a4e','#6b4423','#3a2418','#1a1a22','#d8d3cc','#d0632f','#7d2f22','#ff7fc0','#4fa8ff','#8a5fe0','#3fbf7f'];
 
 const DEF = () => ({
   v:2, pearls:12, suit:2, hair:0, mode:'advanced',
@@ -979,24 +981,31 @@ function tickToast(){ if(toastT && now() > toastT){ $('#toast').classList.remove
 
 /* ============================ DIVER ART ============================ */
 // look: {k:'kid'|'papa'|'mama', acc:prize id}; left out, it is this iPad's own player
-function myLook(){ const d = P && typeof ALL_PLAYERS !== 'undefined' ? ALL_PLAYERS.find(x=>x.id === P) : null; return {k:d && d.look || 'kid', acc:save && save.acc || ''}; }
+function myLook(){ const d = P && typeof ALL_PLAYERS !== 'undefined' ? ALL_PLAYERS.find(x=>x.id === P) : null; return Object.assign({k:d && d.look || 'kid', acc:save && save.acc || ''}, window.Looks ? Looks.view(save && save.lk, d && d.look) : {}); }
 const wetLook = ()=>Object.assign(myLook(), {wet:1});      // in the water the mask goes over her eyes
 function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   // a slim girl in a wetsuit: ponytail with a bow, mask pushed up on her forehead
   look = look || myLook();
-  const kid = look.k === 'kid', papa = look.k === 'papa', mama = look.k === 'mama';
+  const kid = look.k === 'kid', papa = look.k === 'papa', mama = look.k === 'mama', girl = look.g ? look.g === 'g' : !papa, st = look.style || (papa ? 'short' : mama ? 'bun' : 'pony');
   g.save(); g.translate(x, y); g.scale(face < 0 ? -s : s, s);
   g.rotate(Math.sin(t * 3) * 0.04);
   const kick = Math.sin(t * (kicking ? 14 : 5));
-  const hairD = shade(hair, -45), skin = '#f7dcc6';
+  const hairD = shade(hair, -45), skin = look.skin || '#f7dcc6';
   // ponytail, streaming behind and swaying
   const sw = Math.sin(t * 4) * 2;
   g.fillStyle = hair; g.strokeStyle = hairD; g.lineWidth = .7;
-  if(kid){
+  if(st === 'long' || st === 'bob'){
+    const q = st === 'long' ? 2 : -5; g.beginPath(); g.moveTo(-2, -19); g.bezierCurveTo(-9.5, -19, -8.6, -9, -8.2 + sw*.4, q); g.quadraticCurveTo(-3, q + 2.4, 2.5, q - 1); g.lineTo(5.4, -9); g.closePath(); g.fill(); g.stroke();
+  } else if(st === 'curly'){
+    for(const [cx, cy, r] of [[-6, -9, 3], [-7.2, -13, 3.2], [-5, -17, 3.4], [-1, -19.4, 3.4], [3.6, -19, 3.2], [6.6, -16, 2.6]]){ g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.stroke(); }
+  } else if(st === 'braids'){
+    for(let i=0; i<5; i++){ g.beginPath(); g.ellipse(-6.2 - i*.5 + sw*.12*i, -8 + i*2.9, 1.9 - i*.12, 1.9, 0, 0, 7); g.fill(); g.stroke(); }
+    g.fillStyle = '#ff6f9c'; g.beginPath(); g.arc(-8.6 + sw*.5, 6.3, 1.2, 0, 7); g.fill(); g.fillStyle = hair;
+  } else if(st === 'pony'){
     g.beginPath(); g.moveTo(-4.5, -16.5);
     g.bezierCurveTo(-12, -17 + sw*.3, -15.5, -9 + sw, -13 + sw*.6, 1.5 + sw);
     g.bezierCurveTo(-11.5, -4 + sw*.5, -9, -9, -3.5, -12); g.closePath(); g.fill(); g.stroke();
-  } else if(mama){                            // a neat bun at the back
+  } else if(st === 'bun'){                    // a neat bun at the back
     g.beginPath(); g.arc(-6.4, -16.8, 3.6, 0, 7); g.fill(); g.stroke();
   }
   // slim air tank
@@ -1027,10 +1036,10 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   // a swirl of colour across the suit, and a little frill at the hips
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.1;
   g.beginPath(); g.moveTo(-4, -2.5); g.quadraticCurveTo(1, 1, 3.2, 5); g.stroke();
-  g.fillStyle = shade(suit, 55);
+  if(girl){ g.fillStyle = shade(suit, 55);
   g.beginPath(); g.moveTo(-4.7, 9.4);
   for(let i=0; i<=6; i++) g.quadraticCurveTo(-4.7 + i*1.57 - .8, 12.2, -4.7 + i*1.57, 10.2);
-  g.lineTo(4.7, 9.4); g.closePath(); g.fill();
+  g.lineTo(4.7, 9.4); g.closePath(); g.fill(); }
   // arms, slim
   g.strokeStyle = shade(suit, 15); g.lineWidth = 2.5; g.lineCap = 'round';
   let hR, hL;
@@ -1053,15 +1062,17 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   // hair: a smooth cap and side-swept bangs
   const hg = g.createLinearGradient(0, -20, 0, -8);
   hg.addColorStop(0, shade(hair, 30)); hg.addColorStop(1, hair);
-  g.fillStyle = hg; g.strokeStyle = hairD; g.lineWidth = .7;
+  if(st !== 'bald'){ g.fillStyle = hg; g.strokeStyle = hairD; g.lineWidth = .7;
+  if(st === 'spiky'){ g.beginPath(); g.moveTo(-6.6, -11); for(const [a, b, c, d] of [[-9, -15.6, -6, -16], [-7.4, -20.6, -3.4, -18.6], [-2.6, -23.6, .4, -19.6], [3, -23.6, 4, -18.8], [8.4, -20.4, 7.2, -14.6]]){ g.lineTo(a, b); g.lineTo(c, d); } g.lineTo(0, -14); g.closePath(); g.fill(); g.stroke(); }
   g.beginPath(); g.moveTo(-5.8, -9);
   g.bezierCurveTo(-7.5, -17, -2, -20.5, 2.5, -19.4);
   g.bezierCurveTo(7, -18.5, 8.2, -14.5, 7, -12.2);
   g.quadraticCurveTo(4, -16.4, -.6, -14.6);
   g.quadraticCurveTo(-3.6, -13, -4.2, -8.5); g.closePath(); g.fill(); g.stroke();
-  if(!papa){ g.beginPath(); g.moveTo(-5.8, -9); g.quadraticCurveTo(-6.6, -4, -4.6, -2.6); g.quadraticCurveTo(-4.9, -6, -4.2, -8.5); g.fill(); }
+  }
+  if(st !== 'short' && st !== 'spiky' && st !== 'curly' && st !== 'bald'){ g.beginPath(); g.moveTo(-5.8, -9); g.quadraticCurveTo(-6.6, -4, -4.6, -2.6); g.quadraticCurveTo(-4.9, -6, -4.2, -8.5); g.fill(); }
   // a bow in her hair
-  if(kid && look.acc !== 'flower'){
+  if(kid && girl && look.acc !== 'flower'){
     const bow = /ff6f9c/i.test(suit) ? '#ffd479' : '#ff6f9c';
     g.fillStyle = bow;
     g.beginPath(); g.moveTo(-4, -17.5); g.lineTo(-7.6, -20.4); g.lineTo(-7.4, -15.6); g.closePath(); g.fill();
@@ -1077,15 +1088,15 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
     g.fillStyle = '#2a1f2e'; g.beginPath(); g.ellipse(ex, -11.6, .95, 1.35, 0, 0, 7); g.fill();
     g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex + .35, -12.1, .38, 0, 7); g.fill();
     g.strokeStyle = '#2a1f2e'; g.lineWidth = .45;
-    if(!papa){
+    if(girl){
       g.beginPath(); g.moveTo(ex + .7, -12.7); g.lineTo(ex + 1.6, -13.5); g.stroke();
       g.beginPath(); g.moveTo(ex + .2, -12.9); g.lineTo(ex + .7, -14); g.stroke();
-    } else { g.lineWidth = .8; g.beginPath(); g.moveTo(ex - 1.2, -14.4); g.lineTo(ex + 1.3, -14.6); g.stroke(); }
+    } else { g.lineWidth = .7; g.beginPath(); g.moveTo(ex - 1.2, -14.4); g.lineTo(ex + 1.3, -14.6); g.stroke(); }
   }
   g.fillStyle = papa ? 'rgba(255,120,140,.15)' : 'rgba(255,120,140,.35)';
   g.beginPath(); g.arc(-1.2, -9.4, 1.3, 0, 7); g.fill();
   g.beginPath(); g.arc(4.9, -9.4, 1.3, 0, 7); g.fill();
-  if(papa){                                   // a short, friendly beard
+  if(papa && look.beard !== 0){               // a short, friendly beard
     g.fillStyle = shade(hair, -10);
     g.beginPath(); g.moveTo(-5, -11); g.quadraticCurveTo(-4.6, -5, .8, -5); g.quadraticCurveTo(6.2, -5, 6.6, -11);
     g.quadraticCurveTo(5.6, -8.2, 3.8, -8.2); g.quadraticCurveTo(1.8, -9.6, -.4, -8.2); g.quadraticCurveTo(-3, -8.2, -5, -11); g.fill();
@@ -1093,6 +1104,7 @@ function drawDiver(g, x, y, s, suit, hair, t, face, kicking, hold, look){
   if(mama){ g.fillStyle = '#ffd479'; g.beginPath(); g.arc(-4.9, -8.6, .9, 0, 7); g.fill(); }
   g.strokeStyle = papa ? '#7a3a3a' : '#a4485a'; g.lineWidth = .65;
   g.beginPath(); g.arc(1.8, -9.4, 1.5, .25*Math.PI, .8*Math.PI); g.stroke();
+  if(look.gl && !look.wet){ g.strokeStyle = '#2b3138'; g.lineWidth = .7; g.beginPath(); g.arc(-.4, -11.6, 2, 0, 7); g.moveTo(5.6, -11.6); g.arc(3.6, -11.6, 2, 0, 7); g.moveTo(-2.4, -11.8); g.lineTo(-5.4, -12.2); g.stroke(); }
   if(look.wet){                               // in the water: over her eyes and nose, with the strap around her head
     g.strokeStyle = '#1f3a4a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-3.6, -12.4); g.lineTo(-6, -13.2); g.stroke();
     g.beginPath(); g.moveTo(-3.4, -13.4); g.quadraticCurveTo(-3.2, -15, -1.4, -15); g.lineTo(5, -15); g.quadraticCurveTo(6.9, -15, 7, -13.4); g.lineTo(6.7, -11); g.quadraticCurveTo(6.4, -9.3, 4.6, -9.4); g.quadraticCurveTo(2.9, -9.5, 2.5, -8.7); g.quadraticCurveTo(1.6, -8, .8, -8.8); g.quadraticCurveTo(.2, -9.5, -1.3, -9.4); g.quadraticCurveTo(-3, -9.4, -3.2, -11); g.closePath();
@@ -2391,7 +2403,7 @@ function drawSeaFP(t){
     g.fillStyle = '#8a5a2b'; g.beginPath(); g.arc(Math.cos(a)*wr*1.12, Math.sin(a)*wr*1.12, wr*.07, 0, 7); g.fill(); }
   g.fillStyle = '#d9a441'; g.beginPath(); g.arc(0, 0, wr*.16, 0, 7); g.fill();
   g.restore();
-  g.fillStyle = '#f7dcc6'; [-1, 1].forEach(s=>{ const a = -Math.PI/2 + s*.75 + (B.btnSteer || 0)*.25; g.beginPath(); g.arc(wx + Math.cos(a)*wr*.82, wy + Math.sin(a)*wr*.82, wr*.11, 0, 7); g.fill(); });
+  g.fillStyle = myLook().skin || '#f7dcc6'; [-1, 1].forEach(s=>{ const a = -Math.PI/2 + s*.75 + (B.btnSteer || 0)*.25; g.beginPath(); g.arc(wx + Math.cos(a)*wr*.82, wy + Math.sin(a)*wr*.82, wr*.11, 0, 7); g.fill(); });
   g.fillStyle = SUITS[save.suit]; [-1, 1].forEach(s=>{ const a = -Math.PI/2 + s*.75 + (B.btnSteer || 0)*.25, hx = wx + Math.cos(a)*wr*.82, hy = wy + Math.sin(a)*wr*.82;
     g.beginPath(); g.moveTo(hx - wr*.08, hy + wr*.06); g.lineTo(hx + s*wr*.6, VH + 20); g.lineTo(hx + s*wr*.9, VH + 20); g.lineTo(hx + wr*.08, hy + wr*.06); g.fill(); });
   g.restore();
@@ -2846,8 +2858,8 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
-    nm:diverName(me), nn:hasName(me) ? 1 : 0, id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pd:window.Life && scene === 'drive' && dv2 ? Life.parade() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+    nm:diverName(me), nn:hasName(me) ? 1 : 0, lk:window.Looks ? Looks.code(save && save.lk, me.look) : '', id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
 function netSend(force, only){
@@ -2957,7 +2969,7 @@ function drawFriendTag(g, x, y, f){
   if(g === ctx && scene === 'drive' && window.Tags) Tags.add(x, y, w, 'friend:' + f.role);
   if(f.emote && performance.now() - f.emoteT < 3000){ g.font = '34px serif'; g.fillText(f.emote, x, y - 32 - Math.sin(performance.now()/200)*4); }
 }
-const lookFrom = f=>({k:f.kind || 'kid', acc:f.acc || ''});
+const lookFrom = f=>Object.assign({k:f.kind || 'kid', acc:f.acc || ''}, window.Looks ? Looks.view(f.lk || '', f.kind) : {});
 function drawFriendOcean(g, t){
   if(Net.st !== 'on') return;
   for(const p of peerList()){ const f = p.s; if(f.sc !== 'ocean' || f.fx === null) continue;
@@ -3396,10 +3408,11 @@ function driveBar(){
   if(window.Times) Times.bar(want, D);
   if(window.Train) Train.chips(want, D);
   if(window.Cop) Cop.bar(want, D);
-  const key = want.map(w=>w[1]).join() + (window.City ? City.toolKey() : '');
+  const S = window.Menu ? Menu.sort(want, D) : null, key = (S ? Menu.key(S) : want.map(w=>w[1]).join()) + (window.City ? City.toolKey() : '');
   if(bar.dataset.key === key) return;
   bar.dataset.key = key; bar.innerHTML = '';
-  for(const [id, label] of want){ const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label;
+  if(S) Menu.paint(bar, S);
+  else for(const [id, label] of want){ const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label;
     b.onclick = e=>{ e.stopPropagation(); driveAction(id); }; bar.appendChild(b); }
   if(window.City) City.tools(bar);
 }
@@ -3441,6 +3454,8 @@ function updateDrive(dt){
   if(window.Times && Times.tick(dt)) return;           // in another time
   if(window.Cop && Cop.tick(dt)) return;               // inside the police station
   if(window.Train && Train.tick(dt)) return;           // riding the train
+  if(window.Menu) Menu.tick(dt);
+  if(!dv2) return;
   if(window.Life && Life.foot(dt)) return;             // out of the car: see townlife.js
   const D = dv2; if(!D) return;
   D.t += dt;
@@ -3551,7 +3566,7 @@ function drawDrive(t){
   // the car, with you inside
   if(!(window.Train && Train.on) && !(window.Life && Life.drawMe(g, z, t))){
   if(!(window.Life && Life.myCar(g, z, t))) carTop(g, VW/2, VH/2, D.a, z*.8, window.Garage ? Garage.color() : SUITS[save.suit]);
-  g.save(); g.translate(VW/2, VH/2); g.rotate(D.a); g.fillStyle = '#f7dcc6'; g.beginPath(); g.arc(-4*z, -5*z, 5*z, 0, 7); g.fill(); g.fillStyle = HAIRS[save.hair]; g.beginPath(); g.arc(-6*z, -5*z, 5*z, 0, 7); g.fill(); g.restore();
+  g.save(); g.translate(VW/2, VH/2); g.rotate(D.a); g.fillStyle = myLook().skin || '#f7dcc6'; g.beginPath(); g.arc(-4*z, -5*z, 5*z, 0, 7); g.fill(); g.fillStyle = HAIRS[save.hair]; g.beginPath(); g.arc(-6*z, -5*z, 5*z, 0, 7); g.fill(); g.restore();
   }
   if(window.Life) Life.sky(g, t, sx, sy, z);
   if(D.auto){ const p = D.auto[D.auto.length - 1]; const pl = Math.sin(t*6)*.5 + .5; g.strokeStyle = 'rgba(255,212,121,' + (.4 + pl*.5) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(sx(p[0]), sy(p[1]), 18 + pl*6, 0, 7); g.stroke(); }
@@ -3565,8 +3580,6 @@ function driveHud(g, t){
   g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, 14, VH - 60, 120, 40, 12); g.fill();
   g.fillStyle = '#ffd479'; g.font = '700 16px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(Math.round(Math.abs(D.v)/10) + ' mph', 26, VH - 34);
   }
-  if(D.park === 'garage' && !D.foot) shadowText(g, 'Tap 🏠 Park in the garage', VW/2, VH*.265, 22, '#ffffff');
-  if(D.park === 'lot') shadowText(g, 'Tap ⛵ Get on the boat', VW/2, VH*.265, 22, '#ffffff');
   drawTownHud(g, t);
   if(window.Cop) Cop.hud(g);
   if(window.Times) Times.hud(g, t);
@@ -3584,13 +3597,16 @@ cv.addEventListener('pointerdown', e=>{ if(scene !== 'drive' || !dv2 || overlay)
   if(window.Tags && Tags.tap(e.clientX, e.clientY)) return;
   if(window.Town3D && Town3D.tap(e.clientX, e.clientY)) return;
   const z = clamp(Math.min(VW, VH)/760, .6, 1.25), wx = dv2.x + (e.clientX - VW/2)/z, wy = dv2.y + (e.clientY - VH/2)/z;
+  if(Menu.tapCar(e.clientX, e.clientY, (x, y)=>({x:(x - dv2.x)*z + VW/2, y:(y - dv2.y)*z + VH/2, k:z}))) return;
   if(window.Life && Life.tap(wx, wy)) return;
   // tapping a building or a neighbor drives you there along the roads
   const p = PLACES.find(q=>wx > q.x - 20 && wx < q.x + q.w + 20 && wy > q.y - 20 && wy < q.y + q.h + 20);
-  if(p){ driveTo(p.stop[0], p.stop[1], `${p.ic} Driving to ${p.name}`); return; }
+  if(p){ Menu.goIn({k:'place', id:p.id}); return; }
+  const lt = Menu.lotAt(wx, wy); if(lt){ Menu.goIn({k:'lot', id:lt}); return; }
+  for(const h of TOWN_HOUSES) if(h.kid && wx > h.x && wx < h.x + h.w && wy > h.y && wy < h.y + h.h){ Menu.goIn({k:'house', id:h.kid}); return; }
   for(const id in FOLKS){ const f = FOLKS[id]; if(!f.stop) continue; if(Math.hypot(wx - f.at[0], wy - f.at[1]) < 50){ driveTo(f.stop[0], f.stop[1], `🏡 Driving to ${f.name}`); return; } }
   if(wx > 420 && wx < 610 && wy > 150 && wy < 320){ driveTo(570, 335, '🏠 Heading home'); return; }
-  dv2.goal = {x:wx, y:wy}; dv2.auto = null; });
+  Menu.stop(); dv2.goal = {x:wx, y:wy}; dv2.auto = null; });
 function drawFade(dt){
   if(!fadeT) return;
   fadeT += dt;
@@ -3622,6 +3638,7 @@ const PLACES = [
   {id:'cars',    name:'Car shop',      ic:'🚙', x:766, y:970, w:270, h:120, roof:'#4a78c2', stop:[900, 1200], who:'omar'},
   {id:'gym',     name:'Martial arts gym', ic:'🥋', x:300, y:970, w:250, h:120, roof:'#3f6ea8', stop:[425, 1200], who:'leo'},
   {id:'records', name:'Record store',  ic:'🎵', x:572, y:860, w:176, h:98, roof:'#b5485a', stop:[660, 800]},
+  {id:'salon',   name:'Hair salon',    ic:'💇', x:2275, y:600, w:130, h:92, roof:'#c86bd0', stop:[2292, 800], who:'coco'},
   {id:'police',  name:'Police station', ic:'🚓', x:1462, y:1012, w:150, h:80, roof:'#2d4a86', stop:[1537, 1200]},
   {id:'airport', name:'Airport',       ic:'✈️', x:1040, y:-140, w:230, h:115, roof:'#2f6f95', stop:[1200, 75], who:'amy'},
   {id:'gas',     name:'Gus’s Gas',     ic:'⛽', x:1330, y:1288, w:220, h:130, roof:'#e84a4a', stop:[1440, 1335], who:'gus', open:true},
@@ -3651,6 +3668,8 @@ const FOLKS = {
           hi:['Every car here is washed by hand!', 'Save a little every day, and one day it is yours.']},
   leo:   {name:'Coach Leo',    skin:'#c68a5e', hair:'#1a1a22', style:'short', shirt:'#f4f4f6', beard:1,
           hi:['Bow in, and let’s have fun!', 'A black belt is a white belt who never quit.']},
+  coco:  {name:'Miss Coco',    skin:'#8d5a3b', hair:'#8a5fe0', style:'curly', shirt:'#c86bd0', apron:'#ffffff',
+          hi:['A new style can make your day!', 'Snip, snip, hooray!']},
   amy:   {name:'Captain Amy',  skin:'#e8b896', hair:'#6b4423', style:'pony', shirt:'#ffffff', hat:'cap', hatC:'#2f4f7f',
           hi:['Check twice, fly once!', 'The sky is a great place to learn.']},
   gus:   {name:'Mr. Gus',      skin:'#c68a5e', hair:'#6b4423', style:'short', shirt:'#e84a4a', hat:'cap', hatC:'#b8322f', mustache:'#4a2f1a', at:[1535, 1385],
@@ -3832,7 +3851,6 @@ function drawTownHud(g, t){
     const items = (T.q.rosa === 2 ? '🐈' : '') + (T.q.kims === 2 ? '⚽' : '') + Object.keys(T.bag || {}).map(k=>(GROCERIES.find(x=>x.id === k) || {ic:''}).ic).join('');
     g.fillStyle = 'rgba(3,24,43,.6)'; const w = 16 + items.length*12; roundRect(g, 260, VH - 60, Math.max(60, w), 40, 12); g.fill(); g.fillText(items, 270, VH - 33);
   }
-  if(D.at && !D.park && !D.placing && D.work === undefined) shadowText(g, D.at.k !== 'folk' ? 'Tap 🚪' : 'Tap 👋', VW/2, VH*.265, 22, '#ffffff');
 }
 
 /* ---- a neighbor's face, for the conversations ---- */
@@ -3970,6 +3988,7 @@ function enterPlace(id){
   if(f) meet(p.who);
   const eye = p.ic + ' ' + p.name;
   if(id === 'cars') return Garage.shop();
+  if(id === 'salon') return Looks.salon();
   if(id === 'gym' && window.Gym) return Gym.open();
   if(id === 'records' && window.Disc) return Disc.open();
   if(id === 'police' && window.Cop) return Cop.open();
@@ -8195,6 +8214,7 @@ function openHome(){
     b.onclick = ()=>{ save.hair = i; persist(); openHome(); Audio_.blip(680); };
     hr.appendChild(b);
   });
+  $('#btnLook').onclick = ()=>Looks.open(P, {}, ()=>openHome());
   const mr = $('#modeRow'); mr.innerHTML = '';
   [['easy','🌊','Easy','Slower, fewer choices, no losing'],
    ['advanced','⚡','Advanced','Longer songs, harder words, real timing']].forEach(([id,ic,nm,ds])=>{
@@ -8247,7 +8267,7 @@ function buildTitle(){
     const c = document.createElement('canvas');
     c.width = 160; c.height = 160; c.style.width = '80px'; c.style.height = '80px';
     const g2 = c.getContext('2d'); g2.scale(2, 2);
-    drawDiver(g2, 40, 46, 2.2, SUITS[s.suit], HAIRS[s.hair], 0, 1, 0, null, {k:d.look || 'kid', acc:s.acc || ''});
+    drawDiver(g2, 40, 46, 2.2, SUITS[s.suit], HAIRS[s.hair], 0, 1, 0, null, Object.assign({k:d.look || 'kid', acc:s.acc || ''}, window.Looks ? Looks.view(s.lk, d.look) : {}));
     card.appendChild(c);
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = diverName(d);
     const pen = document.createElement('span');
@@ -8264,11 +8284,14 @@ function buildTitle(){
         if(c2 && c2.trim()) try{ localStorage.setItem('btplay.family', c2.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)); }catch(e){}
       }
       // the first time, ask who she is; after that only if she taps the button
-      if(!d.look && !hasName(d) && !askedName(d)){ askName(d, ()=>startProfile(d.id)); return; }
-      startProfile(d.id);
+      // brand new players pick what they look like before the first dive
+      const go = ()=>{ if(!s.introDone && !s.lk && !d.grown && window.Looks) Looks.open(d.id, {first:1}, ()=>startProfile(d.id)); else startProfile(d.id); };
+      if(!d.look && !hasName(d) && !askedName(d)){ askName(d, go); return; }
+      go();
     };
     const wrap = document.createElement('div'); wrap.className = 'dwrap'; wrap.appendChild(card);
     if(!d.look && !hasName(d)){ const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn gold'; nb.textContent = '✏️ What’s your name?'; nb.onclick = ()=>askName(d); wrap.appendChild(nb); }
+    const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'btn ghost lookb'; lb.textContent = '👕 My look'; lb.onclick = ()=>Looks.open(d.id); wrap.appendChild(lb);
     box.appendChild(wrap);
   });
 }
@@ -8354,6 +8377,7 @@ function titleSky(t){
 }
 function step(){
   if(window.Town3D) Town3D.show(scene === 'drive' && !!dv2);
+  if(window.Menu) Menu.frame();
   // a leaked ctx.save() from a bad frame must never distort the next one
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalAlpha = 1;
   const t = now();
@@ -8411,14 +8435,14 @@ requestAnimationFrame(frame);
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="help.js?v=1"></script>
 <script src="sounds.js?v=1"></script>
-<script src="voices.js?v=5"></script>
-<script src="house.js?v=11"></script>
+<script src="voices.js?v=6"></script>
+<script src="house.js?v=12"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
-<script src="tags.js?v=12"></script>
+<script src="tags.js?v=13"></script>
 <script src="link.js?v=11"></script>
-<script src="city.js?v=13"></script>
-<script src="parking.js?v=3"></script>
-<script src="townlife.js?v=20"></script>
+<script src="city.js?v=14"></script>
+<script src="parking.js?v=4"></script>
+<script src="townlife.js?v=21"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=12"></script>
 <script src="gym.js?v=3"></script>
@@ -8432,12 +8456,14 @@ requestAnimationFrame(frame);
 <script src="police.js?v=3"></script>
 <script src="times.js?v=1"></script>
 <script src="train.js?v=2"></script>
+<script src="looks.js?v=1"></script>
 <script src="play.js?v=1"></script>
-<script src="map.js?v=4"></script>
-<script src="town3d.js?v=21"></script>
+<script src="menu.js?v=1"></script>
+<script src="map.js?v=5"></script>
+<script src="town3d.js?v=22"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
-(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times Train Play TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
+(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times Train Looks Play Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
   try{ n = +sessionStorage.getItem('bt.again') || 0; if(!miss.length) sessionStorage.removeItem('bt.again'); else if(n < 2){ sessionStorage.setItem('bt.again', n + 1); setTimeout(function(){ location.reload(); }, 400 + n*1500); } }catch(e){} })();
 </script>
 

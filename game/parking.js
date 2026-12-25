@@ -24,7 +24,7 @@ if(window.Park) return;
 var D54 = 54, L = [
   {id:'airport', n:'Airport parking', box:[744, -16, 1112, 154], gate:[[1112, -16, 1262, 90], [1112, 90, 1136, 152]], road:[1200, 90], mid:{y:69}, rows:[[752, -14, 9, 'n', 40], [752, 98, 9, 's', 40]], blue:8, for_:['airport'], post:[1122, -24]},
   {id:'school',  n:'School parking',  box:[1290, 632, 1560, 742], gate:[[1316, 742, 1362, 762], [1500, 742, 1546, 762]], road:[1339, 800], mid:{y:714}, rows:[[1294, 634, 3, 'n', 36], [1448, 634, 3, 'n', 36]], blue:2, for_:['school'], post:[1284, 750]},
-  {id:'grocery', n:'Grocery parking', box:[1930, 624, 2260, 742], gate:[[1950, 742, 1996, 762], [2196, 742, 2242, 762]], road:[1973, 800], mid:{y:711}, rows:[[1935, 626, 8, 'n', 40]], blue:3, for_:['grocery'], post:[1922, 750]},
+  {id:'grocery', n:'Grocery parking', box:[1930, 624, 2260, 742], gate:[[1950, 742, 1996, 762], [2196, 742, 2242, 762]], road:[1973, 800], mid:{y:711}, rows:[[1935, 626, 8, 'n', 40]], blue:3, for_:['grocery', 'salon'], post:[1922, 750]},
   {id:'market',  n:'Market Street parking', box:[1588, 858, 1782, 1006], gate:[[1662, 838, 1708, 858]], road:[1685, 800], mid:{x:1685}, rows:[[1590, 878, 3, 'w', 40], [1726, 878, 3, 'e', 40]], blue:0, for_:['church', 'dentist', 'icecream'], post:[1722, 850]},
   {id:'park',    n:'Park parking',    box:[1790, 1000, 1942, 1104], gate:[[1942, 1002, 1962, 1048]], road:[2000, 1025], mid:{y:1025}, rows:[[1796, 1050, 3, 's', 40]], blue:2, for_:['park', 'icecream'], post:[1950, 1058]},
   {id:'gym',     n:'Gym and record store parking', box:[300, 858, 550, 966], gate:[[320, 838, 366, 858], [484, 838, 530, 858]], road:[343, 800], mid:{y:884}, rows:[[305, 910, 6, 's', 40]], blue:3, for_:['gym', 'records'], post:[290, 852]},
@@ -116,7 +116,7 @@ function slide(D, dt, mine){
   }
   if(mine){ D.slide = null; return false; }
   S.t += dt/(S.out ? 1.5 : 1.1); k = Math.min(1, S.t); e = k*k*(3 - 2*k); D.x = lerp(S.x0, S.x, e); D.y = lerp(S.y0, S.y, e); var turn = S.out ? Math.max(0, (e - .45)/.55) : Math.min(1, e*1.25); D.a = S.a0 + wrapA(S.a - S.a0)*turn; D.v = 0; D.brake = k > .6 ? 1 : 0;
-  if(k >= 1){ D.slide = null; D.a = wrapA(S.a); if(S.st){ Audio_.good(); D.pk = {lot:S.st.lot, done:1, t:0}; } }
+  if(k >= 1){ D.slide = null; D.a = wrapA(S.a); if(S.st){ Audio_.good(); D.pk = {lot:S.st.lot, done:1, t:0}; if(window.Menu) Menu.parked(); } }
   return true;
 }
 
@@ -127,7 +127,7 @@ function tick(D, dt){
   if(Math.abs(D.v) > 5){ K.t = 0; return; } K.t += dt; if(K.t < .6 || K.done) return; var s = stallAt(l, D.x, D.y); if(!s || s.car) return;
   if(s.blue){ if(blueT <= 0){ blueT = 14; toast('♿ The blue spot is for people who use a wheelchair. Find another one!'); if(save.mode === 'easy') sayEn('The blue spot is for people who use a wheelchair. Let us find another one.'); } return; }
   var da = wrapA(D.a - s.a); if(Math.abs(da) > Math.PI/2) da = wrapA(da + Math.PI); var side = Math.abs(s.up ? D.x - s.x : D.y - s.y), deep = Math.abs(s.up ? D.y - s.y : D.x - s.x), easy = save.mode === 'easy';
-  if(Math.abs(da) < .24 && side < 8 && deep < 14 || easy && Math.abs(da) < .8){ K.done = 1; if(easy) D.slide = {t:0, x0:D.x, y0:D.y, a0:D.a, x:s.x, y:s.y, a:D.a - da}; City.good(2, 'Perfect parking!'); if(window.Life && Life.remember) Life.remember('parked', '🅿️', 'I parked right between the lines'); }
+  if(Math.abs(da) < .24 && side < 8 && deep < 14 || easy && Math.abs(da) < .8){ K.done = 1; if(window.Menu) Menu.parked(); if(easy) D.slide = {t:0, x0:D.x, y0:D.y, a0:D.a, x:s.x, y:s.y, a:D.a - da}; City.good(2, 'Perfect parking!'); if(window.Life && Life.remember) Life.remember('parked', '🅿️', 'I parked right between the lines'); }
   else if(tipT <= 0){ tipT = 12; toast('🅿️ Almost! ' + (Math.abs(da) >= .24 ? 'Point the car the same way as the white lines' : side >= 8 ? 'Get in the middle, between the two lines' : 'Pull all the way in')); }
 }
 /* can she go into this place from where she is? A small number means yes, and the smallest wins */

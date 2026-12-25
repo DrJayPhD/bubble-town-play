@@ -11,20 +11,21 @@
 (function(){
 "use strict";
 if(window.TownMap) return;
-var BLOCK = 350, CAR = 42, WALK = 128, sel = null, told = false, spots = [], pins = [], raf = 0, V = null;
+var BLOCK = 350, CAR = 42, WALK = 128, sel = null, told = false, Z = 1, OX = 0, OY = 0, drag = null, moved = 0, spots = [], pins = [], raf = 0, V = null;
 function $q(s){ return document.querySelector(s); }
 function mk(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x !== undefined) e.textContent = x; return e; }
 /* the page */
 var css = mk('style'); css.textContent = '#lMap .port{width:min(1180px,100%);width:100%;max-width:1180px;padding:14px 18px 16px;overflow:hidden}#lMap .top{display:flex;align-items:center;justify-content:center;margin:0 0 8px;min-height:44px;padding:0 0 0 140px}#lMap .top h2{margin:0;font-size:24px;flex:1}#mapBox{position:relative;margin:0 auto;border-radius:18px;overflow:hidden;border:3px solid #fff7e0;box-shadow:0 8px 24px rgba(0,0,0,.35)}#mapCv{display:block;width:100%;height:100%}' +
   '.pin{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border-radius:50%;border:2.5px solid #2c5a78;background:#fff;font-size:24px;line-height:38px;text-align:center;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.35)}.pin.home{border-color:#c2405f;background:#ffe3ea}.pin.on{border-color:#e8334a;background:#ffe08a;transform:scale(1.25);z-index:3}.pin.sm{width:34px;height:34px;margin:-17px 0 0 -17px;font-size:18px;line-height:28px}' +
-  '#mapCard{display:flex;align-items:center;min-height:84px;margin:10px 0 0}#mapCard .ic{font-size:44px;width:64px;flex:none;text-align:center}#mapCard .tx{flex:1;min-width:0}#mapCard .tx b{display:block;font-family:Comfortaa,sans-serif;font-size:21px;color:#eaf9ff}#mapCard .tx span{display:block;font-size:16px;font-weight:700;color:#ffd479;margin-top:2px}#mapCard .go{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:52%}#mapCard .go .btn{margin:4px 0 4px 8px}';
+  '#mapCard{display:flex;align-items:center;min-height:84px;margin:10px 0 0}#mapCard .ic{font-size:44px;width:64px;flex:none;text-align:center}#mapCard .tx{flex:1;min-width:0}#mapCard .tx b{display:block;font-family:Comfortaa,sans-serif;font-size:21px;color:#eaf9ff}#mapCard .tx span{display:block;font-size:16px;font-weight:700;color:#ffd479;margin-top:2px}#mapCard .go{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:52%}#mapCard .go .btn{margin:4px 0 4px 8px}#mapBox{touch-action:none;background:#cfe8b4;cursor:grab}#mapZ{position:absolute;right:10px;bottom:10px;z-index:4;display:flex;flex-direction:column}#mapZ button{width:48px;height:48px;margin-top:8px;border-radius:14px;border:2px solid #2c5a78;background:#fff;color:#1c3a4c;font:800 26px Nunito,sans-serif;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35);padding:0}' +
+  '#lMap.sm{padding:0!important}#lMap.sm .port{padding:0;max-width:none;border-radius:0;height:100%;max-height:none;border:0}#lMap.sm .top{display:none}#lMap.sm #mapBox{border-radius:0;border:0}#lMap.sm #mapCard{position:absolute;left:10px;left:max(10px,env(safe-area-inset-left));right:76px;bottom:10px;bottom:max(10px,env(safe-area-inset-bottom));min-height:0;margin:0;padding:6px 12px 6px 4px;border-radius:16px;background:rgba(3,24,43,.88);z-index:5}#lMap.sm #mapCard .ic{font-size:30px;width:48px}#lMap.sm #mapCard .tx b{font-size:16px}#lMap.sm #mapCard .tx span{font-size:13px}#lMap.sm #mapCard .go .btn{font-size:15px;padding:10px 14px}#lMap.sm .pin{margin:-20px 0 0 -20px;width:40px;height:40px;font-size:21px;line-height:35px}';
 document.head.appendChild(css);
-var lay = mk('div', 'layer'); lay.id = 'lMap'; lay.innerHTML = '<div class="scrim"></div><div class="port"><div class="top"><h2>🗺️ Town map</h2></div><div id="mapBox"><canvas id="mapCv"></canvas></div><div id="mapCard"></div></div>'; document.body.appendChild(lay);
+var lay = mk('div', 'layer'); lay.id = 'lMap'; lay.innerHTML = '<div class="scrim"></div><div class="port"><div class="top"><h2>🗺️ Town map</h2></div><div id="mapBox"><canvas id="mapCv"></canvas><div id="mapZ"></div></div><div id="mapCard"></div></div>'; document.body.appendChild(lay);
 var hid = mk('button'); hid.id = 'mapOut'; hid.hidden = true; hid.type = 'button'; hid.onclick = function(){ close(); }; lay.appendChild(hid);
 EXITS.lMap = 'mapOut';
 
 /* ============================ WHAT IS ON IT ============================ */
-var SHORT = {gym:'Gym', grocery:'Grocery', gas:'Gas', icecream:'Ice cream', records:'Records', cars:'Car shop', police:'Police'};
+var SHORT = {gym:'Gym', salon:'Salon', grocery:'Grocery', gas:'Gas', icecream:'Ice cream', records:'Records', cars:'Car shop', police:'Police'};
 function list(){
   var L = [], g = window.Garage ? Garage.spots() : [];
   function add(id, ic, n, s, x, y, stop, o){ var q = {id:id, ic:ic, n:n, s:s, x:x, y:y, stop:stop}; for(var k in o || {}) q[k] = o[k]; L.push(q); }
@@ -52,23 +53,45 @@ function info(s){
 
 /* ============================ OPEN AND TAP ============================ */
 function open(){
-  if(!dv2) return; dv2.v = 0; sel = null; spots = list(); openLayer('lMap'); fit(); card();
-  sayEn(told ? 'Where do you want to go?' : 'This is a map of our town. It shows the town from above, the way a bird sees it. You are the red arrow. Tap a picture to see how far it is.'); told = true;
+  if(!dv2) return; dv2.v = 0; sel = null; spots = list(); openLayer('lMap'); Z = 0; fit(); card();
+  sayEn(told ? 'Where do you want to go?' : 'This is a map of our town. It shows the town from above, the way a bird sees it. You are the red arrow. Tap a picture to see how far it is. You can slide the map with your finger, and make it bigger with the plus button.'); told = true;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
 }
 function close(){ sel = null; cancelAnimationFrame(raf); placeLeave(); }
+/* a phone gets the whole screen for the map, and it starts close to you. An iPad starts with the whole town */
 function fit(){
-  var B = bounds(), W = Math.min(1140, innerWidth - 76), H = innerHeight - (innerHeight > innerWidth ? 330 : 236), k = Math.min(W/(B.x1 - B.x0), H/(B.y1 - B.y0)), box = $q('#mapBox'), cv_ = $q('#mapCv'), r = Math.min(2, window.devicePixelRatio || 1);
-  V = {b:B, k:k, w:Math.round((B.x1 - B.x0)*k), h:Math.round((B.y1 - B.y0)*k), r:r}; box.style.width = V.w + 'px'; box.style.height = V.h + 'px'; cv_.width = V.w*r; cv_.height = V.h*r;
-  pins.forEach(function(p){ p.remove(); }); pins = spots.map(function(s){ var b = mk('button', 'pin' + (s.home || s.id.indexOf('h:') === 0 ? ' home' : '') + (s.sm || V.k < .22 ? ' sm' : '') + (sel === s ? ' on' : ''), s.ic); b.type = 'button'; b.setAttribute('aria-label', s.n); b.style.left = X(s.px) + 'px'; b.style.top = Y(s.y) + 'px'; b.onclick = function(){ tap(s); }; box.appendChild(b); return b; });
+  var B = bounds(), small = Math.min(innerWidth, innerHeight) < 560, w = B.x1 - B.x0, h = B.y1 - B.y0, W = small ? innerWidth : Math.min(1140, innerWidth - 76), H = small ? innerHeight : innerHeight - (innerHeight > innerWidth ? 330 : 236), k = Math.min(W/w, H/h), box = $q('#mapBox'), cv_ = $q('#mapCv'), r = Math.min(2, window.devicePixelRatio || 1), first = !Z; lay.classList[small ? 'add' : 'remove']('sm');
+  if(!small && H > W*.9){ H = Math.min(H, W); }
+  if(first) Z = small ? Math.max(1, .3/k) : 1; var bw = small ? W : Math.round(Math.max(w*k, Math.min(W, 700))), bh = small ? H : Math.round(Math.max(h*k, Math.min(H, 420)));
+  V = {b:B, k0:k, k:k*Z, w:bw, h:bh, r:r, small:small}; box.style.width = V.w + 'px'; box.style.height = V.h + 'px'; cv_.width = V.w*r; cv_.height = V.h*r; if(first) look(dv2.x, dv2.y); hold();
+  pins.forEach(function(p){ p.remove(); }); pins = spots.map(function(s){ var b = mk('button', 'pin' + (s.home || s.id.indexOf('h:') === 0 ? ' home' : '') + (sel === s ? ' on' : ''), s.ic); b.type = 'button'; b.setAttribute('aria-label', s.n); b.onclick = function(){ if(moved < 12) tap(s); }; box.appendChild(b); return b; }); place();
 }
-function X(x){ return (x - V.b.x0)*V.k; } function Y(y){ return (y - V.b.y0)*V.k; }
+function place(){ pins.forEach(function(p, i){ var s = spots[i]; p.style.left = X(s.px) + 'px'; p.style.top = Y(s.y) + 'px'; p.classList[s.sm || V.k < .22 ? 'add' : 'remove']('sm'); }); }
+function look(x, y){ OX = (x - V.b.x0)*V.k - V.w/2; OY = (y - V.b.y0)*V.k - V.h/2; }
+/* never slide off the edge of the town */
+function hold(){ var mw = (V.b.x1 - V.b.x0)*V.k, mh = (V.b.y1 - V.b.y0)*V.k, pad = V.small ? 90 : 0; OX = mw <= V.w ? (mw - V.w)/2 : clamp(OX, 0, mw - V.w); OY = mh + pad <= V.h ? (mh - V.h)/2 : clamp(OY, 0, mh + pad - V.h); }
+function zoomTo(z, cx, cy){ z = clamp(z, 1, 1.4/V.k0); if(cx === undefined){ cx = V.w/2; cy = V.h/2; } var wx = (OX + cx)/V.k, wy = (OY + cy)/V.k; Z = z; V.k = V.k0*Z; OX = wx*V.k - cx; OY = wy*V.k - cy; hold(); place(); }
+[['+', 'Bigger', 1.5], ['−', 'Smaller', 1/1.5], ['📍', 'Find me', 0]].forEach(function(q){ var b = mk('button', '', q[0]); b.type = 'button'; b.setAttribute('aria-label', q[1]); b.onclick = function(){ Audio_.blip(760); if(q[2]) zoomTo(Z*q[2]); else { if(V.k < .4) zoomTo(.45/V.k0); look(dv2.x, dv2.y); hold(); place(); } }; $q('#mapZ').appendChild(b); });
+/* one finger slides the map, two fingers make it bigger or smaller */
+(function(){
+  var box = $q('#mapBox'), two = 0; function at(p){ var r = box.getBoundingClientRect(); return [p.clientX - r.left, p.clientY - r.top]; }
+  function go(p){ drag = {x:p[0], y:p[1]}; } function slide(p){ if(!drag) return; var dx = p[0] - drag.x, dy = p[1] - drag.y; moved += Math.abs(dx) + Math.abs(dy); OX -= dx; OY -= dy; drag.x = p[0]; drag.y = p[1]; hold(); place(); }
+  function pinch(e){ var a = at(e.touches[0]), b = at(e.touches[1]), d = Math.hypot(a[0] - b[0], a[1] - b[1]); if(two) zoomTo(Z*d/two, (a[0] + b[0])/2, (a[1] + b[1])/2); two = d; moved += 20; }
+  box.addEventListener('touchstart', function(e){ if(e.touches.length === 1){ moved = 0; go(at(e.touches[0])); } else { drag = null; two = 0; pinch(e); } }, {passive:true});
+  box.addEventListener('touchmove', function(e){ e.preventDefault(); if(e.touches.length > 1) pinch(e); else slide(at(e.touches[0])); }, {passive:false});
+  box.addEventListener('touchend', function(e){ two = 0; drag = null; if(e.touches.length === 1) go(at(e.touches[0])); });
+  box.addEventListener('mousedown', function(e){ moved = 0; go(at(e)); }); addEventListener('mousemove', function(e){ if(drag && overlay === 'lMap'){ if(e.buttons) slide(at(e)); else drag = null; } }); addEventListener('mouseup', function(){ drag = null; });
+  box.addEventListener('wheel', function(e){ e.preventDefault(); var p = at(e); zoomTo(Z*(e.deltaY < 0 ? 1.12 : 1/1.12), p[0], p[1]); }, {passive:false});
+})();
+function X(x){ return (x - V.b.x0)*V.k - OX; } function Y(y){ return (y - V.b.y0)*V.k - OY; }
 function tap(s){ Audio_.blip(820); sel = s; s.way = way(s); pins.forEach(function(p, i){ p.classList.toggle('on', spots[i] === s); }); card(); sayEn(s.n + '. ' + info(s).say); }
+/* a building: go all the way in. Everything else: just go there */
+function target(s){ if(s.id.indexOf('h:') === 0) return {k:'house', id:s.id.slice(2)}; if(s.id.indexOf('l:') === 0) return {k:'lot', id:s.id.slice(2)}; return PLACES.some(function(p){ return p.id === s.id; }) ? {k:'place', id:s.id} : null; }
 function card(){
   var c = $q('#mapCard'); c.innerHTML = ''; var i = mk('div', 'ic', sel ? sel.ic : '👆'), x = mk('div', 'tx'), g = mk('div', 'go'), f = sel && info(sel); c.appendChild(i); c.appendChild(x); c.appendChild(g);
   x.appendChild(mk('b', '', sel ? sel.n : 'Where do you want to go?')); x.appendChild(mk('span', '', sel ? f.t : 'You are the red arrow. Tap a picture on the map.'));
-  if(!sel) return; function go(t, stop, cls){ plBtn(g, t, function(){ var s = sel; close(); driveTo(stop[0], stop[1], s.ic + ' Driving to ' + s.n); }, cls).classList.remove('sm'); }
-  if(!f.here) go(dv2.foot ? '🚶 Walk there' : '🚗 Drive there', sel.stop, 'gold'); if(sel.gar && !dv2.foot) go('🔧 To the garage', sel.gar, 'ghost');
+  if(!sel) return; function go(t, stop, cls, inn){ plBtn(g, t, function(){ var s = sel, q = inn && target(s); close(); if(q) return Menu.goIn(q); driveTo(stop[0], stop[1], s.ic + ' Driving to ' + s.n); }, cls).classList.remove('sm'); }
+  if(!f.here) go(dv2.foot ? '🚶 Walk there' : '🚗 Drive there', sel.stop, 'gold', 1); if(sel.gar && !dv2.foot) go('🔧 To the garage', sel.gar, 'ghost');
 }
 
 /* ============================ DRAWING ============================ */
@@ -90,11 +113,11 @@ function draw(t){
   ROADS.forEach(function(r){ if(!r.name) return; var hor = r.y1 === r.y2, len = (hor ? r.x2 - r.x1 : r.y2 - r.y1)*k; if(g.measureText(r.name).width > len*.8) return; g.save(); g.translate(X(hor ? r.x1 + (r.x2 - r.x1)*({'Coast Road':.54, 'Maple Lane':.52, 'Market Street':.7, 'Hill Road':.42}[r.name] || .5) : r.x1), Y(hor ? r.y1 : r.y1 + (r.y2 - r.y1)*(r.name === 'Main Street' ? .81 : .5))); if(!hor) g.rotate(-Math.PI/2); g.fillText(r.name, 0, 1); g.restore(); });
   g.textBaseline = 'alphabetic'; g.font = '800 ' + (V.k > .3 ? 13 : 11) + 'px Nunito, sans-serif'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.92)'; g.fillStyle = '#243c4c'; var ph = V.k < .22 ? 17 : 22; spots.forEach(function(s){ if(!s.s) return; var y = Y(s.y) + ph + (sel === s ? 18 : 13); g.strokeText(s.s, X(s.px), y); g.fillText(s.s, X(s.px), y); });
   // the compass and the scale, on the water side
-  var cx = V.w - 40, cy = 42; g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath(); g.arc(cx, cy, 33, 0, 7); g.fill(); [['N', 0], ['E', 1], ['S', 2], ['W', 3]].forEach(function(q){ var a = q[1]*Math.PI/2, ux = Math.sin(a), uy = -Math.cos(a); g.fillStyle = q[1] ? '#7d8a94' : '#e8334a'; g.beginPath(); g.moveTo(cx + ux*17, cy + uy*17); g.lineTo(cx + uy*5, cy - ux*5); g.lineTo(cx - uy*5, cy + ux*5); g.fill(); g.font = '800 12px Nunito, sans-serif'; g.fillText(q[0], cx + ux*25, cy + uy*25 + 4); });
-  g.strokeStyle = '#243c4c'; g.lineWidth = 3; var sx = 16, sy = V.h - 14, sw = BLOCK*k; g.beginPath(); g.moveTo(sx, sy - 6); g.lineTo(sx, sy); g.lineTo(sx + sw, sy); g.lineTo(sx + sw, sy - 6); g.stroke(); g.fillStyle = '#243c4c'; g.fillText('1 block', sx + sw/2, sy - 6);
+  var cx = V.w - (V.small ? 50 : 40), cy = V.small ? 50 : 42; g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath(); g.arc(cx, cy, 33, 0, 7); g.fill(); [['N', 0], ['E', 1], ['S', 2], ['W', 3]].forEach(function(q){ var a = q[1]*Math.PI/2, ux = Math.sin(a), uy = -Math.cos(a); g.fillStyle = q[1] ? '#7d8a94' : '#e8334a'; g.beginPath(); g.moveTo(cx + ux*17, cy + uy*17); g.lineTo(cx + uy*5, cy - ux*5); g.lineTo(cx - uy*5, cy + ux*5); g.fill(); g.font = '800 12px Nunito, sans-serif'; g.fillText(q[0], cx + ux*25, cy + uy*25 + 4); });
+  g.strokeStyle = '#243c4c'; g.lineWidth = 3; var sx = V.small ? V.w - 74 - BLOCK*k : 16, sy = V.small ? 34 : V.h - 14, sw = BLOCK*k; g.beginPath(); g.moveTo(sx, sy - 6); g.lineTo(sx, sy); g.lineTo(sx + sw, sy); g.lineTo(sx + sw, sy - 6); g.stroke(); g.fillStyle = '#243c4c'; g.fillText('1 block', sx + sw/2, sy - 6);
   // the others who are in town, then you
   if(Net.st === 'on') peerList().forEach(function(p){ var f = p.s; if(f.sc !== 'drive' || f.fx === null || f.fx === undefined) return; var x = X(f.fx), y = Y(f.fy); g.fillStyle = '#7a4fd0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); g.lineWidth = 3.5; g.strokeText(f.nm, x, y - 13); g.fillText(f.nm, x, y - 13); });
-  var a = dv2.a, px = clamp(X(dv2.x), 16, V.w - 16), py = clamp(Y(dv2.y), 16, V.h - 16), pu = 1 + Math.sin(t*4)*.12; g.fillStyle = 'rgba(232,51,74,.22)'; g.beginPath(); g.arc(px, py, 21*pu, 0, 7); g.fill(); g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = '#e8334a'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(15, 0); g.lineTo(-10, 10); g.lineTo(-5, 0); g.lineTo(-10, -10); g.closePath(); g.fill(); g.stroke(); g.restore();
+  var a = dv2.a, px = X(dv2.x), py = Y(dv2.y), pu = 1 + Math.sin(t*4)*.12; g.fillStyle = 'rgba(232,51,74,.22)'; g.beginPath(); g.arc(px, py, 21*pu, 0, 7); g.fill(); g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = '#e8334a'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(15, 0); g.lineTo(-10, 10); g.lineTo(-5, 0); g.lineTo(-10, -10); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 addEventListener('resize', function(){ if(overlay === 'lMap' && dv2){ fit(); } });
 window.TownMap = {open:open, close:close, _:function(){ return {spots:spots, sel:sel, V:V, tap:tap, info:info, way:way, length:length}; }};

@@ -264,7 +264,7 @@ function grade(D, dt){
   // speed
   if(window.Cop) Cop.speed(D, dt); if(D.road && kph(D) > D.road.lim*1.12){ G.fast = (G.fast || 0) + dt; if(G.fast > 1.1){ G.fast = 0; G.ok = 0; streak = 0; tip('fast', 'Slow down! The sign says ' + D.road.lim, 9); } } else G.fast = 0;
 }
-function bumped(){ miss('bump', '🚶 Always stop for people'); }
+function bumped(){ if(dv2 && (dv2.auto || dv2.slide)) return; miss('bump', '🚶 Always stop for people'); }        // not her fault when the car drives itself
 
 /* steering in the 3D views: up is gas, down is brake, left and right turn the wheel */
 function steer(D, v, dt, maxV){
@@ -471,9 +471,9 @@ function tick(dt){
 /* everything the driver should know, along the bottom */
 function hud(g, t){
   var D = dv2, C = city(), L = LEVEL[level()], s = '', i; g.textAlign = 'left';
-  g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, 14, VH - 136, 178, 30, 12); g.fill(); g.fillStyle = '#b8ffcf'; g.font = '700 13px Comfortaa, sans-serif'; g.fillText('🧱 ' + C.br + '   ' + L[2] + ' ' + L[1], 24, VH - 116);
+  if(!window.Menu || Menu.fresh('bricks', C.br + L[1])){ g.fillStyle = 'rgba(3,24,43,.6)'; roundRect(g, 70, VH - 136, 178, 30, 12); g.fill(); g.fillStyle = '#b8ffcf'; g.font = '700 13px Comfortaa, sans-serif'; g.fillText('🧱 ' + C.br + '   ' + L[2] + ' ' + L[1], 80, VH - 116); }
   if(D.foot) return;
-  if(D.road){ g.fillStyle = '#fff'; roundRect(g, 200, VH - 136, 48, 68, 8); g.fill(); g.strokeStyle = '#1c2430'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#1c2430'; g.textAlign = 'center'; g.font = '700 10px Nunito, sans-serif'; g.fillText('SPEED', 224, VH - 121); g.fillText('LIMIT', 224, VH - 110); g.font = '700 26px Nunito, sans-serif'; g.fillStyle = kph(D) > D.road.lim*1.12 ? '#d9302f' : '#1c2430'; g.fillText(D.road.lim, 224, VH - 82); }
+  if(D.road){ g.fillStyle = '#fff'; roundRect(g, 14, VH - 136, 48, 68, 8); g.fill(); g.strokeStyle = '#1c2430'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#1c2430'; g.textAlign = 'center'; g.font = '700 10px Nunito, sans-serif'; g.fillText('SPEED', 38, VH - 121); g.fillText('LIMIT', 38, VH - 110); g.font = '700 26px Nunito, sans-serif'; g.fillStyle = kph(D) > D.road.lim*1.12 ? '#d9302f' : '#1c2430'; g.fillText(D.road.lim, 38, VH - 82); }
   // a big copy of the light or sign ahead
   var d = heading(D), n = next(D.x, D.y, d[0], d[1], 300); if(!n || !n.st || n.d < -16) return; var x = VW/2, y = Math.max(96, VH*.13);
   if(n.st === 'stop'){ g.fillStyle = '#d9302f'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); for(i=0; i<8; i++) g.lineTo(x + Math.cos(i*.785 + .393)*32, y + Math.sin(i*.785 + .393)*32); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '700 18px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('STOP', x, y + 6); return; }

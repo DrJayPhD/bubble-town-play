@@ -34,6 +34,7 @@ var CAST = {
   'Mei':           {g:'w', v:['zoe', 'nicky'], p:1.14, r:1},
   'Sam':           {g:'m', v:['tom', 'evan'], p:1.16, r:1.03},
   'Mrs. Maple':    {g:'w', v:['karen', 'catherine'], p:.86, r:.92},
+  'Miss Coco':     {g:'w', v:['nicky', 'karen'], p:1.12, r:1.0},
   'Dr. Penny':     {g:'w', v:['tessa', 'martha'], p:1.18, r:.98},
   'Mr. Omar':      {g:'m', v:['rishi', 'daniel'], p:.95, r:.95},
   'Mr. Gus':       {g:'m', v:['gordon', 'lee', 'daniel'], p:.75, r:1},

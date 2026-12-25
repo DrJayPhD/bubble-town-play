@@ -29,6 +29,7 @@ var PLACE = {
   park:    'This is the park. There is a pond with ducks, some swings, and a big yellow slide.',
   cars:    'This is the car shop. Mr. Omar sells cars. You can try one first, then save up your lemonade coins.',
   gym:     'This is the martial arts gym. You can learn jiu-jitsu, judo and kickboxing, and earn stripes for your belt.',
+  salon: 'This is the hair salon. You can get a new hairstyle, or be the stylist.',
   records: 'This is the record store. You can hear songs on a record player or a CD player.',
   police:  'This is the police station. Officer Grace teaches the rules of the road. If you get too many tickets, your car waits here.',
   airport: 'This is the airport. You can learn how a Cessna 172 works, and fly it over the town.',
@@ -56,12 +57,13 @@ function tap(px, py){
 /* ============================ TELL ============================ */
 function tell(key){
   var c = key.indexOf(':'), k = c < 0 ? key : key.slice(0, c), id = c < 0 ? '' : key.slice(c + 1), D = dv2, p, f, h, s, q, by, go = (D.foot ? '🚶' : '🚗') + ' Go there';
-  D.goal = null; D.auto = null; D.v = 0;
+  function into(a, say){ if(D.placing || D.work !== undefined) return; Menu.goIn(a); if(overlay !== 'lPlace' && overlay !== 'lHouse') sayEn(say); }        // a sign on a building: say what it is, and go in
+  D.goal = null; D.auto = null; if(k !== 'place' && k !== 'house' && k !== 'garage' && k !== 'lot') D.v = 0;
   function card(eye, title, face, say, x, y, label, more, hi){ placeShow(eye, title, face, say, function(b){ plBtn(b, '🔊 Say it again', function(){ sayEn(say); }, 'ghost'); if(x !== null) plBtn(b, go, function(){ placeLeave(); driveTo(x, y, label); }); if(hi) plBtn(b, '👋 Say hi to ' + hi.name, function(){ var t = hi.hi[Math.floor(Math.random()*hi.hi.length)]; document.getElementById('plSay').textContent = t; sayEn(t, hi); }, 'ghost'); if(more) more(b); }, 'teller'); }
-  if(k === 'place'){ p = PLACES.filter(function(o){ return o.id === id; })[0]; return card(p.ic, p.name, p.who ? FOLKS[p.who] : null, PLACE[id] || 'This is ' + p.name + '.', p.stop[0], p.stop[1], p.ic + ' Driving to ' + p.name, null, p.who ? FOLKS[p.who] : null); }
+  if(k === 'place'){ p = PLACES.filter(function(o){ return o.id === id; })[0]; return into({k:'place', id:id}, PLACE[id] || 'This is ' + p.name + '.'); }
   if(k === 'folk'){ f = FOLKS[id]; s = folkStop(id, D.t) || PLACES.filter(function(o){ return o.who === id; })[0].stop; return card(FOLK[id] ? FOLK[id][0] : '🙂', f.name, f, (FOLK[id] ? FOLK[id][1] : 'This is ' + f.name + '.'), s[0], s[1], '🏡 Driving to ' + f.name, null, f); }
-  if(k === 'house'){ h = TOWN_HOUSES.filter(function(o){ return o.kid === id; })[0]; q = visitors(id); return card('🏡', House.title(id), null, (id === P ? 'This is your house. You can build rooms, decorate, and play inside.' : 'This is where ' + kid(id) + ' lives. You can go in and visit.') + q, h.stop[0], h.stop[1], '🏡 Driving there', function(b){ plBtn(b, '🚪 Go in now', function(){ placeLeave(); House.open(id); }, 'ghost'); }); }
-  if(k === 'garage'){ s = Garage.spots().filter(function(o){ return o.id === id; })[0]; return card('🔧', Garage.name(id), null, id === P ? 'This is your garage. Your cars are inside, and you can move things around.' : 'This is the garage where ' + kid(id) + ' keeps the cars. You can look inside.', s.stop[0], s.stop[1], '🔧 Driving there', function(b){ plBtn(b, '🚪 Go in now', function(){ placeLeave(); Garage.open(id); }, 'ghost'); }); }
+  if(k === 'house'){ h = TOWN_HOUSES.filter(function(o){ return o.kid === id; })[0]; q = visitors(id); return into({k:'house', id:id}, (id === P ? 'This is your house.' : 'This is where ' + kid(id) + ' lives.') + q); }
+  if(k === 'garage'){ return into({k:'garage', id:id}, id === P ? 'This is your garage.' : 'This is the garage where ' + kid(id) + ' keeps the cars.'); }
   if(k === 'ours') return card('🏠', 'Our house', null, 'This is our house, with the backyard and the pool behind it.', 570, 445, '🏠 Heading home');
   if(k === 'rail'){ s = Train.ST.filter(function(o){ return o.id === id; })[0]; return card('🚂', s.n, Train.MAN, 'This is ' + s.n + '. ' + s.say + ' The train goes all the way around our town.', s.stop[0], s.stop[1], '🚂 Driving to ' + s.n); }
   if(k === 'harbor') return card('⚓', 'The harbor', null, 'This is the harbor. Your boat is waiting by the pier. Park here to sail out to sea.', 1880, 1370, '⚓ Driving to the harbor');
@@ -69,9 +71,9 @@ function tell(key){
   if(k === 'edge') return City.planner();
   if(k === 'parking') return Park.tell(id, card);
   if(k === 'deep') return Deep.tell(id, card);
-  if(k === 'lot'){ q = City.KINDS[City.city().lots[id]]; if(!q) return; by = City.by(id); s = City.stop(id); return card(q.ic, q.n, null, (by ? (by === P ? 'You built this ' : kid(by) + ' built this ') + q.n.toLowerCase() + '. ' : '') + q.why, s ? s[0] : null, s ? s[1] : null, q.ic + ' Driving there'); }
+  if(k === 'lot'){ q = City.KINDS[City.city().lots[id]]; if(!q) return; by = City.by(id); s = City.stop(id); if(s) return into({k:'lot', id:id}, 'This is the ' + q.n.toLowerCase() + '. ' + q.why); return card(q.ic, q.n, null, (by ? (by === P ? 'You built this ' : kid(by) + ' built this ') + q.n.toLowerCase() + '. ' : '') + q.why, s ? s[0] : null, s ? s[1] : null, q.ic + ' Driving there'); }
   if(k === 'stand'){ s = Life.biz().stands[+id]; if(!s) return; return card('🍋', 'Your lemonade stand', null, s.off === 1 ? 'This stand has no lemons left. Pick some more, or hire a picker.' : s.off === 2 ? 'Your helper is waiting to be paid. You need more coins.' : s.helper ? 'Your helper is selling lemonade here.' : 'Nobody is working at this stand right now. You can sell lemonade here, or hire a helper.', s.x, s.y, '🍋 Going to your stand', function(b){ plBtn(b, '🍋 My lemonade', function(){ placeLeave(); Life.act('biz'); }, 'ghost'); }); }
-  if(k === 'friend'){ p = Net.peers[id]; f = p && p.s; if(!f) return; var home = f.hs ? f.hs.id : ''; return card('👋', f.nm, {skin:'#f7dcc6', hair:HAIRS[f.ha] || HAIRS[0], style:f.kind === 'papa' ? 'short' : 'pony', shirt:SUITS[f.su] || SUITS[0]}, 'This is ' + f.nm + '! ' + (home ? f.nm + ' is inside ' + House.title(home) + '.' : f.wk ? f.nm + (f.rd ? ' is riding around town.' : ' is walking around town.') : f.nm + ' is driving the ' + (window.Garage && Garage.CARS[f.vk] ? Garage.CARS[f.vk].n.toLowerCase() : 'car') + '.'), f.x, f.y, '👋 Driving to ' + f.nm, function(b){ ['👋', '❤️'].forEach(function(e){ plBtn(b, e, function(){ netEmote(e); placeLeave(); }, 'ghost'); }); if(home) plBtn(b, '🚪 Go in too', function(){ placeLeave(); House.open(home); }, 'ghost'); }); }
+  if(k === 'friend'){ p = Net.peers[id]; f = p && p.s; if(!f) return; var home = f.hs ? f.hs.id : ''; return card('👋', f.nm, Life.look(f), 'This is ' + f.nm + '! ' + (home ? f.nm + ' is inside ' + House.title(home) + '.' : f.wk ? f.nm + (f.rd ? ' is riding around town.' : ' is walking around town.') : f.nm + ' is driving the ' + (window.Garage && Garage.CARS[f.vk] ? Garage.CARS[f.vk].n.toLowerCase() : 'car') + '.'), f.x, f.y, '👋 Driving to ' + f.nm, function(b){ ['👋', '❤️'].forEach(function(e){ plBtn(b, e, function(){ netEmote(e); placeLeave(); }, 'ghost'); }); if(home) plBtn(b, '🚪 Go in too', function(){ placeLeave(); House.open(home); }, 'ghost'); }); }
 }
 function visitors(id){ var L = []; try{ if(Net.st === 'on') peerList().forEach(function(p){ if(p.s.hs && p.s.hs.id === id) L.push(p.s.nm); }); }catch(e){} return L.length ? ' ' + L.join(' and ') + (L.length > 1 ? ' are' : ' is') + ' inside right now!' : ''; }
 

@@ -543,7 +543,7 @@ var SKIN = '#f7dcc6';
 function myColors(){
   var suit = '#57e0f0', hair = '#f3d27a';
   try{ suit = SUITS[save.suit] || suit; hair = HAIRS[save.hair] || hair; }catch(e){}
-  return {suit:suit, hair:hair};
+  return {suit:suit, hair:hair, skin:window.Looks ? Looks.view(save && save.lk, playerDef(P).look).skin : SKIN};
 }
 function freeCell(x, y){ return room(S.H, x, y) && !itemAt(x, y); }
 function canStep(x, y, s){
@@ -614,17 +614,17 @@ function charBoxes(q){
   var K = q && q.grown ? 1.5 : 1.25, B = function(x0, y0, z0, x1, y1, z1, col){ return [x + x0*K, y + y0*K, z0*K, x + x1*K, y + y1*K, z1*K, col]; };
   return [B(-.11, -.07, la, -.01, .07, .27, '#3d4a6b'), B(.01, -.07, lb, .11, .07, .27, '#3d4a6b'),
           B(-.14, -.09, .27, .14, .09, .6, c.suit), B(-.2, -.06, .36, -.14, .06, .58, c.suit), B(.14, -.06, .36, .2, .06, .58, c.suit),
-          B(-.12, -.11, .6, .12, .11, .84, SKIN), B(-.135, -.125, .78, .135, .125, .9, c.hair)];
+          B(-.12, -.11, .6, .12, .11, .84, c.skin || SKIN), B(-.135, -.125, .78, .135, .125, .9, c.hair)];
 }
 /* her pose while she uses a piece of furniture, in that furniture's own coordinates */
 function pose(kind, col, sl){
   if(sl) return pose(kind, col).map(function(b){ return [b[0] + .74, b[1], b[2], b[3] + .74, b[4], b[5], b[6]]; });      // the other end of the sofa
   var c = col || myColors(), L = '#3d4a6b';
-  if(kind === 'sleep') return [[.3, .82, .41, .7, 1.7, .5, c.suit], [.38, .4, .46, .62, .64, .64, SKIN], [.36, .36, .46, .64, .44, .67, c.hair]];
-  if(kind === 'bath') return [[.38, .3, .43, .62, .54, .68, SKIN], [.365, .285, .62, .635, .555, .73, c.hair], [.2, .9, .43, .42, 1.12, .5, '#ffffff'], [.55, 1.2, .43, .78, 1.42, .52, '#ffffff'], [.3, 1.5, .43, .5, 1.7, .49, '#ffffff']];
-  if(kind === 'sofa') return [[.5, .68, .3, .78, .92, .37, L], [.47, .42, .37, .79, .68, .69, c.suit], [.5, .42, .69, .76, .68, .93, SKIN], [.485, .405, .87, .775, .695, .99, c.hair]];
-  if(kind === 'stool') return [[.38, .62, .1, .62, .74, .36, L], [.36, .38, .36, .64, .62, .68, c.suit], [.38, .38, .68, .62, .62, .92, SKIN], [.365, .365, .86, .635, .635, .98, c.hair]];
-  return [[.36, .66, .2, .64, .9, .28, L], [.34, .4, .28, .66, .66, .6, c.suit], [.36, .4, .6, .64, .66, .84, SKIN], [.345, .385, .78, .655, .675, .9, c.hair]];   // armchair
+  if(kind === 'sleep') return [[.3, .82, .41, .7, 1.7, .5, c.suit], [.38, .4, .46, .62, .64, .64, c.skin || SKIN], [.36, .36, .46, .64, .44, .67, c.hair]];
+  if(kind === 'bath') return [[.38, .3, .43, .62, .54, .68, c.skin || SKIN], [.365, .285, .62, .635, .555, .73, c.hair], [.2, .9, .43, .42, 1.12, .5, '#ffffff'], [.55, 1.2, .43, .78, 1.42, .52, '#ffffff'], [.3, 1.5, .43, .5, 1.7, .49, '#ffffff']];
+  if(kind === 'sofa') return [[.5, .68, .3, .78, .92, .37, L], [.47, .42, .37, .79, .68, .69, c.suit], [.5, .42, .69, .76, .68, .93, c.skin || SKIN], [.485, .405, .87, .775, .695, .99, c.hair]];
+  if(kind === 'stool') return [[.38, .62, .1, .62, .74, .36, L], [.36, .38, .36, .64, .62, .68, c.suit], [.38, .38, .68, .62, .62, .92, c.skin || SKIN], [.365, .365, .86, .635, .635, .98, c.hair]];
+  return [[.36, .66, .2, .64, .9, .28, L], [.34, .4, .28, .66, .66, .6, c.suit], [.36, .4, .6, .64, .66, .84, c.skin || SKIN], [.345, .385, .78, .655, .675, .9, c.hair]];   // armchair
 }
 function firstOf(test){ for(var i=0; i<S.H.items.length; i++) if(test(S.H.items[i].k)) return S.H.items[i]; return null; }
 var isSeat = function(k){ return k.indexOf('sofa') === 0 || k.indexOf('chair') === 0 || k === 'stool'; };
@@ -716,7 +716,7 @@ function guestTick(){
     var f = p.s, h = f.hs, q = null, i, was;
     for(i=0; i<old.length; i++) if(old[i].role === p.role) q = old[i];
     if(!q){ q = {role:p.role, x:h.x, y:h.y, step:0, key:''}; ch = true; }
-    q.f = f; q.grown = !!f.grown; q.col = {suit:SUITS[f.su] || SUITS[0], hair:HAIRS[f.ha] || HAIRS[0]};
+    q.f = f; q.grown = !!f.grown; q.col = {suit:SUITS[f.su] || SUITS[0], hair:HAIRS[f.ha] || HAIRS[0], skin:window.Looks ? Looks.view(f.lk || '', f.kind).skin : SKIN};
     var dx = h.x - q.x, dy = h.y - q.y, d = Math.sqrt(dx*dx + dy*dy), st = (d > 1 ? 5 : 3.4)*dt; was = q.mv; q.mv = false;
     if(d > 4){ q.x = h.x; q.y = h.y; ch = true; }
     else if(d > .02){ if(d <= st){ q.x = h.x; q.y = h.y; } else { q.x += dx/d*st; q.y += dy/d*st; } q.mv = true; q.step += dt*9; ch = true; }
