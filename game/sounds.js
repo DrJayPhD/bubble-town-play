@@ -12,12 +12,12 @@
 (function(){
 "use strict";
 if(window.Snd) return;
-var out = null, dist = null, buf = null, air = null;
+var outs = {}, dist = null, buf = null, air = null;
 function ac(){ Audio_.init(); return Audio_.ac; }
 /* everything goes past a little echo, as it does outdoors */
 function bus(c){
-  if(out) return out; out = c.createGain(); out.connect(c.destination);
-  try{ var n = Math.floor(c.sampleRate*.9), b = c.createBuffer(2, n, c.sampleRate), k, i, d, r = c.createConvolver(), g = c.createGain(); for(k=0; k<2; k++){ d = b.getChannelData(k); for(i=0; i<n; i++) d[i] = (Math.random()*2 - 1)*Math.pow(1 - i/n, 3.2); } r.buffer = b; g.gain.value = .22; out.connect(r); r.connect(g); g.connect(c.destination); }catch(e){}
+  var k_ = Audio_.bgOn ? 'bg' : 'game', out = outs[k_], to; if(out) return out; to = Audio_.bus(k_); out = outs[k_] = c.createGain(); out.connect(to);
+  try{ var n = Math.floor(c.sampleRate*.9), b = c.createBuffer(2, n, c.sampleRate), k, i, d, r = c.createConvolver(), g = c.createGain(); for(k=0; k<2; k++){ d = b.getChannelData(k); for(i=0; i<n; i++) d[i] = (Math.random()*2 - 1)*Math.pow(1 - i/n, 3.2); } r.buffer = b; g.gain.value = .22; out.connect(r); r.connect(g); g.connect(to); }catch(e){}
   return out;
 }
 function noise(c){ if(buf) return buf; var n = c.sampleRate*2, d, i; buf = c.createBuffer(1, n, c.sampleRate); d = buf.getChannelData(0); for(i=0; i<n; i++) d[i] = Math.random()*2 - 1; return buf; }
@@ -44,7 +44,7 @@ function bells(v){ var c = ac(), i, n = window.LEGACY ? 3 : 6; if(!c) return; fo
 /* the airplane: p from 0 (off) to 1 */
 function prop(p){
   var c = Audio_.ac; if(!c) return; if(!air){ if(!p) return; air = {o:c.createOscillator(), o2:c.createOscillator(), n:c.createBufferSource(), m:c.createOscillator(), mg:c.createGain(), a:c.createGain(), g:c.createGain(), f:filt(c, 'lowpass', 340, 1.2), nf:filt(c, 'bandpass', 420, .6), ng:c.createGain()};
-    air.o.type = 'sawtooth'; air.o2.type = 'square'; air.n.buffer = noise(c); air.n.loop = true; air.g.gain.value = 0; air.a.gain.value = .7; air.mg.gain.value = .3; air.ng.gain.value = .5; air.o.connect(air.f); air.o2.connect(air.f); air.f.connect(air.a); air.n.connect(air.nf); air.nf.connect(air.ng); air.ng.connect(air.a); air.m.connect(air.mg); air.mg.connect(air.a.gain); air.a.connect(air.g); air.g.connect(c.destination); air.o.start(); air.o2.start(); air.n.start(); air.m.start(); }
+    air.o.type = 'sawtooth'; air.o2.type = 'square'; air.n.buffer = noise(c); air.n.loop = true; air.g.gain.value = 0; air.a.gain.value = .7; air.mg.gain.value = .3; air.ng.gain.value = .5; air.o.connect(air.f); air.o2.connect(air.f); air.f.connect(air.a); air.n.connect(air.nf); air.nf.connect(air.ng); air.ng.connect(air.a); air.m.connect(air.mg); air.mg.connect(air.a.gain); air.a.connect(air.g); air.g.connect(Audio_.bus('bg')); air.o.start(); air.o2.start(); air.n.start(); air.m.start(); }
   var t = c.currentTime, f = 34 + p*48; air.g.gain.setTargetAtTime(p ? .022 + p*.036 : 0, t, .15); air.o.frequency.setTargetAtTime(f, t, .25); air.o2.frequency.setTargetAtTime(f*.503, t, .25); air.m.frequency.setTargetAtTime(f/3, t, .25); air.f.frequency.setTargetAtTime(230 + p*260, t, .25); air.nf.frequency.setTargetAtTime(300 + p*380, t, .25);
 }
 window.Snd = {horn:horn, whistle:whistle, siren:siren, bell:bell, bells:bells, prop:prop};

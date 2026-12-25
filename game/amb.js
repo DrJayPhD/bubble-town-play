@@ -13,10 +13,11 @@
 (function(){
 "use strict";
 if(window.Amb) return;
-var LOW = !!window.LEGACY, KEY = 'btplay.quiet', off = false, V = {}, T = 0, cd = 0, step_ = 0, left = 0, lx = null, ly = 0, treeT = {}, birdT = 6, talkT = {}, clack = 0, song = null, duck = 1, bus = null, buf = null, gust = 1, gustT = 0, wave = 1, last = '';
-try{ off = localStorage.getItem(KEY) === '1'; }catch(e){}
+var LOW = !!window.LEGACY, KEY = 'btplay.sound', off = false, V = {}, T = 0, cd = 0, step_ = 0, left = 0, lx = null, ly = 0, treeT = {}, birdT = 6, talkT = {}, clack = 0, song = null, duck = 1, buf = null, gust = 1, gustT = 0, wave = 1, last = '';
+var LEV = [0, .35, 1], set_ = {bg:2, game:2}; try{ var o_ = JSON.parse(localStorage.getItem(KEY) || 'null'); ['bg', 'game'].forEach(function(k){ if(o_ && LEV[o_[k]] !== undefined) set_[k] = o_[k]; }); if(!o_ && localStorage.getItem('btplay.quiet') === '1') set_.bg = 0; }catch(e){}
+function levels(){ ['bg', 'game'].forEach(function(k){ Audio_.setVol(k, LEV[set_[k]]); }); off = !set_.bg; } levels();
 function ac(){ return Audio_.ac && Audio_.ac.state !== 'closed' ? Audio_.ac : null; }
-function out(c){ if(!bus || bus.context !== c){ bus = c.createGain(); bus.connect(c.destination); } return bus; }
+function out(){ return Audio_.bus('bg'); }
 function noise(c){ if(buf) return buf; var n = c.sampleRate*3, d, i; buf = c.createBuffer(1, n, c.sampleRate); d = buf.getChannelData(0); for(i=0; i<n; i++) d[i] = Math.random()*2 - 1; return buf; }
 function filt(c, ty, f, q){ var b = c.createBiquadFilter(); b.type = ty; b.frequency.value = f; b.Q.value = q || .7; return b; }
 function set(p, v, s){ p.setTargetAtTime(v, Audio_.ac.currentTime, s || .15); }
@@ -37,7 +38,7 @@ function reed(g){ var c = ac(), e = V.stall; if(!c) return; if(!e){ if(!g) retur
 function hush(keep){ Object.keys(V).forEach(function(k){ if(!keep || keep.indexOf(k) < 0) set(V[k].g.gain, 0, .15); }); }
 
 /* ============================ SOUNDS THAT HAPPEN ============================ */
-function n(d, f, q, g, ty, w, f2){ if(!off) Audio_.noise(d, f, q, g*duck, ty, w || 0, f2 || 0); }
+function n(d, f, q, g, ty, w, f2){ Audio_.noise(d, f, q, g*duck, ty, w || 0, f2 || 0); }
 function snow(){ try{ return !!Life.white(); }catch(e){ return false; } }
 function foot(){ if(snow()){ n(.07, 2100 + Math.random()*700, .7, .035, 'bandpass'); n(.06, 1300, .8, .03, 'bandpass', .05); } else { n(.05, 700 + Math.random()*250, 1, .06, 'lowpass'); n(.03, 2400, 1, .012, 'bandpass', .012); } }
 function rustle(){ for(var i=0; i<(LOW ? 3 : 6); i++) n(.09 + Math.random()*.1, 2600 + Math.random()*2600, .8, .03 + Math.random()*.025, 'bandpass', i*.055 + Math.random()*.03); }
@@ -50,15 +51,15 @@ function babble(hi, g){
 function hoot(){ [0, .5, .72].forEach(function(w, i){ Audio_.sweep(330, 300, i ? .2 : .36, 'sine', .022*duck, w); }); }
 function gull(){ [0, .32, .6].forEach(function(w){ Audio_.sweep(1500, 880, .22, 'sawtooth', .008*duck, w); }); }
 /* rubber that suddenly has to turn very fast */
-function screech(v){ if(off) return; [0, .1].forEach(function(w, i){ n(.2, 1900 - i*250, 3.5, .22*(v || 1), 'bandpass', w, 1100); Audio_.sweep(1250 - i*160, 780, .17, 'sawtooth', .035*(v || 1), w); }); n(.5, 240, .8, .2, 'lowpass', .1); }
-function door(){ if(!off){ Snd.bell(1568, .035, .8); Snd.bell(1319, .03, .9, .14); } }
-function starter(){ if(off) return; for(var i=0; i<4; i++) n(.07, 520, 1.4, .09, 'bandpass', i*.085); Audio_.sweep(60, 150, .4, 'sawtooth', .05, .34); }
+function screech(v){ [0, .1].forEach(function(w, i){ n(.2, 1900 - i*250, 3.5, .22*(v || 1), 'bandpass', w, 1100); Audio_.sweep(1250 - i*160, 780, .17, 'sawtooth', .035*(v || 1), w); }); n(.5, 240, .8, .2, 'lowpass', .1); }
+function door(){ Snd.bell(1568, .035, .8); Snd.bell(1319, .03, .9, .14); }
+function starter(){ for(var i=0; i<4; i++) n(.07, 520, 1.4, .09, 'bandpass', i*.085); Audio_.sweep(60, 150, .4, 'sawtooth', .05, .34); }
 /* an ice cream cone: licks first, crunches at the end, and then mmm */
-function lick(i){ if(off) return; if(i < 3){ n(.24, 700, 2.2, .16, 'bandpass', 0, 2600); Audio_.sweep(260, 520, .16, 'sine', .05, .05); } else if(i < 5){ n(.06, 1900, 1.1, .2, 'bandpass'); n(.05, 1300, 1.2, .18, 'bandpass', .08); n(.07, 2300, 1, .12, 'bandpass', .15); } else mmm(); }
-function mmm(){ var c = ac(); if(!c || off) return; var t = c.currentTime + .02, o = c.createOscillator(), f = filt(c, 'lowpass', 420, 1), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(390, t + .22); o.frequency.linearRampToValueAtTime(270, t + .75); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + .08); g.gain.setValueAtTime(.11, t + .55); g.gain.linearRampToValueAtTime(0, t + .8); o.connect(f); f.connect(g); g.connect(out(c)); o.start(t); o.stop(t + .85); }
+function lick(i){ if(i < 3){ n(.24, 700, 2.2, .16, 'bandpass', 0, 2600); Audio_.sweep(260, 520, .16, 'sine', .05, .05); } else if(i < 5){ n(.06, 1900, 1.1, .2, 'bandpass'); n(.05, 1300, 1.2, .18, 'bandpass', .08); n(.07, 2300, 1, .12, 'bandpass', .15); } else mmm(); }
+function mmm(){ var c = ac(); if(!c) return; var t = c.currentTime + .02, o = c.createOscillator(), f = filt(c, 'lowpass', 420, 1), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(390, t + .22); o.frequency.linearRampToValueAtTime(270, t + .75); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + .08); g.gain.setValueAtTime(.11, t + .55); g.gain.linearRampToValueAtTime(0, t + .8); o.connect(f); f.connect(g); g.connect(Audio_.bus('game')); o.start(t); o.stop(t + .85); }
 /* the gym: thick cloth, and somebody landing flat on the mat */
 function cloth(){ for(var i=0; i<4; i++) n(.09, 1100 + Math.random()*900, .7, .06, 'bandpass', i*.11 + Math.random()*.05); }
-function slam(){ n(.12, 1500, .7, .2, 'bandpass'); n(.34, 170, 1, .42, 'lowpass', .01); if(!off) Audio_.tone(62, .3, 'sine', .16); }
+function slam(){ n(.12, 1500, .7, .2, 'bandpass'); n(.34, 170, 1, .42, 'lowpass', .01); Audio_.tone(62, .3, 'sine', .16); }
 
 /* ============================ THE CHOIR AND THE BAND ============================ */
 /* a tune is [note, beats, chord]. Three other voices find their own note in the chord */
@@ -68,6 +69,7 @@ var SONG = {
   joy:{b:.6, t:tune('72,1,C 71,.75,G 69,.25,F 67,1.5,C 65,.5,G 64,1,C 62,1,G 60,1.5,C 67,.5,C 69,1.5,F 69,.5,F 71,1.5,G 71,.5,G 72,2,C 72,.5,C 72,.5,C 71,.5,C 69,.5,C 67,.75,C 65,.25,C 64,.5,C 72,.5,C 72,.5,C 71,.5,C 69,.5,C 67,.75,C 65,.25,C 64,.5,C 64,.5,C 64,.5,C 64,.5,C 64,.5,C 64,.25,C 65,.25,C 67,1.5,C 65,.25,G 64,.25,G 62,.5,G 62,.5,G 62,.5,G 62,.25,G 64,.25,G 65,1.5,G 64,.25,C 62,.25,G 60,.5,C 72,1,C 69,.5,F 67,.75,C 65,.25,F 64,.5,C 65,.5,F 64,1,C 62,1,G 60,2.5,C')},
   silent:{b:.62, t:tune('67,1.5,C 69,.5,C 67,1,C 64,3,C 67,1.5,C 69,.5,C 67,1,C 64,3,C 74,2,G 74,1,G 71,3,G 72,2,C 72,1,C 67,3,C 69,2,F 69,1,F 72,1.5,F 71,.5,F 69,1,F 67,1.5,C 69,.5,C 67,1,C 64,3,C 69,2,F 69,1,F 72,1.5,F 71,.5,F 69,1,F 67,1.5,C 69,.5,C 67,1,C 64,3,C 74,2,G 74,1,G 77,1.5,G 74,.5,G 71,1,G 72,3,C 76,3,C 72,1.5,C 67,.5,C 64,1,C 67,1.5,G 65,.5,G 62,1,G 60,4,C')},
   jingle:{b:.36, t:tune('64,1,C 64,1,C 64,2,C 64,1,C 64,1,C 64,2,C 64,1,C 67,1,C 60,1.5,C 62,.5,C 64,4,C 65,1,F 65,1,F 65,1.5,F 65,.5,F 65,1,C 64,1,C 64,1,C 64,.5,C 64,.5,C 64,1,D 62,1,D 62,1,D 64,1,D 62,2,G 67,2,G 64,1,C 64,1,C 64,2,C 64,1,C 64,1,C 64,2,C 64,1,C 67,1,C 60,1.5,C 62,.5,C 64,4,C 65,1,F 65,1,F 65,1.5,F 65,.5,F 65,1,C 64,1,C 64,1,C 64,.5,C 64,.5,C 67,1,G 67,1,G 65,1,G 62,1,G 60,4,C')},
+  waltz:{b:.36, t:tune('60,1,C 60,1,C 64,1,C 67,1,C 67,2,C 79,1,C 79,2,C 76,1,C 76,2,C 60,1,C 60,1,C 64,1,C 67,1,C 67,2,G 79,1,G 79,2,G 77,1,G 77,2,G 59,1,G 59,1,G 62,1,G 69,1,G 69,2,G 81,1,G 81,2,G 77,1,G 77,2,G 59,1,G 59,1,G 62,1,G 69,1,G 69,2,C 81,1,C 81,2,C 76,1,C 76,2,C 60,1,C 60,1,C 64,1,C 67,1,C 72,2,C 84,1,C 84,2,C 79,1,C 79,2,C 60,1,C 60,1,C 64,1,C 67,1,C 72,2,F 84,1,F 84,2,F 81,1,F 81,2,F 62,1,F 62,1,F 65,1,F 69,1,F 69,4,F 66,1,D 67,1,C 76,4,C 72,1,C 64,1,C 64,2,G 62,1,G 69,2,G 67,1,G 60,4,C')},
   twinkle:{b:.5, t:tune('60,1,C 60,1,C 67,1,C 67,1,C 69,1,F 69,1,F 67,2,C 65,1,F 65,1,F 64,1,C 64,1,C 62,1,G 62,1,G 60,2,C 67,1,C 67,1,C 65,1,F 65,1,F 64,1,C 64,1,C 62,2,G 67,1,C 67,1,C 65,1,F 65,1,F 64,1,C 64,1,C 62,2,G 60,1,C 60,1,C 67,1,C 67,1,C 69,1,F 69,1,F 67,2,C 65,1,F 65,1,F 64,1,C 64,1,C 62,1,G 62,1,G 60,2,C')}};
 function below(m, ch){ for(var k=m - 1; k>m - 13; k--) if(ch.indexOf(((k % 12) + 12) % 12) >= 0) return k; return m - 12; }
 function hz(m){ return 440*Math.pow(2, (m - 69)/12); }
@@ -75,16 +77,16 @@ function parts(q){ var a = below(q[0] - 2, q[2]), te = below(a - 1, q[2]), b = 4
 /* plays the whole song. Says how long it is, in seconds */
 function play(id, band){
   var S = SONG[id], c = ac(), len = 0; S.t.forEach(function(q){ len += q[1]*S.b; }); end(); if(!c || off || c.state !== 'running') return len;
-  var t0 = c.currentTime + .08, g = c.createGain(), O = [], lf = c.createOscillator(), lg = c.createGain(), mix = c.createGain(), n4 = LOW ? 3 : 4, v; g.gain.value = 0; g.connect(out(c)); song = {g:g, O:O, end:t0 + len, band:band}; lf.frequency.value = band ? 6 : 5.2; lg.gain.value = band ? 6 : 13; lf.connect(lg); lf.start(t0); O.push(lf);
-  if(band){ var bl = filt(c, 'lowpass', 2300, .8), bp = filt(c, 'peaking', 1250, 1); bp.gain.value = 8; mix.connect(bl); bl.connect(bp); bp.connect(g); }
+  var t0 = c.currentTime + .08, g = c.createGain(), O = [], lf = c.createOscillator(), lg = c.createGain(), mix = c.createGain(), n4 = LOW ? 3 : 4, v; g.gain.value = 0; g.connect(out(c)); song = {g:g, O:O, end:t0 + len, band:band === 1 ? 1 : 0}; lf.frequency.value = band ? 6 : 5.2; lg.gain.value = band ? 6 : 13; lf.connect(lg); lf.start(t0); O.push(lf);
+  if(band === 2){ var wl = filt(c, 'lowpass', 1500, .6); mix.connect(wl); wl.connect(g); } else if(band){ var bl = filt(c, 'lowpass', 2300, .8), bp = filt(c, 'peaking', 1250, 1); bp.gain.value = 8; mix.connect(bl); bl.connect(bp); bp.connect(g); }
   else [[720, 4, .9], [1150, 5, .55], [2700, 6, .22]].forEach(function(q){ var f = filt(c, 'bandpass', q[0], q[1]), h = c.createGain(); h.gain.value = q[2]*2.4; mix.connect(f); f.connect(h); h.connect(g); });
   if(!band){ var under = filt(c, 'lowpass', 420, .7), ug = c.createGain(); ug.gain.value = .3; mix.connect(under); under.connect(ug); ug.connect(g); }
   for(v=0; v<n4; v++) (LOW ? [0] : [-7, 6]).forEach(function(det){
     var o = c.createOscillator(), a = c.createGain(), t = t0, vol = [.3, .19, .19, .26][v]*(LOW ? 1.5 : 1); o.type = 'sawtooth'; o.detune.value = det + v*2; lg.connect(o.detune); a.gain.setValueAtTime(0, t0); o.connect(a); a.connect(mix);
-    S.t.forEach(function(q){ var d = q[1]*S.b, m = parts(q)[v], late = band ? 0 : Math.random()*.018; o.frequency.setTargetAtTime(hz(m), t + late, band ? .004 : .018); a.gain.setTargetAtTime(vol, t + late, band ? .012 : .05); a.gain.setTargetAtTime(band ? 0 : vol*.35, t + Math.max(.06, d - (band ? .09 : .1)), band ? .03 : .05); t += d; });
+    S.t.forEach(function(q){ var d = q[1]*S.b, m = parts(q)[v], late = band ? 0 : Math.random()*.018; o.frequency.setTargetAtTime(hz(m), t + late, band ? .004 : .018); a.gain.setTargetAtTime(vol, t + late, band ? .012 : .05); a.gain.setTargetAtTime(band === 2 ? vol*.12 : band ? 0 : vol*.35, t + Math.max(.06, d - (band ? .09 : .1)), band ? .03 : .05); t += d; });
     a.gain.setTargetAtTime(0, t - .05, .12); o.start(t0); o.stop(t + .6); O.push(o); });
   lf.stop(t0 + len + .7);
-  if(band){ var k, b2 = Math.round(len/S.b), hit = function(w, f, q, d, vv, ty){ var s = c.createBufferSource(), x = filt(c, ty, f, q), e = c.createGain(); s.buffer = noise(c); e.gain.setValueAtTime(vv, w); e.gain.exponentialRampToValueAtTime(.0005, w + d); s.connect(x); x.connect(e); e.connect(g); s.start(w, Math.random()); s.stop(w + d + .02); O.push(s); };
+  if(band && band !== 2){ var k, b2 = Math.round(len/S.b), hit = function(w, f, q, d, vv, ty){ var s = c.createBufferSource(), x = filt(c, ty, f, q), e = c.createGain(); s.buffer = noise(c); e.gain.setValueAtTime(vv, w); e.gain.exponentialRampToValueAtTime(.0005, w + d); s.connect(x); x.connect(e); e.connect(g); s.start(w, Math.random()); s.stop(w + d + .02); O.push(s); };
     for(k=0; k<b2; k++){ var w = t0 + k*S.b; if(k % 2 === 0) hit(w, 95, 3, .24, 2.6, 'lowpass'); else { hit(w, 2300, .7, .11, .5, 'bandpass'); } if(!LOW && k % 4 === 3) for(v=1; v<4; v++) hit(w + S.b*v/4, 2500, .8, .06, .26, 'bandpass'); if(k % 8 === 0) hit(w, 6500, .6, .5, .28, 'highpass'); } }
   return len;
 }
@@ -95,7 +97,7 @@ function loud(v){ if(song && ac()) set(song.g.gain, off ? 0 : v*duck, .2); }
 function where(){
   if(document.hidden || off || typeof scene === 'undefined') return ''; if(scene === 'boat' && bt) return overlay ? '' : 'boat'; if(scene !== 'drive' || !dv2) return '';
   if(window.Sleigh && Sleigh._().S) return 'sleigh'; if(Plane.on) return 'plane'; if(Train.on) return 'train';
-  if(Garage.on || Pets.on || Disc.on || Times.on || Cop.on || Gym.on) return ''; return overlay ? 'panel' : 'town';
+  if(Rink.on) return 'rink'; if(Garage.on || Pets.on || Disc.on || Times.on || Cop.on || Gym.on) return ''; return overlay ? 'panel' : 'town';
 }
 function tick(dt){
   T += dt; cd -= dt; if(cd > 0) return; var d = .1 - cd; cd = .1; if(!ac()) return; if(ac().state !== 'running'){ return; }
@@ -105,6 +107,7 @@ function tick(dt){
   if(w === 'boat'){ var v = Math.abs(bt.v || 0); engine('me', 30 + v*.13, 330 + v*1.6, (.03 + Math.min(.03, v*.00016))*duck, 8.5 + v*.045, .55); air('water', 'lowpass', 420 + v*3, .5, (.018*wave + Math.min(.05, v*.0003))*duck, .5); if((birdT -= d) < 0){ birdT = 9 + Math.random()*14; gull(); } return; }
   if(w === 'sleigh'){ var S = Sleigh._().S, q = S ? Math.min(1, Math.abs(S.v || 0)/140) : 0, hh = S ? Math.min(1, (S.h || 0)/100) : 0; air('wind', 'bandpass', 380 + q*420*gust, .9, (.01 + (.07*q + .03*hh)*gust)*duck, .5); air('wind2', 'bandpass', 1100 + 500*gust, 2.4, .014*q*gust*duck, .6); return; }
   if(w === 'plane'){ var A = Plane._().A; if(!A) return; var k = Math.min(1, (A.v || 0)/120); air('wind', 'bandpass', 500 + k*500, .6, A.air ? .022*k*gust*duck : 0, .5); reed(A.mode === 'fly' && A.air && A.stall ? Math.min(.05, .016 + Math.max(0, 53 - A.v)*.003) : 0); air('roll', 'lowpass', 200, .8, !A.air && A.v > 8 ? Math.min(.11, A.v*.0016)*duck : 0, .1); return; }
+  if(w === 'rink'){ var ks = Rink.speed(), zm = Rink.machine(); engine('me', 44 + ks*.12, 380 + ks*1.6, zm ? .03*duck : 0, 11, .3); air('glide', 'bandpass', 2300 + ks*6, .7, zm ? 0 : Math.min(.05, ks*.00026)*duck, .1); air('wind', 'bandpass', 420, .9, .004*gust, .6); if(song){ if(ac().currentTime > song.end + .8) end(); else loud(.3); } return; }
   if(w === 'train'){ var r = Train._(), s = r.S && r.run(r.S.i, r.now()), tv = s ? s.v/150 : 0; rails(tv, .055, d); return; }
   town(d, w === 'panel');
 }
@@ -135,10 +138,17 @@ function town(d, quiet){
   var said = 0; L.peds.forEach(function(p, k){ if(said || p.home || p.hide || !(p.t > 0 && p.sayT > 0 || p.sayT > 1.1) || talkT[k] > T) return; var e = Math.hypot(p.x - D.x, p.y - D.y); if(e > 190) return; said = 1; talkT[k] = T + 1.3 + Math.random()*1.4; babble(p.kid, .11*(1 - e/210)*duck); });
   if((birdT -= d) < 0){ birdT = 7 + Math.random()*13; q = Life.dark(); if(D.y > 1230) gull(); else if(q > .7) hoot(); else if(q < .3 && !LOW) Audio_.chirp(); }
 }
-/* on or off, from the town menu */
-function toggle(){ off = !off; try{ localStorage.setItem(KEY, off ? '1' : '0'); }catch(e){} if(off){ hush(); end(); last = ''; } toast(off ? '🔇 Town sounds are off' : '🔊 Town sounds are on'); }
+/* the sound panel: how loud is the world around you, and how loud is the game itself */
+function panel(){
+  var o = document.getElementById('sndBox'), p, rows = [['bg', '🍃 Background sounds', 'Engines, wind, waves, birds, chatter and music'], ['game', '👆 Game sounds', 'Taps, right answers, horns and what you do']]; function mk(t, css, x){ var e = document.createElement(t); e.style.cssText = css || ''; if(x) e.textContent = x; return e; }
+  if(o) document.body.removeChild(o); o = mk('div', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:90;background:rgba(2,16,30,.72);display:flex;align-items:center;justify-content:center;padding:10px'); o.id = 'sndBox'; ['pointerdown', 'touchstart', 'mousedown'].forEach(function(k){ o.addEventListener(k, function(e){ e.stopPropagation(); }); });
+  p = mk('div', 'box-sizing:border-box;width:100%;max-width:520px;max-height:96%;overflow:auto;border-radius:26px;padding:18px 22px;background:#0d3a56;border:1.5px solid rgba(125,240,255,.35);color:#eaf9ff;font-family:Nunito,sans-serif'); o.appendChild(p); p.appendChild(mk('div', 'font:700 25px Comfortaa,sans-serif;color:#7df0ff;margin-bottom:4px', '🔊 Sounds'));
+  rows.forEach(function(q){ var r = mk('div', 'display:flex;margin:6px 0 12px'); p.appendChild(mk('div', 'font:700 19px Comfortaa,sans-serif;margin-top:8px', q[1])); p.appendChild(mk('div', 'font-size:15px;color:#a9d3e6', q[2])); p.appendChild(r);
+    [['🔇', 'Off'], ['🔉', 'Quiet'], ['🔊', 'Normal']].forEach(function(w, i){ var on = set_[q[0]] === i, b = mk('button', 'flex:1;margin-right:8px;padding:11px 4px;border-radius:16px;cursor:pointer;font:700 17px Comfortaa,sans-serif;border:2px solid ' + (on ? '#ffd479' : 'rgba(125,240,255,.25)') + ';background:' + (on ? '#ffd479' : 'rgba(4,28,46,.6)') + ';color:' + (on ? '#3a2a08' : '#eaf9ff'), w[0] + ' ' + w[1]); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.onclick = function(){ set_[q[0]] = i; try{ localStorage.setItem(KEY, JSON.stringify(set_)); }catch(e){} levels(); if(off){ hush(); end(); } last = ''; panel(); if(q[0] === 'game') Audio_.good(); else if(i) Audio_.behind(function(){ rustle(); Audio_.chirp(); }); }; r.appendChild(b); }); });
+  var d = mk('button', '', '👍 Done'); d.type = 'button'; d.className = 'btn gold sm'; d.onclick = function(){ document.body.removeChild(o); }; p.appendChild(d); document.body.appendChild(o);
+}
 document.addEventListener('visibilitychange', function(){ if(document.hidden && ac()){ hush(); end(); last = ''; } });
 
-window.Amb = {tick:function(dt){ try{ tick(dt); }catch(e){ if(!Amb.err){ Amb.err = String(e && e.stack || e); console.error('sounds', e); } } }, choir:function(xm){ last_ = (last_ + 1) % 2; return play(xm ? ['joy', 'silent'][last_] : 'twinkle'); }, band:function(xm){ return play(xm ? 'jingle' : 'twinkle', 1); }, end:end, screech:screech, door:door, starter:starter, lick:lick, cloth:cloth, slam:slam, rustle:rustle, foot:foot, toggle:toggle, off:function(){ return off; }, _:function(){ return {V:V, song:song, last:last, play:play, SONG:SONG, parts:parts, babble:babble, mmm:mmm, hz:hz}; }};
+window.Amb = {tick:function(dt){ try{ Audio_.behind(function(){ tick(dt); }); }catch(e){ if(!Amb.err){ Amb.err = String(e && e.stack || e); console.error('sounds', e); } } }, choir:function(xm){ last_ = (last_ + 1) % 2; return play(xm ? ['joy', 'silent'][last_] : 'twinkle'); }, band:function(xm){ return play(xm ? 'jingle' : 'twinkle', 1); }, end:end, screech:screech, door:door, starter:starter, lick:lick, cloth:cloth, slam:slam, rustle:rustle, foot:foot, panel:panel, waltz:function(){ var n = play('waltz', 2); loud(.3); return n; }, _:function(){ return {V:V, song:song, last:last, play:play, SONG:SONG, parts:parts, babble:babble, mmm:mmm, hz:hz}; }};
 var last_ = 1;
 })();

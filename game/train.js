@@ -71,7 +71,7 @@ function coming(sec){ var T = now_(), i; for(i=0; i<2; i++) if(Math.floor((run(i
 function inZone(x, y, g){ return y > 750 && y < 850 && Math.abs(x - W) < g; }
 function crossTick(dt, D){
   var was = shut, g = D.foot ? 38 : 74, side = D.x < W ? -1 : 1, d = Math.abs(D.x - W) - g, close = dist(D.x, D.y, W, 800); shut = coming(6); API.arm = lerp(API.arm === undefined ? 0 : API.arm, shut ? 1 : 0, Math.min(1, dt*2.2)); blink += dt;
-  if(shut && close < 700 && (ding -= dt) <= 0){ ding = .42; Audio_.tone(1320, .16, 'triangle', .05*clamp(1 - close/750, .15, 1)); }
+  if(shut && close < 700 && (ding -= dt) <= 0){ ding = .42; Audio_.behind(function(){ Audio_.tone(1320, .16, 'triangle', .05*clamp(1 - close/750, .15, 1)); }); }
   if(shut){
     var o = D.foot && D.foot.car; if(o && inZone(o.x, o.y, 74)) o.x = W + (o.x < W ? -1 : 1)*84;                         // a car left on the tracks
     if(last && last.D === D && inZone(D.x, D.y, g)){
@@ -164,7 +164,7 @@ function leave(k){
 function close(){ if(!S) return; var r = S.r || run(S.i, now_()), k = r.st >= 0 ? r.st : (r.leg + 1) % 3; visit(k); fadeTo(function(){ leave(k); }); }
 function tick(dt){
   var D = dv2, T, i; if(!D || !save) return false; if(API.on) return ride(dt); crossTick(dt, D); T = now_();
-  for(i=0; i<2; i++){ var r = run(i, T), d = Math.floor((r.s + 420 - CROSS.s)/LEN); if(tooted[i] && d > tooted[i] && dist(D.x, D.y, W, 800) < 900) whistle(.045, 1); tooted[i] = d; }
+  for(i=0; i<2; i++){ var r = run(i, T), d = Math.floor((r.s + 420 - CROSS.s)/LEN); if(tooted[i] && d > tooted[i] && dist(D.x, D.y, W, 800) < 900) Audio_.behind(function(){ whistle(.045, 1); }); tooted[i] = d; }
   if(tk){ var k = here(D); if(k >= 0 && tk.w && D.foot && next(k).t < .05 && dist(D.x, D.y, ST[k].at[0], ST[k].at[1]) < 70 && !overlay){ board(k); return true; } }
   return false;
 }

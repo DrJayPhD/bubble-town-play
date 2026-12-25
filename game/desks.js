@@ -63,7 +63,7 @@ function lobby(b, w){
 }
 function dark(){ return Life.dark() > .5; }
 function open(kind, note, extra){
-  id = kind; var w = W[kind]; placeShow(City.KINDS[kind].ic + ' ' + City.KINDS[kind].n, w.f.name, null, w.hi + (note || ''), function(b){ lobby(b, w); var q = el('div', 'display:flex;flex-wrap:wrap;justify-content:center'); b.appendChild(q); w.a.forEach(function(a){ var x = plBtn(q, a[0] + ' ' + a[1], a[2]); x.style.fontSize = '19px'; }); if(extra) extra(b); }, w.f);
+  id = kind; var w = W[kind], ice = kind === 'pool' && Rink.winter(), acts = ice ? [['⛸️', 'Ice skating', Rink.open]].concat(w.a) : w.a; placeShow(City.KINDS[kind].ic + ' ' + City.KINDS[kind].n, w.f.name, null, (ice ? 'Brr! The big pool outside is frozen, so now it is an ice rink. Get your skates! The small pool in here is still warm.' : w.hi) + (note || ''), function(b){ lobby(b, w); var q = el('div', 'display:flex;flex-wrap:wrap;justify-content:center'); b.appendChild(q); acts.forEach(function(a){ var x = plBtn(q, a[0] + ' ' + a[1], a[2]); x.style.fontSize = '19px'; }); if(extra) extra(b); }, w.f);
 }
 /* a page of an activity: no face, so there is room */
 function page(title, say, body){ gen++; var w = W[id]; placeShow(City.KINDS[id].ic + ' ' + City.KINDS[id].n, title, null, say, function(b){ body(b); }, w.f); }
