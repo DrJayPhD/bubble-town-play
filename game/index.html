@@ -3420,6 +3420,7 @@ function driveBar(){
   if(window.Rink && Rink.on) return Rink.bar();
   if(window.Race && Race.on) return Race.bar();
   if(window.Hwy && Hwy.on) return Hwy.bar();
+  if(window.Plane && Plane.on || window.Gym && Gym.on){ $('#boatBar').hidden = true; return; }     // they have their own buttons
   const bar = $('#boatBar'); bar.hidden = false;
   const D = dv2, want = [['places', '🗺️ Town map'], ['home', '🏠 Drive home'], ['harbor', '⚓ Harbor'], ['honk', '📯 Honk']];
   if(D.at && !D.park) want.unshift(D.at.k === 'talk' || D.at.k === 'folk' ? ['talk', '👋 Say hi'] : ['enter', D.at.k === 'garage' && !D.foot && !D.veh ? '🚗 Drive in' : '🚪 Go in']);
@@ -8517,12 +8518,12 @@ requestAnimationFrame(frame);
 <script src="link.js?v=11"></script>
 <script src="city.js?v=16"></script>
 <script src="parking.js?v=5"></script>
-<script src="townlife.js?v=27"></script>
+<script src="townlife.js?v=28"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=12"></script>
 <script src="gym.js?v=5"></script>
 <script src="spar.js?v=2"></script>
-<script src="plane.js?v=4"></script>
+<script src="plane.js?v=5"></script>
 <script src="santa.js?v=1"></script>
 <script src="deep.js?v=5"></script>
 <script src="pets.js?v=4"></script>

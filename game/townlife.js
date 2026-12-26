@@ -1224,7 +1224,7 @@ window.Life = {
   enter:safe(function(){ setup(); remap(); job = null; dog = null; parade = null; balls = []; if(window.Play) Play.leave(); peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); if(window.Art) Art.enter(); }),
   A:safe(function(){ var D = dv2; if(!D || !D.foot) return false; if(window.Play && Play.A()) return true; if(D.work !== undefined) pour(); else jump(); return true; }, false), B:safe(function(){ if(window.Play && Play.B()) return; if(dv2 && dv2.foot) throwIt(); }),
   saved:lf, biz:biz, toCar:safe(function(){ callCar(); getIn(); }), scene:scene3, over:over3, touch:touch3, houseNo:function(k){ return HOUSE_NO[k]; }, chim:chim, lamps:function(){ return LAMPS; }, puff:function(x, y){ puff(x, y, 5, ['#e8d7a8', '#ffffff'], 10); },
-  drive:safe(function(dt){ cars.forEach(function(c){ trafficTick(c, dt, dv2); }); }),                 // only the traffic: what you see from an airplane
+  drive:safe(function(dt, D){ cars.forEach(function(c){ trafficTick(c, dt, D || dv2); }); }),                 // only the traffic: what you see from an airplane
   remap:safe(remap), pop:function(txt, c){ if(dv2) pop(dv2.x, dv2.y - 46, txt, c); }, remember:remember, dark:dark, zoom:zoom,
   pedAhead:function(x, y, a, len, half){ for(var i=0; i<peds.length; i++){ var p = peds[i]; if(!p.home && !p.hide && ahead([x, y], a, p.x, p.y, len, p.bike ? Math.min(half, 13) : half) && City.onPave(p.x, p.y)) return p; } return null; },
   carAhead:function(x, y, a, len){ var b = null; cars.forEach(function(c){ var p = carPos(c); if(ahead([x, y], a, p[0], p[1], len, 20)){ var d = dist(x, y, p[0], p[1]); if(b === null || d < b) b = d; } }); return b; },
