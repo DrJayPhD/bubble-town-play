@@ -3506,7 +3506,7 @@ function updateDrive(dt){
   const air = window.Wild && Wild.up(D);                       // wheels in the air: no steering, no gas and no brakes (the easy level may steer a little)
   if(window.City && !mine && D.auto) maxV = City.autoMax(D, maxV);
   if(window.Cop && !D.auto && !D.goal) maxV = Cop.assist(D, maxV); else D.help = 0;
-  let want = null, gas = 0;
+  const v0 = D.v; let want = null, gas = 0;
   const cop = window.Cop && Cop.hold(D, dt);                 // stopped by the police
   const held = cop || window.Park && Park.slide(D, dt, mine);       // gliding into a parking spot, or backing out of one
   D.held = cop;
@@ -3527,9 +3527,10 @@ function updateDrive(dt){
   }
   if(want !== null){ const da = wrapA(want - D.a); D.a += clamp(da, -4.4*dt, 4.4*dt); if(Math.abs(da) > .9) gas *= .4; }
   if(!cop && !air && (want !== null || !wheel || D.goal || D.auto)) D.v = lerp(D.v, gas*maxV, Math.min(1, dt*(gas*maxV < D.v ? 4 : 1.6)));
-  if(window.City && !cop && !air){ if(!D.auto && !D.goal) City.grade(D, dt); else if(D.goal){ D.rum = 0; D.road = null; } }
+  if(window.Wild && !air && !held) Wild.pull(D, v0, maxV, dt);
+  if(window.City && !cop && !air && !D.roof){ if(!D.auto && !D.goal) City.grade(D, dt); else if(D.goal){ D.rum = 0; D.road = null; } }
   const nx = D.x + Math.cos(D.a)*D.v*dt, ny = D.y + Math.sin(D.a)*D.v*dt;
-  const x0 = window.Train ? Train.x0 : 30, solid = window.Wild ? SOLID().filter(h=>!(h.low && D.h > 13)) : SOLID(), hits = (x, y)=>(window.Wild ? Wild.out(x, y) : x < x0 || x > TOWN.w - 30 || y < -30 || y > 1440) || solid.some(h=>x > h.x - 10 && x < h.x + h.w + 10 && y > h.y - 10 && y < h.y + h.h + 10);
+  const x0 = window.Train ? Train.x0 : 30, solid = window.Wild ? SOLID().filter(h=>!(h.low && D.h > 13 || h.top && D.h > h.top - 10)) : SOLID(), hits = (x, y)=>(window.Wild ? Wild.out(x, y) : x < x0 || x > TOWN.w - 30 || y < -30 || y > 1440) || solid.some(h=>x > h.x - 10 && x < h.x + h.w + 10 && y > h.y - 10 && y < h.y + h.h + 10);
   if(!hits(nx, ny) || hits(D.x, D.y)){ const q = window.Wild ? Wild.EDGE : [x0, -30, TOWN.w - 30, 1440]; D.x = clamp(nx, q[0], q[2]); D.y = clamp(ny, q[1], q[3]); }
   else {                                                 // slide along the wall, and turn a little to face along it: nobody gets stuck
     if(Math.abs(D.v) > 130) Audio_.thud();
@@ -3698,7 +3699,7 @@ const PLACES = [
   {id:'holiday', name:'Holiday shop',  ic:'🎁', x:425, y:642, w:120, h:88, roof:'#2f8f4e', stop:[485, 800]},
   {id:'gas',     name:'Gus’s Gas',     ic:'⛽', x:1330, y:1288, w:220, h:130, roof:'#e84a4a', stop:[1440, 1335], who:'gus', open:true},
 ];
-const SOLID = ()=>TOWN_HOUSES.concat(PLACES.filter(p=>!p.open), window.City ? City.solids() : [], window.Garage ? Garage.solids() : [], window.Park ? Park.solids() : [], window.Times ? Times.solids() : [], window.Train ? Train.solids() : [], window.Wild ? Wild.solids() : []);
+const SOLID = ()=>TOWN_HOUSES.concat(PLACES.filter(p=>!p.open && p.id !== 'race'), window.City ? City.solids() : [], window.Garage ? Garage.solids() : [], window.Park ? Park.solids() : [], window.Times ? Times.solids() : [], window.Train ? Train.solids() : [], window.Wild ? Wild.solids() : []);
 /* the neighbors: how they look (drawFolk), where they stand, what they say */
 const FOLKS = {
   rosa:  {name:'Mrs. Rosa',    skin:'#f7dcc6', hair:'#d9d4cc', style:'bun',   shirt:'#e86a8f', glasses:1, at:[155, 340], stop:[155, 440],
@@ -4311,6 +4312,7 @@ function updateOcean(dt, t){
   // camera
   cam.x = clamp(lerp(cam.x, player.x - VW/2, dt*6), 0, Math.max(0, WORLD.w - VW));
   cam.y = clamp(lerp(cam.y, player.y - VH/2, dt*6), 0, Math.max(0, WORLD.h - VH));
+  if(window.Deep) Deep.below();                          // down to Lantern Reef, without stopping
 }
 
 function drawOceanScene(t){
@@ -8530,16 +8532,16 @@ requestAnimationFrame(frame);
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=16"></script>
 <script src="link.js?v=11"></script>
-<script src="city.js?v=17"></script>
+<script src="city.js?v=18"></script>
 <script src="parking.js?v=5"></script>
-<script src="townlife.js?v=29"></script>
+<script src="townlife.js?v=30"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=12"></script>
 <script src="gym.js?v=5"></script>
 <script src="spar.js?v=2"></script>
 <script src="plane.js?v=5"></script>
 <script src="santa.js?v=1"></script>
-<script src="deep.js?v=5"></script>
+<script src="deep.js?v=6"></script>
 <script src="pets.js?v=4"></script>
 <script src="art.js?v=2"></script>
 <script src="records.js?v=2"></script>
@@ -8553,14 +8555,14 @@ requestAnimationFrame(frame);
 <script src="amb.js?v=6"></script>
 <script src="desks.js?v=2"></script>
 <script src="rink.js?v=1"></script>
-<script src="wild.js?v=1"></script>
-<script src="race.js?v=4"></script>
+<script src="wild.js?v=2"></script>
+<script src="race.js?v=5"></script>
 <script src="highway.js?v=2"></script>
-<script src="reef.js?v=1"></script>
+<script src="reef.js?v=2"></script>
 <script src="holiday.js?v=3"></script>
 <script src="menu.js?v=7"></script>
 <script src="map.js?v=9"></script>
-<script src="town3d.js?v=28"></script>
+<script src="town3d.js?v=29"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
 (function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Train Looks Play Amb Desk Rink Race Hwy Reef Holi Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;

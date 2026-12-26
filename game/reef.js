@@ -1,8 +1,9 @@
 /* ============================================================
    Bubble Town: Lantern Reef, a town at the bottom of the sea.
 
-   A sea elevator goes down from the harbor (and from the sea with the
-   domes). Outside she walks, swims up with the button and wears a
+   A sea elevator goes down from the harbor. The sea with the domes is
+   right above: swim up and you are there, swim down and you are back.
+   Every house has an open door: walk into the light and you are inside. Outside she walks, swims up with the button and wears a
    bubble helmet. Inside there is air.
      HOTEL    guests and room numbers, a big window full of fish, a bed
      KITCHEN  serve kelp noodles, or sit down and eat with the fish
@@ -26,6 +27,7 @@
 (function(){
 "use strict";
 if(window.Reef) return;
+window.DOMES_ = [[180, 218, .9, '#ff6f9c'], [640, 300, 1, '#ffa45c'], [1010, 236, 1.15, '#ffd479'], [1420, 296, .95, '#6ee6a0'], [1790, 226, 1, '#9d8cff']];
 var TAU = Math.PI*2, LOW = !!window.LEGACY, API = window.Reef = {on:false}, S = null, pals = {}, NAME = 'Lantern Reef';
 var W = 1900, H = 720, DOCK = [950, 560], PAD = [1240, 560], SHIP = [1745, 590], DEEP = 640;
 /* the rooms: x is the middle; door is outside, in front of the house */
@@ -36,7 +38,7 @@ var HIDE = [[6700, 190], [7300, 250], [6790, 500]], SROCK = [[6640, 130, 60], [7
 var CORA = pal_('#e2b48c', '#c2455f', 'long', '#a77bff', '#2fb6a8', {kid:1}), REED = pal_('#c68a5e', '#2b1a12', 'spiky', '#3f86c4', '#2f8f4e', {kid:1, boy:1});
 function pal_(s, h, st, sh, p, o){ var f = {skin:s, hair:h, style:st, shirt:sh, pants:p, plain:1}; for(var k in o || {}) f[k] = o[k]; return f; }
 var NPC = [
-  {id:'dock', x:DOCK[0], y:DOCK[1], r:30, ic:'🛗', n:'Sea elevator', lh:104, chip:'🫧 Sea elevator', go:leaveCard},
+  {id:'dock', x:DOCK[0], y:DOCK[1], r:30, ic:'🛗', n:'Sea elevator', lh:104, chip:'🛗 Up to the town', go:function(){ up('town'); }},
   {id:'sub', x:PAD[0], y:PAD[1], r:34, ic:'🚤', n:'Submarine', lh:58, chip:'🌊 Drive the submarine', go:function(){ board(0); }},
   {id:'bo', f:pal_('#8f5a38', '#1a1416', 'short', '#e8623a', '#22345f'), x:1160, y:520, a:1.2, r:14, n:'Skipper Bo', ic:'📦'},
   {id:'kai', f:pal_('#e0ac7e', '#1a1a22', 'short', '#4f9a4a', '#5a4632'), x:330, y:500, a:1.9, r:14, n:'Farmer Kai', ic:'🌿'},
@@ -90,6 +92,7 @@ function coins(n){ return n + (n === 1 ? ' coin' : ' coins'); }
 /* ============================ DOWN AND UP ============================ */
 /* the little station at the harbor */
 function station(){
+  if(data().seen) return go('town');
   placeShow('🫧 Sea elevator', 'Down to ' + NAME, null, 'This elevator goes down to ' + NAME + ', a whole town at the bottom of the sea. Here is your bubble helmet. It is full of air!', function(b){ plBtn(b, '🫧 Let us go down!', function(){ placeLeave(); go('town'); }); var n = el('p', 'font-size:16px', 'Only in this game! In real life, divers go down with a teacher and a grown-up.'); n.className = 'note'; b.appendChild(n); });
 }
 function go(from){
@@ -117,17 +120,21 @@ function springTick(dt){
   if(S.seek && S.on.song === 1 && !S.seek.end){ q = HIDE[S.seek.i]; S.seek.s = (S.seek.s || 0) - dt; if(S.seek.s <= 0){ S.seek.s = 2.6; var v = Math.max(.02, .1 - dist(q[0], q[1], m.x, m.y)/9000), i; for(i=0; i<4; i++) Audio_.tone([523, 659, 784, 659][i], .34, 'sine', v, i*.3); puff(q[0], q[1], 24, 3); }
     if(dist(q[0], q[1], m.x, m.y) < 62){ S.seek.i++; Audio_.sparkle(); puff(q[0], q[1], 24, 14); if(S.seek.i >= HIDE.length){ S.seek.end = 1; data().mer = 1; Life.remember('mermaid', '🧜', 'I found two mermaids in an old story'); finish(actOf('clam')); } else toast(['', '🧜 Giggle! Somebody swam away', '🧜 Was that a tail? Look again!'][S.seek.i]); } }
 }
+/* from the sea with the domes, still swimming. k: how far to the left or the right, -1 to 1 */
+function swim(k, vh){ if(!dv2 || scene !== 'drive') return; go('sea'); S.lift = null; var m = S.me; m.x = clamp(950 + k*820, 90, W - 90); m.y = 470; m.h = 196; m.vh = vh || -40; S.cx = m.x; S.cy = m.y; S.cz = m.h; S.top = 1; puff(m.x, m.y, m.h, 16); hello(); }
 function landed(){
-  S.lift = null; Audio_.tone(660, .25, 'sine', .1); Audio_.tone(880, .4, 'sine', .1, .2); S.me.y = DOCK[1] + 46; S.me.h = 0; pad(); $('boatBar').dataset.key = ''; var d = data(), pay = d.day !== day() ? share() : 0;
-  if(!d.seen){ d.seen = 1; keep(); placeShow('🏮 ' + NAME, 'Welcome to the bottom of the sea!', null, 'Look at all the lanterns! There is a hotel, a kitchen and a house full of computers. Walk with the stick, and tap SWIM to go up.', function(b){ plBtn(b, '🐠 Let us look around', placeLeave); }); } else tell('🏮 Welcome back to ' + NAME + '!');
+  S.lift = null; Audio_.tone(660, .25, 'sine', .1); Audio_.tone(880, .4, 'sine', .1, .2); S.me.y = DOCK[1] + 46; S.me.h = 0; hello();
+}
+function hello(){
+  pad(); $('boatBar').dataset.key = ''; var d = data(), pay = d.day !== day() ? share() : 0;
+  if(!d.seen){ d.seen = 1; keep(); placeShow('🏮 ' + NAME, 'Welcome to the bottom of the sea!', null, 'Look at all the lanterns! There is a hotel, a kitchen and a house full of computers. Walk right in at any door. Tap SWIM to go up, and swim all the way up to visit the domes!', function(b){ plBtn(b, '🐠 Let us look around', placeLeave); }); } else tell('🏮 Welcome back to ' + NAME + '!');
   if(pay && d.seen > 1) setTimeout(function(){ if(S) toast('🏦 Mayor Opal has your share of the business'); }, 2600); d.seen = 2;
 }
-function leaveCard(){ placeShow('🫧 Sea elevator', 'Where to?', null, 'Do you want to go up to the town, or swim over to the domes?', function(b){ plBtn(b, '⬆️ Up to the town', function(){ placeLeave(); up('town'); }); if(window.Deep && Deep.fromReef) plBtn(b, '🌊 To the domes', function(){ placeLeave(); up('sea'); }, 'ghost'); }); }
 function up(to){ if(!S || S.lift) return; S.goal = null; S.near = null; S.me.x = DOCK[0]; S.me.y = DOCK[1] + 4; S.me.a = Math.PI/2; S.me.h = S.me.vh = 0; S.lift = {t:0, d:1, to:to}; $('boatBar').dataset.key = ''; Audio_.sweep(160, 520, 2.2, 'sine', .05); Audio_.noise(1.2, 500, .7, .1, 'lowpass'); }
 function close(to){
-  if(!API.on) return; if(S && S.from === 'past') to = 'past'; API.on = false; S = null; $('toast').style.top = ''; try{ speechSynthesis.cancel(); }catch(e){} if(window.Town3D && Town3D.reset) Town3D.reset(); $('boatBar').dataset.key = ''; keep();
+  if(!API.on) return; var k_ = S ? clamp((S.me.x - 950)/820, -1, 1) : 0; if(S && S.from === 'past') to = 'past'; API.on = false; S = null; $('toast').style.top = ''; try{ speechSynthesis.cancel(); }catch(e){} if(window.Town3D && Town3D.reset) Town3D.reset(); $('boatBar').dataset.key = ''; keep();
   if(to === 'past'){ if(dv2 && scene === 'drive'){ showPads(true); Audio_.sploosh(); toast('☀️ Back on the beach, dripping wet!'); if(window.TimeLand) TimeLand.golds(1); } return; }
-  if(to === 'sea' && window.Deep && Deep.fromReef) return Deep.fromReef(); if(dv2 && scene === 'drive'){ dv2.v = 0; showPads(true); if(Life.pads) Life.pads(); driveBar(); toast('🌤️ Back in the town. Hello, sun!'); }
+  if(to === 'sea' && window.Deep && Deep.rise) return Deep.rise(k_); if(dv2 && scene === 'drive'){ dv2.v = 0; showPads(true); if(Life.pads) Life.pads(); driveBar(); toast('🌤️ Back in the town. Hello, sun!'); }
 }
 function pad(){ $('padA').textContent = !S ? '' : S.sub ? 'UP' : !wet() ? 'JUMP' : 'SWIM'; $('padB').hidden = true; }
 function door(r){
@@ -141,6 +148,11 @@ function blocked(x, y, m){
   for(i=0; i<NPC.length; i++){ q = NPC[i]; if((q.room || 0) === S.room && !q.flat && !(q.mer && !data().mer) && !S.sub && dist(x, y, q.x, q.y) < q.r + m) return true; }
   if(S.room === 1 && (x < 2905 && x > 2795 && y < 262 && y > 236 || x > 3128 && y < 286)) return true; if(S.room === 2 && (x < 4125 && y < 278 && y > 250)) return true; if(S.room === 3 && y < 214 && x > 5210 && x < 5590) return true; return false;
 }
+/* walking into an open door is enough. Nobody has to find a button */
+function doorway(m){
+  var i, d; if(S.room === 4 || m.h > 46) return false; if(S.room){ if(m.y > 415 && Math.abs(m.x - ROOM[S.room].x) < 36 && Math.sin(m.a) > .3){ door(0); return true; } return false; }
+  for(i=1; i<4; i++){ d = ROOM[i].door; if(Math.abs(m.x - d[0]) < 26 && m.y < d[1] + 12 && m.y > d[1] - 30 && (Math.sin(m.a) < -.25 || S.goal && S.goal[3] === i)){ door(i); return true; } } return false;
+}
 /* something is in the way: go around it, always on the same side */
 function around(m, d){
   var k, j, q, x, y; for(j=0; j<2; j++) for(k=1; k<6; k++){ q = (S.side || 1)*(j ? -1 : 1); x = m.x + Math.cos(m.a + q*k*.36)*d; y = m.y + Math.sin(m.a + q*k*.36)*d; if(!blocked(x, y)){ m.x = x; m.y = y; m.a += q*k*.36; S.side = q; return; } }
@@ -149,12 +161,13 @@ function tick(dt){
   if(!API.on) return false; if(!S || !dv2 || scene !== 'drive'){ close(); return true; }
   var s = S, m = s.me, v, g, x, y, i, a, sp = 0, h; s.t += dt; if(s.flash > 0) s.flash -= dt; if($('pads').hidden){ showPads(true); pad(); } s.dark += ((s.night ? 1 : 0) - s.dark)*Math.min(1, dt*.9);
   s.fx = s.fx.filter(function(p){ p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt; p.h += p.vh*dt; return p.t < 1.6; }); friends(dt);
-  if(s.lift){ lift(dt); return true; }
+  if(s.out === 2){ close('sea'); return true; } if(s.lift){ lift(dt); return true; }
   if(s.sub) sub(dt); else if(s.sit){ if(!overlay) sitTick(dt); } else {
-    if(m.h > 0 || m.vh){ m.vh -= (!wet() ? 420 : 105)*dt; if(wet()) m.vh = Math.max(m.vh, -62); m.h += m.vh*dt; if(m.h > 150){ m.h = 150; m.vh = Math.min(m.vh, 0); } if(m.h <= 0) m.h = m.vh = 0; }
+    if(m.h > 0 || m.vh){ m.vh -= (!wet() ? 420 : 105)*dt; if(wet()) m.vh = Math.max(m.vh, -62); m.h += m.vh*dt; if(s.room === 4 && m.h > 150){ m.h = 150; m.vh = Math.min(m.vh, 0); } if(!s.room && m.h > 128 && !s.top){ s.top = 1; toast('⬆️ Keep swimming up to the domes!'); } if(!s.room && m.h > 226 && m.vh > 0 && !s.out) s.out = 1; if(m.h <= 0) m.h = m.vh = 0; }
     if(!overlay){
       v = stickVec(); g = Math.hypot(v.x, v.y); h = !wet() ? 150 : 158; if(g > .2){ m.a = Math.atan2(v.y, v.x); sp = Math.min(1, g)*h; s.goal = null; } else if(s.goal){ x = dist(s.goal[0], s.goal[1], m.x, m.y); if(s.goal[2] && x < 90 && m.h < s.goal[2] - 4 && m.vh < 40) m.vh = 62; if(x > 9){ m.a = Math.atan2(s.goal[1] - m.y, s.goal[0] - m.x); sp = h; } else if(!s.goal[2] || Math.abs(m.h - s.goal[2]) < 8) s.goal = null; }
       if(sp){ m.ph += dt; x = m.x + Math.cos(m.a)*sp*dt; y = m.y + Math.sin(m.a)*sp*dt; i = blocked(m.x, m.y); if(i || !blocked(x, y)){ m.x = x; m.y = y; s.st = Math.max(0, (s.st || 0) - dt*.4); } else if(s.goal){ around(m, sp*dt); if((s.st = (s.st || 0) + dt) > 2.6){ s.goal = null; s.st = 0; } } else if(!blocked(x, m.y)) m.x = x; else if(!blocked(m.x, y)) m.y = y; }
+      if(sp && doorway(m)) return true;
       m.v = sp; for(i=s.items.length - 1; i>=0; i--){ a = s.items[i]; if(!s.room && dist(a.x, a.y, m.x, m.y) < 30 && (easy() || Math.abs(m.h + 10 - a.h) < 30)) pick(i); }
       if(s.room === 4) springTick(dt); if(overlay) return true; s.near = null; var bd = 44; NPC.forEach(function(q){ if((q.room || 0) !== s.room || q.mer && !data().mer) return; var d = dist(q.x, q.y, m.x, m.y) - q.r; if(d < bd && m.h < 70){ bd = d; s.near = q; } }); a = s.near && actOf(s.near.id); if(a && a.at && s.on[a.id] === 1 && s.got[a.id] >= a.at.length) finish(a);
     } else m.v = 0;
@@ -177,7 +190,7 @@ function down(e){
   if(S.three){ p = Town3D.hallAt(e.clientX, e.clientY); if(!p) return; X = p[0]; Y = p[1]; } else { X = S.cx + (e.clientX - VW/2)/(S.z || 1); Y = S.cy + (e.clientY - VH*.55)/(S.z || 1); }
   if(!S.sub) for(i=0; i<NPC.length; i++){ q = NPC[i]; if((q.room || 0) !== S.room || q.mer && !data().mer || dist(q.x, q.y, X, Y) > Math.max(36, q.r + 10)) continue; if(S.near === q) return talk(q); d = Math.atan2(S.me.y - q.y, S.me.x - q.x); p = q.flat ? 0 : q.r + 18; X = q.x + Math.cos(d)*p; Y = q.y + Math.sin(d)*p; break; }
   // a tap on a house walks to its door
-  if(!S.room && !S.sub) for(i=1; i<4; i++){ q = ROOM[i].door; if(Math.abs(X - q[0]) < 120 && Y < q[1] - 10 && Y > -260){ X = q[0]; Y = q[1] + 14; } }
+  if(!S.room && !S.sub) for(i=1; i<4; i++){ q = ROOM[i].door; if(Math.abs(X - q[0]) < 120 && Y < q[1] + 12 && Y > -260){ S.goal = [q[0], q[1] + 4, 0, i]; return; } }
   if(S.room === 4) S.goal = [clamp(X, 6630, 7370), clamp(Y, 100, 600)]; else if(S.room){ q = ROOM[S.room].x; S.goal = [clamp(X, q - 216, q + 216), clamp(Y, 190, 428)]; } else S.goal = [clamp(X, 50, W - 50), clamp(Y, 66, H - 32)];
 }
 
@@ -307,11 +320,11 @@ function teach(a, f, v){
 /* ============================ THE BUTTONS ============================ */
 function bar(){
   if(!S) return; var L = [], n = S.near, b = $('boatBar'), key; if(S.lift) L.push(['', S.lift.d < 0 ? '🫧 Going down…' : '🫧 Going up…']); else if(S.sub) L.push(['park', S.sub.mail ? '✖ Stop' : '⚓ Park the submarine']); else if(S.sit) L.push(['stand', S.sit.bed ? (S.night ? '🌙 Get up quietly' : '☀️ Get up') : '🍽️ Yum!']);
-  else { if(n) L.push(['talk', n.chip || '👋 Say hi to ' + n.n]); if(S.night) L.push(['day', '☀️ Make it day']); if(!n || n.id !== 'dock' && n.id !== 'o4') L.push(['home', S.room === 4 ? '☀️ Back to the beach' : '⬆️ Back up']); }
+  else { if(n) L.push(['talk', n.chip || '👋 Say hi to ' + n.n]); if(S.night) L.push(['day', '☀️ Make it day']); if(!n || n.id !== 'dock' && n.id !== 'o4') L.push(['home', S.room === 4 ? '☀️ Back to the beach' : '⬆️ Up to the town']); }
   key = 'reef' + L.map(function(w){ return w[1]; }).join(); if(b.dataset.key === key) return; b.dataset.key = key; b.hidden = false; b.innerHTML = '';
   L.forEach(function(w){ var c = el('button', '', w[1]); c.className = 'chip'; c.type = 'button'; c.onclick = function(e){ e.stopPropagation(); if(!S || overlay) return; Audio_.blip(700); if(w[0] === 'talk' && S.near) talk(S.near); else if(w[0] === 'home') leaveCardAny(); else if(w[0] === 'park') ashore(); else if(w[0] === 'stand') stand(); else if(w[0] === 'day') S.night = 0; }; b.appendChild(c); });
 }
-function leaveCardAny(){ if(S.room === 4) return close(); if(S.room){ var r = S.room; placeShow('⬆️ Back up', 'Go up now?', null, 'Do you want to go back to the elevator?', function(b){ plBtn(b, '🫧 To the elevator', function(){ if(!S) return; placeLeave(); if(S.room === r) door(0); S.me.x = DOCK[0]; S.me.y = DOCK[1] + 50; S.cx = S.me.x; S.cy = S.me.y; leaveCard(); }); plBtn(b, '🐠 Stay here', placeLeave, 'ghost'); }); } else leaveCard(); }
+function leaveCardAny(){ if(S.room === 4) return close(); if(S.room){ var r = S.room; placeShow('⬆️ Back up', 'Go up now?', null, 'Do you want to go up to the town?', function(b){ plBtn(b, '⬆️ Up to the town', function(){ if(!S) return; placeLeave(); if(S.room === r) door(0); up('town'); }); plBtn(b, '🐠 Stay here', placeLeave, 'ghost'); }); } else up('town'); }
 
 /* ============================ FRIENDS ============================ */
 function rf(q){ return Array.isArray(q) && q.length === 6 && q.every(function(n){ return typeof n === 'number' && isFinite(n); }) && (q[0] <= W || [1, 2, 3, 4].some(function(i){ return Math.abs(q[0] - ROOM[i].x) < (i === 4 ? 400 : 240); })) && q[0] > -50 && Math.abs(q[1]) < 1500 ? q : null; }
@@ -337,6 +350,8 @@ function draw(g, t){
     T.push({k:'reef:h' + lv.h, x:420, y:180}, {k:'reef:f' + lv.f, x:950, y:165}, {k:'reef:d' + lv.d, x:1480, y:175}); [[1770, 190], [1690, 110], [1850, 60]].forEach(function(p, i){ T.push({k:'reef:blade', x:p[0], y:p[1] + 9, h:112, p:t*(.9 + i*.13) % TAU + .01}); });
     swimmers(T, t, -150, W + 150, -120, 520, n, 40); for(i=0; i<(LOW ? 3 : 7); i++) T.push({k:'reef:jelly', x:180 + i*260 + Math.sin(t*.2 + i)*40, y:20 + (i*83) % 260, h:120 + i*17 % 60 + Math.sin(t*.7 + i)*14, s:1 + Math.sin(t*2.4 + i)*.07, c:['#ff9ed8', '#a9b8ff', '#9ff5e0'][i % 3]});
     k = t*.09; T.push({k:'reef:turtle', x:950 + Math.cos(k)*560, y:330 + Math.sin(k)*230, a:k + Math.PI/2, h:78 + Math.sin(t*.9)*8, p:Math.sin(t*1.6)*.12 + .001}); T.push({k:'reef:ray', x:700 + Math.cos(-k*1.4)*480, y:240 + Math.sin(-k*1.4)*200, a:-k*1.4 - Math.PI/2, h:128 + Math.sin(t)*6, p:Math.sin(t*2.2)*.09 + .001}); T.push({k:'reef:whale', x:(t*17) % 3600 - 800, y:-330, a:0, h:210 + Math.sin(t*.3)*20, p:Math.sin(t*.5)*.04 + .001});
+    // the domes of the sea are up there, far away
+    if(window.DOMES_) DOMES_.forEach(function(d, n){ var X_ = d[0], h_ = d[1] + Math.sin(t*.5 + n)*4; T.push({k:'reef:home', x:X_, y:-300, h:h_, s:d[2], c:d[3]}); G.push({k:'reef:bub', x:X_, y:-300, h:h_ + 30*d[2], s:62*d[2], c:'#dff8ff', al:.2}); });
     if(!s.sub) T.push({k:'reef:sub', x:PAD[0], y:PAD[1], a:Math.PI*.9, h:4 + Math.sin(t*1.4)*1.5, c:'#ffcf3f'}); T.push({k:'reef:lift', x:DOCK[0], y:DOCK[1], h:s.lift ? m.h : 0}); G.push({k:'reef:tube', x:DOCK[0], y:DOCK[1], c:'#bff0ff', al:.16}, {k:'reef:car', x:DOCK[0], y:DOCK[1], h:s.lift ? m.h : 0, c:'#dff8ff', al:.2});
     s.items.forEach(function(o){ T.push({k:o.k, x:o.x, y:o.y, h:o.h + Math.sin(t*2 + o.i)*2, a:t*.7 + o.i}); B.push([o.x, o.y, 9]); });
   } else if(s.room === 4){ swimmers(T, t, X - 480, X + 480, -60, 520, LOW ? 6 : 16, 24); k = calfAt(t = s.t); T.push({k:'reef:manatee', x:k.x, y:k.y, a:k.a, h:k.h, s:.46, p:k.h > 26 && k.up ? .16 : Math.sin(t)*.04 + .001}, {k:'reef:manatee', x:6760 + Math.sin(t*.07)*110, y:20, a:Math.cos(t*.07) > 0 ? 0 : Math.PI, h:62 + Math.sin(t*.6)*8, s:.9, p:Math.sin(t*.8)*.05 + .001}); B.push([k.x, k.y, 16]);
@@ -354,6 +369,7 @@ function draw(g, t){
   // light from above, and bubbles
   if(wet() && s.three && dk < .6) for(i=0; i<5; i++){ k = VW*(.1 + i*.22) + Math.sin(t*.22 + i*2)*VW*.05; q = g.createLinearGradient(0, 0, 0, VH*.8); q.addColorStop(0, 'rgba(230,255,255,' + (.13*(1 - dk)).toFixed(3) + ')'); q.addColorStop(1, 'rgba(230,255,255,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(k, 0); g.lineTo(k + VW*.07, 0); g.lineTo(k - VW*.02, VH*.8); g.lineTo(k - VW*.16, VH*.8); g.fill(); }
   g.strokeStyle = 'rgba(225,250,255,.75)'; g.lineWidth = 1.6; s.fx.forEach(function(p){ q = at(p.x, p.y, p.h); if(!q) return; g.globalAlpha = clamp(1.6 - p.t, 0, 1); g.beginPath(); g.arc(q.x, q.y, Math.max(1.5, p.r*q.k), 0, 7); g.stroke(); }); if(wet()) for(i=0; i<(LOW ? 8 : 20); i++){ k = (t*(.05 + i % 4*.012) + i*.137) % 1; g.globalAlpha = .4*(1 - k); g.beginPath(); g.arc((i*173 + Math.sin(t + i)*12) % VW, VH*(1.02 - k), 2 + i % 4*1.4, 0, 7); g.stroke(); } g.globalAlpha = 1;
+  if(s.out === 1 && !s.lift){ if(window.Deep && Deep.snap) Deep.snap(1); s.out = 2; }
   if(!s.lift) labels(g, t, at, low); if(s.lift){ shadowText(g, s.lift.d < 0 ? '🫧 ' + Math.round((DEEP - m.h)/DEEP*100) + ' feet deep' : '⬆️ Up to the sun', VW/2, VH*.24, Math.min(36, VW*.06), '#eaf9ff'); }
   if(Net.st === 'on') Object.keys(pals).forEach(function(r){ var o = pals[r]; if(!o.s || roomOf(o.x) !== s.room) return; q = at(o.x, o.y, o.h + 36); if(q) drawFriendTag(g, q.x, q.y, o.s); }); if(s.flash > 0){ g.fillStyle = 'rgba(200,245,255,' + s.flash*1.6 + ')'; g.fillRect(0, 0, VW, VH); }
 }
@@ -385,12 +401,15 @@ function coral(M, i, x, z, s){
 function kelp(M, x, z, h, ph, w){ w = w || 1; var n = LOW ? 4 : 7, i, a, X = x, Y = 0, Z = z, x1, y1; for(i=0; i<n; i++){ a = Math.sin(i*.9 + ph)*7*w; x1 = x + a; y1 = (i + 1)/n*h; M.stick([X, Y, Z], [x1, y1, z], 1.6*w, '#4a7a3a'); M.tri([x1, y1 - 3*w, z], [x1 + (i % 2 ? 17 : -17)*w, y1 + 9*w, z + 3], [x1, y1 + 5*w, z], [0, .5, .9], M.col(i % 2 ? '#6fa04a' : '#5f9440')); X = x1; Y = y1; } }
 function lamp(M, x, z, h){ M.stick([x, 0, z], [x, h, z], 1.3, '#6a5a4a'); M.stick([x, h, z], [x + 9, h + 3, z], 1.1, '#6a5a4a'); M.em = 1; M.ball(x + 10, h - 6, z, 5.6, '#ffd98a', 10, 7); M.em = 0; M.cone(x + 10, h - 1.4, h + 2, z, 4, 1.4, '#8a5a34', 9); }
 function port(M, x, y, z, r, c){ M.ball(x, y, z, r + 3, '#c9a25a', 14, 8, 0, 1, r + 3, 3.4); M.em = 1; M.ball(x, y, z + 1.6, r, c, 14, 8, 0, 1, r, 3.2); M.em = 0; }
+/* an open door, full of light, with a mat in front */
+function entry(M, z, c){ M.soft = 0; M.box(-20, 20, 0, 42, z, z + 1.6, '#c9a25a'); M.em = 1; M.box(-16.5, 16.5, 0, 38, z + 1, z + 2.4, c); M.box(-14, 14, 0, .9, z + 3, z + 26, c); M.em = 0; M.box(-7, -5.6, 0, 30, z + 2.2, z + 2.8, '#b98a5a'); M.box(5.6, 7, 0, 30, z + 2.2, z + 2.8, '#b98a5a'); [-1, 1].forEach(function(q){ M.stick([q*28, 0, z + 4], [q*28, 40, z + 4], 1.4, '#6a5a4a'); M.em = 1; M.ball(q*28, 45, z + 4, 6, '#ffd98a', 10, 7); M.em = 0; }); M.soft = 2; }
 /* a tube lying along x */
 function tank(M, x0, x1, y, z, r, c){ var L = [[x0, y - r*.3, y + r*.3, r*.3], [x0 + r*.35, y - r*.8, y + r*.8, r*.8], [x0 + r*.9, y - r, y + r, r], [x1 - r*.9, y - r, y + r, r], [x1 - r*.35, y - r*.8, y + r*.8, r*.8], [x1, y - r*.3, y + r*.3, r*.3]]; M.at(0, z).hull(L, c, 1).off(); }
 function band(M, x, y, z, r, c, w){ M.at(0, z).hull([[x - (w || 2), y - r, y + r, r], [x + (w || 2), y - r, y + r, r]], c, 1).off(); }
 function mesh(M, k){
   var i, j, a, x, z, n, l = +k.charAt(k.length - 1), e = function(x, y, z, r){ [-1, 1].forEach(function(q){ M.ball(x, y, q*z, r, '#ffffff', 8, 6); M.ball(x + r*.4, y, q*(z + r*.45), r*.6, '#17202a', 7, 5); }); }; M.soft = 2;
   if(k === 'reef:bub') M.ball(0, 0, 0, 1, {s:0}, LOW ? 10 : 18, LOW ? 7 : 12);
+  else if(k === 'reef:home'){ M.cone(0, -20, 0, 0, 34, 56, '#c9a25a', LOW ? 12 : 22); M.em = 1; M.cone(0, 0, 3, 0, 55, 55, {s:0}, LOW ? 12 : 22); M.box(-18, 18, 3, 30, -14, 14, '#fff1da'); M.box(-6, 6, 3, 20, 14, 15, {s:0}); M.cone(0, 30, 50, 0, 27, 2, {s:0}, 8); M.em = 0; }
   else if(k === 'reef:tube'){ for(i=0; i<18; i++){ a = i/18*TAU; j = (i + 1)/18*TAU; M.quad([Math.cos(a)*27, 0, Math.sin(a)*27], [Math.cos(j)*27, 0, Math.sin(j)*27], [Math.cos(j)*27, 900, Math.sin(j)*27], [Math.cos(a)*27, 900, Math.sin(a)*27], [Math.cos(a), 0, Math.sin(a)], M.col({s:0})); } }
   else if(k === 'reef:car') M.cone(0, 2, 38, 0, 23, 23, {s:0}, 18);
   else if(k === 'reef:lift'){ M.cone(0, 0, 2.4, 0, 24, 24, '#c9a25a', 20); M.cone(0, 38, 44, 0, 24, 16, '#c9a25a', 20); M.em = 1; M.ball(0, 44, 0, 5, '#ffd98a', 10, 7); M.em = 0; for(i=0; i<6; i++){ a = i/6*TAU + .5; M.stick([Math.cos(a)*23, 2, Math.sin(a)*23], [Math.cos(a)*23, 38, Math.sin(a)*23], .8, '#c9a25a'); } }
@@ -412,12 +431,12 @@ function mesh(M, k){
   else if(k === 'reef:rack'){ M.rbox(-34, 34, 0, 88, -13, 13, 3, M.col('#33485a')); M.em = 3; for(i=0; i<6; i++) for(j=0; j<5; j++) M.box(-28 + i*10, -22 + i*10, 14 + j*14, 20 + j*14, 13, 14, ['#4fe0ff', '#6ee6a0', '#4fe0ff', '#ffd23f'][(i*3 + j) % 4]); M.em = 0; M.stick([-38, 0, 8], [-38, 104, 8], 3, '#3fa0e0'); M.stick([38, 0, 8], [38, 104, 8], 3, '#ff9a4c'); M.stick([-38, 95, 8], [38, 95, 8], 2, '#a9b8c4'); }
   else if(k === 'reef:screen'){ M.cone(0, 0, 4, 0, 14, 12, '#59658f', 14); M.stick([0, 4, 0], [0, 22, 0], 3, '#7d8a94'); M.rbox(-7, 7, 20, 52, -20, 20, 5, M.col('#eef3fb')); M.box(7, 8, 24, 48, -16, 16, '#12324a'); M.em = 1; [-7, 7].forEach(function(q){ M.ball(8.4, 39, q, 3.4, '#7fe6ff', 10, 7, 0, 1, 4.4, 3.4); }); M.stick([8.6, 31, -5], [8.6, 29, 0], .9, '#7fe6ff'); M.stick([8.6, 29, 0], [8.6, 31, 5], .9, '#7fe6ff'); M.ball(0, 58, 0, 3, '#ff7ab0', 9, 6); M.em = 0; M.stick([0, 52, 0], [0, 57, 0], .8, '#7d8a94'); }
   // the hotel: towers of round rooms
-  else if(k.indexOf('reef:h') === 0){ M.cone(0, 0, 9, 0, 112, 104, '#e8dcc0', LOW ? 16 : 28); [[0, 0, 3], [-70, 12, 2], [70, 12, 2], [-34, -52, 4], [38, -56, 5]].slice(0, l + 1).forEach(function(q, n){ for(i=0; i<q[2]; i++){ var y = 40 + i*52; M.ball(q[0], y, q[1], 37, n % 2 ? '#fff1da' : '#ffe0c4', 16, 10, 0, 1, 33); M.cone(q[0], y + 26, y + 30, q[1], 24, 24, '#c9a25a', 16, 0); [-.62, 0, .62].forEach(function(w){ if(n || w || i) port(M, q[0] + Math.sin(w)*34, y, q[1] + Math.cos(w)*33, w ? 7 : 11, (i + n) % 3 === 1 && !w ? '#bff0ff' : '#ffe08a'); }); } M.cone(q[0], q[2]*52 + 12, q[2]*52 + 30, q[1], 20, 2, '#ff7a5c', 14); M.em = 1; M.ball(q[0], q[2]*52 + 34, q[1], 6, '#ffd98a', 10, 7); M.em = 0; }); M.rbox(-24, 24, 0, 48, 30, 100, 8, M.col('#ff7a5c')); port(M, 0, 24, 101, 17, '#fff0c0'); M.disc(66, 84, 30, '#c9a25a', 10, 18, 18); M.em = 1; M.disc(66, 84, 26, '#7fe6e0', 11, 18, 15); M.em = 0; }
+  else if(k.indexOf('reef:h') === 0){ M.cone(0, 0, 9, 0, 112, 104, '#e8dcc0', LOW ? 16 : 28); [[0, 0, 3], [-70, 12, 2], [70, 12, 2], [-34, -52, 4], [38, -56, 5]].slice(0, l + 1).forEach(function(q, n){ for(i=0; i<q[2]; i++){ var y = 40 + i*52; M.ball(q[0], y, q[1], 37, n % 2 ? '#fff1da' : '#ffe0c4', 16, 10, 0, 1, 33); M.cone(q[0], y + 26, y + 30, q[1], 24, 24, '#c9a25a', 16, 0); [-.62, 0, .62].forEach(function(w){ if(n || w || i) port(M, q[0] + Math.sin(w)*34, y, q[1] + Math.cos(w)*33, w ? 7 : 11, (i + n) % 3 === 1 && !w ? '#bff0ff' : '#ffe08a'); }); } M.cone(q[0], q[2]*52 + 12, q[2]*52 + 30, q[1], 20, 2, '#ff7a5c', 14); M.em = 1; M.ball(q[0], q[2]*52 + 34, q[1], 6, '#ffd98a', 10, 7); M.em = 0; }); M.rbox(-24, 24, 0, 48, 30, 100, 8, M.col('#ff7a5c')); entry(M, 100, '#fff0c0'); M.disc(66, 84, 30, '#c9a25a', 10, 18, 18); M.em = 1; M.disc(66, 84, 26, '#7fe6e0', 11, 18, 15); M.em = 0; }
   // the kitchen: a giant clam
   else if(k.indexOf('reef:f') === 0){ M.ball(0, 30, 0, 114, '#ff9ab0', LOW ? 14 : 26, 10, .5, 1, 34, 92); M.em = 1; M.cone(0, 26, 52, 0, 92, 92, '#ffe0a0', LOW ? 14 : 26, 0); M.em = 0; M.ball(0, 50, -6, 118, '#ff7a98', LOW ? 14 : 26, 10, 0, .5, 62, 94); n = LOW ? 7 : 13; for(i=0; i<n; i++){ a = i/(n - 1)*Math.PI; for(j=0; j<6; j++){ var u = j/6*1.45, w = (j + 1)/6*1.45; M.stick([Math.cos(a)*Math.cos(u)*119, 50 + Math.sin(u)*63, -6 + Math.sin(a)*Math.cos(u)*95], [Math.cos(a)*Math.cos(w)*119, 50 + Math.sin(w)*63, -6 + Math.sin(a)*Math.cos(w)*95], 2.6, '#ffc0cc'); } M.stick([Math.cos(a)*100, 24, Math.sin(a)*82], [Math.cos(a)*100, 52, Math.sin(a)*82], 1.8, '#c9566f'); }
-    M.rbox(-24, 24, 0, 50, 66, 122, 8, M.col('#c9566f')); port(M, 0, 25, 123, 17, '#fff0c0'); M.em = 1; M.ball(0, 122, 20, 13, '#fff6ea', 14, 9); M.em = 0; for(i=0; i<l*3; i++){ a = Math.PI*(.12 + i/(l*3)*.8); x = Math.cos(a)*126; z = Math.sin(a)*108; M.stick([x, 0, z], [x, 44, z], 1.2, '#8a5a34'); M.em = 1; M.ball(x, 47, z, 5, ['#ffd98a', '#ffb0c8', '#bff0ff'][i % 3], 9, 6); M.em = 0; } }
+    M.rbox(-24, 24, 0, 50, 66, 122, 8, M.col('#c9566f')); entry(M, 122, '#ffe3ec'); M.em = 1; M.ball(0, 122, 20, 13, '#fff6ea', 14, 9); M.em = 0; for(i=0; i<l*3; i++){ a = Math.PI*(.12 + i/(l*3)*.8); x = Math.cos(a)*126; z = Math.sin(a)*108; M.stick([x, 0, z], [x, 44, z], 1.2, '#8a5a34'); M.em = 1; M.ball(x, 47, z, 5, ['#ffd98a', '#ffb0c8', '#bff0ff'][i % 3], 9, 6); M.em = 0; } }
   // the computers: white tanks with blue rings, cold water in, warm water out
-  else if(k.indexOf('reef:d') === 0){ for(i=0; i<l; i++){ var ty = [40, 40, 104, 104][i], tz = [20, -56, -18, -84][i]; tank(M, -128, 128, ty, tz, 34, '#eef4f8'); M.em = 1; for(j=0; j<5; j++) band(M, -84 + j*42, ty, tz, 35.2, j % 2 ? '#7fe6ff' : '#4fb0ff'); M.em = 0; [-92, 92].forEach(function(q){ M.box(q - 7, q + 7, 0, ty - 26, tz - 20, tz + 20, '#7d8a94'); }); } M.rbox(-24, 24, 0, 50, 40, 100, 8, M.col('#3f7dc0')); port(M, 0, 25, 101, 17, '#dff8ff'); [-70, 70].forEach(function(q){ port(M, q, 42, 53, 9, '#7fe6ff'); }); M.stick([128, 40, 20], [168, 40, 20], 6, '#3fa0e0'); M.stick([168, 40, 20], [168, 0, 20], 6, '#3fa0e0'); M.stick([-128, 40, 20], [-160, 40, 20], 6, '#ff9a4c'); M.stick([-160, 40, 20], [-160, 5, 20], 6, '#ff9a4c'); }
+  else if(k.indexOf('reef:d') === 0){ for(i=0; i<l; i++){ var ty = [40, 40, 104, 104][i], tz = [20, -56, -18, -84][i]; tank(M, -128, 128, ty, tz, 34, '#eef4f8'); M.em = 1; for(j=0; j<5; j++) band(M, -84 + j*42, ty, tz, 35.2, j % 2 ? '#7fe6ff' : '#4fb0ff'); M.em = 0; [-92, 92].forEach(function(q){ M.box(q - 7, q + 7, 0, ty - 26, tz - 20, tz + 20, '#7d8a94'); }); } M.rbox(-24, 24, 0, 50, 40, 100, 8, M.col('#3f7dc0')); entry(M, 100, '#dff8ff'); [-70, 70].forEach(function(q){ port(M, q, 42, 53, 9, '#7fe6ff'); }); M.stick([128, 40, 20], [168, 40, 20], 6, '#3fa0e0'); M.stick([168, 40, 20], [168, 0, 20], 6, '#3fa0e0'); M.stick([-128, 40, 20], [-160, 40, 20], 6, '#ff9a4c'); M.stick([-160, 40, 20], [-160, 5, 20], 6, '#ff9a4c'); }
   else if(k === 'reef:manatee'){ M.hull([[-30, -3, 3, 2], [-20, -8, 7, 7], [-4, -12, 11, 12], [12, -11, 10, 11], [22, -8, 8, 8], [30, -7, 4, 6.4], [35, -5, 1, 4.4]], '#8d969a', .8); M.ball(-38, 0, 0, 12, '#838c90', 14, 7, 0, 1, 1.8, 11); M.ball(34, -3.6, 0, 4.6, '#9aa3a6', 10, 7, 0, 1, 4, 5); [-1, 1].forEach(function(q){ M.ball(9, -9, q*14, 7, '#838c90', 10, 6, 0, 1, 2, 4.4); M.ball(27.6, 2, q*6, 1, '#17202a', 7, 5); M.ball(38, -2.6, q*1.7, .6, '#4a5256', 6, 4); }); }
   else if(k === 'reef:clam'){ M.ball(0, 4, 0, 24, '#ffb7c8', 16, 8, .5, 1, 8, 20); M.at(-6, 0, 0); for(i=0; i<7; i++){ a = (i - 3)*.3; M.stick([-4, 5, 0], [-12, 30 - Math.abs(i - 3)*2, Math.sin(a)*24], 4.4, i % 2 ? '#ff9ab4' : '#ffb7c8'); } M.off(); M.em = 1; M.ball(5, 8, 0, 5, '#fff6ea', 12, 8); M.em = 0; }
   else if(k === 'reef:tail'){ M.lathe(0, 0, [[.4, -11], [1.4, -7], [2.5, -2], [3, 2], [3.35, 6], [3.3, 9]], {s:0}, 12); [0, 3, 6].forEach(function(q){ M.lathe(0, 0, [[2.75 + q*.09, q - .3], [2.95 + q*.09, q + .3]], {s:0, k:[1.25, 1.25, 1.25]}, 12); }); [-1, 1].forEach(function(q){ M.tri([0, -9, 0], [-1, -15, q*9], [0, -13.4, q*1.2], [1, 0, 0], M.col({s:0, k:[1.15, 1.15, 1.15]})); M.tri([0, -8, 0], [-1, -12, q*7], [-1, -15, q*9], [1, 0, 0], M.col({s:0, k:[1.15, 1.15, 1.15]})); }); }
@@ -433,7 +452,7 @@ function outside(M){
   // paths
   M.flat(360, 352, 1180, 46, '#efe5c4', .5); [[420, 268, 90], [950, 270, 90], [1480, 272, 88]].forEach(function(q){ M.flat(q[0] - 24, q[1], 48, q[2], '#efe5c4', .55); }); M.flat(926, 390, 48, 160, '#efe5c4', .55); M.disc(950, 560, 62, '#efe5c4', .6, 26, 52); M.disc(PAD[0], PAD[1], 52, '#7d8a94', .6, 24, 44); M.disc(PAD[0], PAD[1], 42, '#ffcf3f', .8, 24, 35); M.disc(PAD[0], PAD[1], 36, '#7d8a94', 1, 24, 30);
   // the warm pipe: from the computers past the kitchen to the hotel pool and the kelp garden
-  [[1320, 195, 1320, 272], [1320, 272, 1090, 272], [1090, 272, 1070, 328], [1070, 328, 830, 328], [830, 328, 800, 272], [800, 272, 540, 272], [540, 272, 500, 262], [540, 272, 556, 328], [556, 328, 284, 328], [284, 328, 262, 470]].forEach(function(q){ M.stick([q[0], 5, q[1]], [q[2], 5, q[3]], 4.6, '#ff9a4c'); M.ball(q[2], 5, q[3], 5.4, '#e07a2c', 8, 6); }); M.stick([1648, 5, 195], [1770, 5, 60], 5, '#3fa0e0');
+  [[1320, 195, 1320, 272], [1320, 272, 1090, 272], [1090, 272, 1070, 328], [1070, 328, 986, 328], [914, 328, 830, 328], [830, 328, 800, 272], [800, 272, 540, 272], [540, 272, 500, 262], [540, 272, 556, 328], [556, 328, 456, 328], [384, 328, 284, 328], [284, 328, 262, 470]].forEach(function(q){ M.stick([q[0], 5, q[1]], [q[2], 5, q[3]], 4.6, '#ff9a4c'); M.ball(q[2], 5, q[3], 5.4, '#e07a2c', 8, 6); }); M.stick([1648, 5, 195], [1770, 5, 60], 5, '#3fa0e0');
   [[540, 420], [700, 420], [820, 420], [1170, 420], [1320, 420], [1560, 420], [520, 330], [360, 330], [860, 640], [1040, 640], [1380, 520], [600, 560]].forEach(function(p, i){ if(LOW && i > 7) return; lamp(M, p[0], p[1], 40 + i % 3*6); });
   // turbines that turn in the tide
   [[1770, 190], [1690, 110], [1850, 60]].forEach(function(p){ M.cone(p[0], 0, 112, p[1], 6, 3.6, '#eef3f6', 12); M.cone(p[0], 0, 6, p[1], 16, 12, '#7d8a94', 14); M.box(p[0] - 5, p[0] + 5, 106, 118, p[1] - 10, p[1] + 6, '#eef3f6'); });
@@ -468,7 +487,7 @@ function inside(M, r){
 function tower(S_, F, p){
   var x = p.x + p.w/2, z = p.y + p.h/2, i, a; F.disc(x, z, 44, '#d9dee2', .4, 24); S_.cone(x, 0, 7, z, 36, 34, '#2f8f8a', 20); S_.cone(x, 7, 52, z, 27, 27, '#a9e2f2', 20); for(i=0; i<8; i++){ a = i/8*TAU; S_.stick([x + Math.cos(a)*28, 7, z + Math.sin(a)*28], [x + Math.cos(a)*28, 52, z + Math.sin(a)*28], 1.3, '#c9a25a'); } S_.cone(x, 52, 58, z, 33, 33, '#c9a25a', 20); S_.ball(x, 58, z, 30, '#ff7a5c', 16, 8, 0, .5, 22); S_.em = 2; S_.ball(x, 84, z, 7, '#ffd98a', 10, 7); S_.em = 0; S_.box(x - 11, x + 11, 6, 40, z - 29, z - 26, '#12405c'); S_.box(x - 3, x + 3, 0, 5, p.y - 8, z - 30, '#d9dee2');
 }
-API.station = station; API.spring = spring; API.go = go; API.close = close; API.tick = tick; API.draw = draw; API.down = down; API.A = A_; API.B = function(){ return true; }; API.bar = bar; API.mesh = mesh; API.tower = tower; API.name = NAME;
+API.station = station; API.swim = swim; API.spring = spring; API.go = go; API.close = close; API.tick = tick; API.draw = draw; API.down = down; API.A = A_; API.B = function(){ return true; }; API.bar = bar; API.mesh = mesh; API.tower = tower; API.name = NAME;
 API.here = function(){ if(!S) return 0; var m = S.me; return [Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), Math.round(m.h), S.sub ? 1 : S.sit && !S.sit.bed ? 2 : 0, 0]; };
 API.together = function(){ return !!Object.keys(pals).length; };
 API.sound = function(){ return S ? {room:S.room, v:S.sub ? Math.abs(S.sub.v)/235 : 0, sub:!!S.sub, night:S.night, lift:!!S.lift} : null; };

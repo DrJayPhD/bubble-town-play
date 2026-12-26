@@ -272,7 +272,7 @@ function steer(D, v, dt, maxV){
   D.steer = lerp(D.steer || 0, side, Math.min(1, dt*10));
   if(gas > .12){ tgt = gas*maxV*(1 - .42*clamp((Math.abs(side) - .45)/.5, 0, 1)); /* slower around a corner, by itself */ rate = D.v < 0 ? 5 : D.help && D.v > tgt*1.06 ? 4.5 : 1.5; D.brake = rate === 4.5 ? 1 : 0; } else if(gas < -.15){ if(D.v > 6){ tgt = 0; rate = 5; D.brake = 1; } else { tgt = -75; rate = 1.6; D.brake = 0; } } else { tgt = 0; rate = 1.7; D.brake = D.v > 30 ? 1 : 0; }
   D.v = lerp(D.v, tgt, Math.min(1, dt*rate)); if(!gas && Math.abs(D.v) < 3) D.v = 0;
-  D.a += Math.sign(D.steer)*Math.pow(Math.abs(D.steer), 1.4)*dt*(3.5 - Math.min(1.6, Math.abs(D.v)/210))*clamp(D.v/50, -1, 1);      // a small turning circle: she stays in her lane around a corner
+  D.a += Math.sign(D.steer)*Math.pow(Math.abs(D.steer), 1.4)*dt*(3.5 - Math.min(1.6, Math.abs(D.v)/210))*clamp(D.v/50, -1, 1)*Math.min(1, 420/Math.max(1, Math.abs(D.v)));      // a small turning circle: she stays in her lane around a corner
   // a little help: with the wheel nearly straight the car lines itself up with the road, and for the littlest driver it finds the lane too
   // and finds the middle of the lane. Turning the wheel far always wins
   if(Math.abs(side) < .62 && D.v > 25){ var r = roadAt(D.x, D.y, 16); d = heading(D); if(r && !r.stub && r.hor === (d[0] !== 0)){ var da = wrapA(Math.atan2(d[1], d[0]) - D.a), easy = save.mode === 'easy', s = r.hor ? (D.y - r.y1)*d[0] : -(D.x - r.x1)*d[1];
@@ -430,7 +430,7 @@ function parts(kind, L){
   return P;
 }
 var solids_ = null;
-function solids(){ if(solids_) return solids_; solids_ = []; each(city().lots, function(k, id){ parts(k, LOTS[id]).forEach(function(p){ if(p.s) solids_.push({x:p.x, y:p.y, w:p.w, h:p.h}); }); }); return solids_; }
+function solids(){ if(solids_) return solids_; solids_ = []; each(city().lots, function(k, id){ parts(k, LOTS[id]).forEach(function(p){ if(p.s) solids_.push({x:p.x, y:p.y, w:p.w, h:p.h, top:p.t === 'flat' && p.z1 > 18 && p.z1 < 80 ? p.z1 + (p.r !== p.c ? 5 : 0) : 0}); }); }); return solids_; }
 function stadium(){ var r = null; each(city().lots, function(k, id){ if(k === 'stadium') r = LOTS[id]; }); return r; }
 
 /* trees, never on a road, a building or a lot */

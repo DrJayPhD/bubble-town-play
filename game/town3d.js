@@ -281,7 +281,7 @@ function makeWorld(){
   [-1, 1].forEach(function(s){ S.at(City.SCHOOL_X + s*26, 800 + s*49, s > 0 ? Math.PI : 0); S.cone(0, 0, 40, 0, 1.3, 1.3, '#8d98a2', 6, 0); S.stick([-1,33,0],[-1,51,0],6.4,'#c8f03a'); S.off(); labels.push({x:City.SCHOOL_X + s*26, y:800 + s*49, h:42, t:'🚸', m:420, plain:1}); });
 
   if(window.Train) Train.world(F, S, xm, LOW, trees, labels);
-  if(window.Wild) Wild.world(F, S, xm); if(window.Holi) Holi.world(F, S, labels, lampsAt, trees); if(window.Hwy) Hwy.world(S, labels);
+  if(window.Wild) Wild.world(F, S, xm, labels); if(window.Holi) Holi.world(F, S, labels, lampsAt, trees); if(window.Hwy) Hwy.world(S, labels);
 
   /* ---- hills far away, and the sky ---- */
   for(i=0; i<16; i++) S.ball(-900 + i*380, -60, -1400 - (i % 3)*170, 390 + (i*53) % 160, xm ? ['#dfeaf2', '#cfdfe9'][i % 2] : ['#7fb98a', '#6aa97c'][i % 2], 9, 4, 0, .5, 210 + (i*67) % 130, 220);
@@ -430,14 +430,14 @@ function thing(k){
 
 /* ============================ CAMERA ============================ */
 var cam = {x:0, y:0, h:60, yaw:0, pit:0, set:0}, V = new Float32Array(16), tanV = .55, tanH = .8, cf, cr, cu, dk = 0;
-function solidAt(x, y, h){ var L = SOLID(), i, s; for(i=0; i<L.length; i++){ s = L[i]; if(s.id === 'park' || s.low) continue; if(x > s.x - 9 && x < s.x + s.w + 9 && y > s.y - 9 && y < s.y + s.h + 9) return h < (s.id === 'church' ? 110 : 82); } return false; }
+function solidAt(x, y, h){ var L = SOLID(), i, s; for(i=0; i<L.length; i++){ s = L[i]; if(s.id === 'park' || s.low || s.top && h > s.top + 6) continue; if(x > s.x - 9 && x < s.x + s.w + 9 && y > s.y - 9 && y < s.y + s.h + 9) return h < (s.id === 'church' ? 110 : 82); } return false; }
 function place(dt){
   var D = dv2, F = D.foot, v = City.view(), big_ = D.veh ? 1.5 : 1, yaw, ex, ey, eh, pit, k = Math.min(1, dt*(F ? 5 : 4.2));
   tanV = Math.max(.52, .5*VH/VW); if(VH > VW) tanV = Math.min(.82, tanV); tanH = tanV*VW/VH;
   if(v === 'up'){ yaw = -Math.PI/2; var hh = D.placing ? 620 : 400; ex = D.x; ey = D.y + hh*.62; eh = hh; pit = -Math.atan2(hh, hh*.62) + .02; }
   else if(v === 'fp'){ var sit = F ? 0 : 3; yaw = F ? F.look : D.a; ex = D.x + Math.cos(yaw)*sit + Math.sin(yaw)*(F ? 0 : 5); ey = D.y + Math.sin(yaw)*sit - Math.cos(yaw)*(F ? 0 : 5); eh = F ? 19.5 + F.h + (F.ride ? 3 : 0) + (D.v > 20 && !F.ride ? Math.sin(F.ph*11)*.7 : 0) : (D.veh ? 29 : 21) + (D.h || 0) + (FEEL.me ? FEEL.me.b : 0); pit = F ? -.03 : -.075; }
-  else { if(!cam.set) cam.yaw = F ? F.look : D.a; var want = F ? F.look : D.a; cam.yaw += wrapA(want - cam.yaw)*(F ? 1 : k); yaw = cam.yaw; var back = F ? 78 : 104*big_, up = F ? 42 + F.h*.6 : 55*big_ + (D.h || 0)*.45; if(D.v < -20) back *= 1.05;
-    ex = D.x - Math.cos(yaw)*back; ey = D.y - Math.sin(yaw)*back; cam.up = lerp(cam.up || up, solidAt(ex, ey, up) || solidAt(D.x - Math.cos(yaw)*back*.55, D.y - Math.sin(yaw)*back*.55, up*.7) ? 170 : up, Math.min(1, dt*4)); eh = cam.up; pit = -Math.atan2(eh - (F ? 24 + F.h : 20 + (D.h || 0)*.6), back + (F ? 14 : 55)); }
+  else { if(!cam.set) cam.yaw = F ? F.look : D.a; var want = F ? F.look : D.a; cam.yaw += wrapA(want - cam.yaw)*(F ? 1 : k); yaw = cam.yaw; var back = F ? 78 : 104*big_, up = F ? 42 + F.h*(F.roof ? 1 : .6) : 55*big_ + (D.h || 0)*(D.roof ? 1 : .45); if(D.v < -20) back *= 1.05;
+    ex = D.x - Math.cos(yaw)*back; ey = D.y - Math.sin(yaw)*back; cam.up = lerp(cam.up || up, solidAt(ex, ey, up) || solidAt(D.x - Math.cos(yaw)*back*.55, D.y - Math.sin(yaw)*back*.55, up*.7) ? 170 : up, Math.min(1, dt*4)); eh = cam.up; pit = -Math.atan2(eh - (F ? 24 + F.h : 20 + (D.h || 0)*(D.roof ? 1 : .6)), back + (F ? 14 : 55)); }
   if(D.work !== undefined && v !== 'up'){ var bk = solidAt(D.x, D.y + 120, 40) || solidAt(D.x, D.y + 70, 40); if(bk && !solidAt(D.x, D.y - 110, 40)){ yaw = Math.PI/2; ex = D.x - 6; ey = D.y - 118; eh = 66; pit = -.36; } else { yaw = -Math.PI/2; ex = D.x + 6; ey = D.y + (bk ? 60 : 120); eh = bk ? 190 : 58; pit = bk ? -1.2 : -.32; } }         // selling: look at the front of the stand, and the customers
   if(window.Play && Play.on && v !== 'up'){ var pc = Play.cam(tanV); if(pc){ airCam(pc); return; } }
   if(window.Train){ if(Train.on){ var tc = Train.cam(tanV); if(tc){ airCam(tc); return; } } else if(F && v !== 'up') eh += Train.up(D.x, D.y); }
@@ -484,6 +484,7 @@ function scene_(t, dt){
   light(t, .55); sc.cars.forEach(function(c){ if(near(c.x, c.y, far)) put(B, c.x, c.y, 0, c.a, 33*CAR); });
   if(dk > .03){ gl.blendFunc(gl.SRC_ALPHA, gl.ONE); colors(['#ffcf7a']); light(t, dk*.42); lampsAt.forEach(function(l){ if(near(l[0], l[1], 1500)) put(B, l[0], l[1], 0, 0, 88); }); light(t, dk*.5); sc.cars.forEach(function(c){ if(near(c.x, c.y, 1000)) put(B, c.x + Math.cos(c.a)*64, c.y + Math.sin(c.a)*64, 0, 0, 46); }); }
   gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); light(t); colors([lo, hi]); put(world.S, 0, 0, 0);
+  var rf = D.foot ? D.foot.roof : D.roof; if(rf){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); colors(['#101a28']); light(t, .5); put(B, D.x, D.y, rf.top + .5, D.a, D.foot ? 9 : 33*CAR); gl.depthMask(true); gl.disable(gl.BLEND); light(t); }
   // trees step aside when they are between you and the camera
   var TR = thing(xm ? 'tree1' : 'tree0'), vx = D.x - cam.x, vy = D.y - cam.y, vv = vx*vx + vy*vy || 1, up = City.view() === 'up'; trees.forEach(function(q){ if(!near(q[0], q[1], LOW ? 1100 : 2400)) return; if(!up){ var u = clamp(((q[0] - cam.x)*vx + (q[1] - cam.y)*vy)/vv, 0, 1), d = Math.hypot(cam.x + vx*u - q[0], cam.y + vy*u - q[1]); if(d < 31*q[2] && u < .93) return; } put(TR, q[0], q[1], 0, q[0], q[2]); });
   // the garage door, and a building going up

@@ -108,7 +108,7 @@ function big(p, ic){ p.appendChild(el('span', 'big', ic)); }
 function sub(p, t){ p.appendChild(el('span', 'cost', t)); }
 function dist(a, b, c, d){ return Math.hypot(a - c, b - d); }
 /* the park stops cars but not people */
-function inSolid(x, y, m, up){ return SOLID().some(function(h){ return h.id !== 'park' && !(up > 13 && h.low) && x > h.x - m && x < h.x + h.w + m && y > h.y - m && y < h.y + h.h + m; }); }
+function inSolid(x, y, m, up){ return SOLID().some(function(h){ return h.id !== 'park' && !(up > 13 && h.low) && !(h.top && up > h.top - 10) && x > h.x - m && x < h.x + h.w + m && y > h.y - m && y < h.y + h.h + m; }); }
 function say(o, txt, t){ o.say = txt; o.sayT = t || 2.4; }
 function pop(x, y, txt, c){ fx.push({k:'t', x:x, y:y, txt:txt, c:c || '#fff', t:0, life:1.4}); }
 function puff(x, y, n, c, h){ for(var i=0; i<(LOW ? n/2 : n); i++){ var a = Math.random()*TAU, s = 20 + Math.random()*90; fx.push({k:'p', x:x, y:y, h:h || 8, vx:Math.cos(a)*s, vy:Math.sin(a)*s*.6, vh:40 + Math.random()*90, c:Array.isArray(c) ? pick(c) : c, r:2 + Math.random()*3, t:0, life:.5 + Math.random()*.6}); } }
@@ -188,7 +188,7 @@ function pedTick(p, dt, D){
   // nobody ever gets bumped: they hop out of the way
   var d = dist(p.x, p.y, D.x, D.y);
   // only somebody in the way of the car, not everybody on the sidewalk beside it
-  if(!D.foot && !(D.j > 14) && d < 62 && Math.abs(D.v) > 50 && p.h === 0 && ((p.x - D.x)*Math.cos(D.a) + (p.y - D.y)*Math.sin(D.a))*(D.v > 0 ? 1 : -1) > -10 && Math.abs((p.y - D.y)*Math.cos(D.a) - (p.x - D.x)*Math.sin(D.a)) < 17){
+  if(!D.foot && !(D.h > 14) && d < 62 && Math.abs(D.v) > 50 && p.h === 0 && ((p.x - D.x)*Math.cos(D.a) + (p.y - D.y)*Math.sin(D.a))*(D.v > 0 ? 1 : -1) > -10 && Math.abs((p.y - D.y)*Math.cos(D.a) - (p.x - D.x)*Math.sin(D.a)) < 17){
     var s = (p.x - D.x)*-Math.sin(D.a) + (p.y - D.y)*Math.cos(D.a) >= 0 ? 1 : -1;
     p.vh = 170; p.h = .1; say(p, pick(['Whoa!', 'Hop!', 'Careful!']), 1.2);
     if(atFault(p, D)){ p.dvx = -Math.sin(D.a)*s*260; p.dvy = Math.cos(D.a)*s*260; D.v *= .55; City.bumped(); } else { p.dvx = -Math.sin(D.a)*s*110; p.dvy = Math.cos(D.a)*s*110; }
@@ -294,7 +294,7 @@ function trafficTick(c, dt, D){
   c.brake = want < c.v - 8 || c.v < 4; if(d < 4){ c.q.shift(); if(c.tn && dist(c.x, c.y, c.tn.x, c.tn.y) < 140 && !c.q.length){ c.tn = null; c.turn = ''; } }
   // your car and theirs: a soft bump, never a crash
   if(!D.foot){ var p2 = carPos(c), ex = p2[0] - D.x, ey = p2[1] - D.y, ca = Math.cos(D.a), sa = Math.sin(D.a), fw = ex*ca + ey*sa, sd = -ex*sa + ey*ca;      // how far ahead of her it is, and how far to the side
-    if(Math.abs(fw) < 48 && Math.abs(sd) < 21 && !(!D.foot && D.j > 18)){ if(Math.abs(fw) > 29){ if(D.v*fw > 0){ if(Math.abs(D.v) > 90){ Audio_.thud(); pop(D.x, D.y - 30, 'Oops! Sorry!'); } D.v = 0; } if(fw > 0 && Math.abs(fw) < 45){ var bx = D.x - ca*20*dt, by = D.y - sa*20*dt; if(!inSolid(bx, by, 12)){ D.x = bx; D.y = by; } } }
+    if(Math.abs(fw) < 48 && Math.abs(sd) < 21 && !(!D.foot && D.h > 18)){ if(Math.abs(fw) > 29){ if(D.v*fw > 0){ if(Math.abs(D.v) > 90){ Audio_.thud(); pop(D.x, D.y - 30, 'Oops! Sorry!'); } D.v = 0; } if(fw > 0 && Math.abs(fw) < 45){ var bx = D.x - ca*20*dt, by = D.y - sa*20*dt; if(!inSolid(bx, by, 12)){ D.x = bx; D.y = by; } } }
       else { var sg = sd > 0 ? 1 : -1, qx = D.x + sa*sg*50*dt, qy = D.y - ca*sg*50*dt; D.v *= .96; if(!inSolid(qx, qy, 12)){ D.x = qx; D.y = qy; } } } }
 }
 function drawCar(g, x, y, c, z, t){ z *= .8;      // small enough for the lanes, like in 3D
@@ -371,7 +371,9 @@ function ornTick(D){
 function getOut(){
   var D = dv2, s, i, o = null;
   for(i=0; i<8 && !o; i++){ s = D.a + Math.PI/2 + i*Math.PI/4; var x = D.x + Math.cos(s)*38, y = D.y + Math.sin(s)*38; if(!inSolid(x, y, 8)) o = [x, y]; }
-  D.foot = {car:{x:D.x, y:D.y, a:D.a}, h:0, vh:0, j:0, ph:0}; if(o){ D.x = o[0]; D.y = o[1]; } else { D.x = 570; D.y = 346; }   // in the garage: step out onto the driveway
+  var up_ = D.roof && !D.j ? D.roof : null; D.foot = {car:{x:D.x, y:D.y, a:D.a, h:up_ ? up_.top : 0}, h:up_ ? up_.top : 0, vh:0, j:0, ph:0, roof:up_};
+  if(up_){ for(i=0, o=null; i<8 && !o; i++){ s = D.a + Math.PI/2 + i*Math.PI/4; x = D.x + Math.cos(s)*26; y = D.y + Math.sin(s)*26; if(Wild.roof(x, y, up_.top)) o = [x, y]; } if(!o) o = [D.x, D.y]; }
+  D.roof = null; if(o){ D.x = o[0]; D.y = o[1]; } else { D.x = 570; D.y = 346; }   // in the garage: step out onto the driveway
   D.v = 0; D.auto = D.goal = null; pads(); Audio_.thud(); remember('walk', '👟', 'I got out of the car and explored the town');
   if(!lf().hint){ lf().hint = 1; toast('Tap JUMP three times for a triple jump!'); }
 }
@@ -379,11 +381,11 @@ function mount(k){
   var F = dv2.foot; if(!F) return; F.ride = k; pads(); Audio_.pop();
   if(k === 'bike'){ bell(); toast('🚲 Ring ring! Ride in the green lane'); remember('bike', '🚲', 'I rode my bicycle around town'); }
 }
-function getIn(){ var D = dv2, c = D.foot.car; D.x = c.x; D.y = c.y; D.a = c.a; D.foot = null; D.v = 0; D.auto = D.goal = null; pads(); Audio_.thud(); Amb.starter(); }
+function getIn(){ var D = dv2, c = D.foot.car; D.x = c.x; D.y = c.y; D.a = c.a; D.foot = null; D.h = D.g0 = c.h || 0; D.vh = D.j = D.hops = 0; D.v = 0; D.auto = D.goal = null; pads(); Audio_.thud(); Amb.starter(); }
 function callCar(){
   var D = dv2, c = D.foot.car, best = null, bd = 1e9;
   ROADS.forEach(function(r){ var px = clamp(D.x, Math.min(r.x1, r.x2), Math.max(r.x1, r.x2)), py = clamp(D.y, Math.min(r.y1, r.y2), Math.max(r.y1, r.y2)), d = dist(D.x, D.y, px, py); if(r.name && d < bd){ bd = d; best = [px, py, r]; } });
-  c.a = best[2].y1 === best[2].y2 ? 0 : Math.PI/2; c.x = best[0] + (c.a ? -City.lane(best[2], 1) : 0); c.y = best[1] + (c.a ? 0 : City.lane(best[2], 1)); puff(c.x, c.y, 16, '#fff'); Garage.honk(1); toast('🚗 Beep beep! Here I am');
+  c.h = 0; c.a = best[2].y1 === best[2].y2 ? 0 : Math.PI/2; c.x = best[0] + (c.a ? -City.lane(best[2], 1) : 0); c.y = best[1] + (c.a ? 0 : City.lane(best[2], 1)); puff(c.x, c.y, 16, '#fff'); Garage.honk(1); toast('🚗 Beep beep! Here I am');
 }
 function footTick(dt){
   var D = dv2, F = D && D.foot; if(!F) return false;
@@ -399,11 +401,12 @@ function footTick(dt){
   D.v = lerp(D.v, sp, Math.min(1, dt*(F.ride === 'bike' ? 4 : 10))); if(D.v < 4 && !sp) D.v = 0;      // a bicycle rolls a little
   if(D.v){
     var RR = window.Train, nx = clamp(D.x + Math.cos(D.a)*D.v*dt, window.Wild ? Wild.EDGE[0] : RR ? RR.x0 : 20, window.Wild ? Wild.EDGE[2] : TOWN.w - 20), ny = clamp(D.y + Math.sin(D.a)*D.v*dt, window.Wild ? Wild.EDGE[1] : -30, RR && (D.y > 1490 || RR.pier(nx, 1500)) ? 1677 : 1490), hit = 0; if(RR && (D.y > 1490 || ny > 1490)){ if(!RR.pier(nx, D.y) && D.y > 1490){ nx = D.x; hit++; } if(!RR.pier(nx, ny) && ny > 1490){ ny = D.y; hit++; } } footRules(D);
-    if(inSolid(D.x, D.y, 5) || !inSolid(nx, D.y, 5, F.h)) D.x = nx; else hit++; if(inSolid(D.x, D.y, 5) || !inSolid(D.x, ny, 5, F.h)) D.y = ny; else hit++;
+    if(inSolid(D.x, D.y, 5, F.h) || !inSolid(nx, D.y, 5, F.h)) D.x = nx; else hit++; if(inSolid(D.x, D.y, 5, F.h) || !inSolid(D.x, ny, 5, F.h)) D.y = ny; else hit++;
     if(hit && D.goal && (F.stuck = (F.stuck || 0) + dt) > .6){ D.goal = null; F.stuck = 0; }
     if(Math.abs(Math.cos(D.a)) > .2) F.dir = Math.cos(D.a) > 0 ? 1 : -1; F.back = Math.sin(D.a) < -.8;
   }
-  if(F.h > 0 || F.vh){ F.vh -= 620*dt; F.h += F.vh*dt; if(F.h <= 0){ F.h = F.vh = 0; F.j = 0; puff(D.x, D.y, 5, holiday() ? '#fff' : '#e8d7a8', 1); } }
+  var rf = window.Wild && F.h > 7 ? Wild.roof(D.x, D.y, F.h) : null, fl = rf ? rf.top : 0;       // a flat roof is a floor too
+  if(F.h !== fl || F.vh){ F.vh -= 620*dt; F.h += F.vh*dt; if(F.h <= fl){ F.h = fl; F.vh = 0; F.j = 0; if(rf && F.roof !== rf) Wild.onTop(rf); F.roof = rf; puff(D.x, D.y, 5, holiday() ? '#fff' : '#e8d7a8', fl + 1); } } if(!rf) F.roof = null;
   D.park = D.x > GARAGE.x1 - 30 && D.x < GARAGE.x2 + 30 && D.y > GARAGE.y1 && D.y < GARAGE.y2 + 50 ? 'garage' : D.x > 1990 && D.x < 2130 && D.y > 1400 ? 'lot' : null;
   townTick(D, dt); Life.tick(dt); if(dv2) driveBar();
   return true;
@@ -1149,7 +1152,7 @@ function scene3(t){
   if(window.Park) Park.cars().forEach(function(c){ C.push(c); });
   if(!parade) cars.forEach(function(c){ var p = carPos(c); C.push({x:p[0], y:p[1], a:c.a, kind:c.kind === 'car' && xm && c.col === '#d9534f' ? 'tree' : c.kind, col:c.col, brake:c.brake, sig:c.sig || (c.pass > .5 ? 'l' : '')}); });
   else for(i=0; i<PN; i++){ var q = paradeAt(i); if(!q) continue; if(q[3] === 'float'){ C.push({x:q[0], y:q[1], a:q[2], kind:['ice', 'bus', 'fire'][Math.floor(i/5) % 3], col:'#fff'}); if(i > PN - 5 && xm) man(q[0], q[1], 33, q[2] - Math.PI/2, SANTA, {ph:t, wave:1}); } else man(q[0], q[1], Math.abs(Math.sin(t*6 + i))*3, q[2], peds[i % peds.length], {ph:t + i, mv:parade.t > PWAIT ? 1 : 0, wave:1}); }
-  var mine_ = D.foot ? D.foot.car : D; if(window.Cop) Cop.scene(man, C, t); if(window.Times) Times.scene(O, t); if(window.Train) Train.scene(man, t); if(!(D.foot && !D.veh && window.Cop && Cop.mineGone())) C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || (window.Garage ? Garage.kind() : 'car'), col:window.Garage ? Garage.color() : SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot, h:D.foot ? 0 : D.h || 0, j:D.foot ? 0 : D.j || 0, rough:D.foot ? 0 : D.rough || 0, st:D.foot ? 0 : (D.steer || 0)*.5});
+  var mine_ = D.foot ? D.foot.car : D; if(window.Cop) Cop.scene(man, C, t); if(window.Times) Times.scene(O, t); if(window.Train) Train.scene(man, t); if(!(D.foot && !D.veh && window.Cop && Cop.mineGone())) C.push({x:mine_.x, y:mine_.y, a:mine_.a, kind:D.veh || (window.Garage ? Garage.kind() : 'car'), col:window.Garage ? Garage.color() : SUITS[save.suit], brake:!D.foot && D.brake, sig:D.foot ? '' : D.blink, me:!D.foot, h:D.foot ? mine_.h || 0 : D.h || 0, j:D.foot ? 0 : D.j || 0, rough:D.foot ? 0 : D.rough || 0, st:D.foot ? 0 : (D.steer || 0)*.5});
   if(window.Play) Play.people(man, t);
   if(D.foot && !(window.Play && Play.on) && D.work === undefined && (window.Train && Train.on ? Train.view() !== 0 : v !== 'fp')) man(D.x, D.y, D.foot.h + (window.Train ? Train.up(D.x, D.y) : 0), v === 'fp' ? D.foot.look : D.a, me(), {ph:D.foot.ph, mv:D.v > 10 && D.foot.ride !== 'scoot', ride:D.foot.ride, wave:D.foot.wave > D.t, me:1});
   if(Net.st === 'on') peerList().forEach(function(pp){ var f = pp.s; if(f.sc !== 'drive' || f.fx === null || f.ga || f.ik || f.rk || f.rf || (window.Play && f.py) || (window.Train && Train.friend(f))) return; if(f.wk) man(f.fx, f.fy, f.jh || 0, f.fh, look3(f), {ph:t, ride:f.rd || '', mv:Math.abs(f.x - f.fx) + Math.abs(f.y - f.fy) > 2}); else C.push({x:f.fx, y:f.fy, h:f.jh || 0, j:f.jh || 0, a:f.fh, kind:window.Garage && Garage.CARS[f.vk] ? f.vk : 'car', col:/^#[0-9a-f]{6}$/i.test(f.vc) ? f.vc : SUITS[f.su] || SUITS[0]}); }); if(window.Garage) C.push.apply(C, Garage.onShow());
