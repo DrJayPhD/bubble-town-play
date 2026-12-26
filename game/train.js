@@ -54,14 +54,35 @@ var LEG = ST.map(function(q, i){ var d = mod(ST[(i + 1) % 3].s - q.s, LEN), ta =
 function now_(){ return Date.now()/1000 + shift; }
 /* how far train i has gone at time T. It only grows. leg: which station it left (or stands at) */
 function run(i, T){
-  T += i*LOOP/2; var n = Math.floor(T/LOOP), u = T - n*LOOP, d = ST[0].s, k, l, m; for(k=0; k<3; k++){ l = LEG[k]; if(u < STAY) return {s:n*LEN + d, st:k, leg:k, left:STAY - u, v:0, k:0};
-    u -= STAY; if(u < l.t){ m = u < l.ta ? ACC*u*u/2 : u > l.t - l.ta ? l.d - ACC*(l.t - u)*(l.t - u)/2 : ACC*l.ta*l.ta/2 + (u - l.ta)*VMAX; return {s:n*LEN + d + m, st:-1, leg:k, left:l.t - u, v:Math.min(VMAX, ACC*Math.min(u, l.t - u)), k:m/l.d}; } u -= l.t; d += l.d; }
+  T += i*LOOP/2 - lag[i]; var n = Math.floor(T/LOOP), u = T - n*LOOP, d = ST[0].s, k, l, m; for(k=0; k<3; k++){ l = LEG[k]; if(u < STAY) return {s:n*LEN + d, st:k, leg:k, left:STAY - u, v:0, k:0};
+    u -= STAY; if(u < l.t){ m = u < l.ta ? ACC*u*u/2 : u > l.t - l.ta ? l.d - ACC*(l.t - u)*(l.t - u)/2 : ACC*l.ta*l.ta/2 + (u - l.ta)*VMAX; return {s:n*LEN + d + m, st:-1, leg:k, left:l.t - u, v:Math.min(VMAX, ACC*Math.min(u, l.t - u))*rate[i], k:m/l.d}; } u -= l.t; d += l.d; }
   return {s:n*LEN + d, st:0, leg:0, left:STAY, v:0, k:0};
 }
+/* how late each train is, how fast it goes (1 is normal), and whether it needs a repair */
+var lag = [0, 0], rate = [1, 1], broke = [0, 0], calm = 0, pass = 0, gateT = 0;
+/* the opposite of at(): how far along the loop a place on the rails is */
+function sOf(x, y){
+  function arc(cx, cy, a0, s0){ return s0 + clamp(mod(Math.atan2(y - cy, x - cx) - a0, TAU), 0, Math.PI/2)*R; } if(y > S_ - R) return x > E - R ? arc(E - R, S_ - R, 0, 2*LV + LH + 2*AR) : x < W + R ? arc(W + R, S_ - R, Math.PI/2, 2*LV + 2*LH + 3*AR) : 2*LV + LH + 3*AR + E - R - x;
+  if(y < N + R) return x < W + R ? arc(W + R, N + R, Math.PI, LV) : x > E - R ? arc(E - R, N + R, 1.5*Math.PI, LV + LH + AR) : LV + AR + x - W - R; return x < (W + E)/2 ? S_ - R - y : LV + LH + 2*AR + y - N - R;
+}
+/* the driver looks ahead. A car on the rails: whistle and brake. A train is heavy, so it needs a long way to stop */
+function brakes(dt, D){
+  var car = D.foot ? D.foot.car : D, T = now_(), i, q = car && window.Wild ? Wild._.near(car.x, car.y) : null, l = q ? dist(q[0], q[1], car.x, car.y) : 999, on = l < 30 && Math.abs((car.h || 0) - rise(q[0], q[1])) < 18, s = l < 60 ? sOf(q[0], q[1]) : 0; calm -= dt;
+  for(i=0; i<2; i++){
+    var r = run(i, T), d = l < 60 ? mod(s - r.s, LEN) : 1e9, want = 1, k = easy() ? .95 : .42; if(on && d < (easy() ? 850 : 640)) want = 0;
+    if(broke[i]){ want = 0; broke[i] -= dt; if(broke[i] <= 0){ broke[i] = 0; if(dist(at(r.s).x, at(r.s).y, D.x, D.y) < 900) toast('🚂 The crew fixed ' + NAMES[i].n + '. Off it goes!'); whistle(.05); } }
+    if(want === 0 && rate[i] > .9 && !broke[i] && on){ whistle(.09, 1); if(!D.foot) toast('🚂 The train sees you and it is braking. Get off the tracks!'); } else if(on && want === 0 && rate[i] < .05 && !broke[i] && calm <= 0){ calm = 6; whistle(.06); toast('🚂 The train waits for you. Drive off the tracks'); }
+    rate[i] += clamp(want - rate[i], -k*dt, .3*dt); if(want === 0 && rate[i] < .02) rate[i] = 0; lag[i] += (1 - rate[i])*dt; if(want && rate[i] >= .999 && lag[i] > 0) lag[i] = Math.max(0, lag[i] - .12*dt);
+    if(!on || broke[i] || r.st >= 0 && d > 20 && d < LEN - TAIL) continue; var n = at(s), front = d < 24 || d > LEN - 24, sp = r.v;
+    if(front && sp > 30){ if(car === D && window.Trouble) Trouble.train(D, sp, n.a, i); else { car.x -= Math.sin(n.a)*70; car.y += Math.cos(n.a)*70; Audio_.thud(); } if(sp > 90){ broke[i] = 45; rate[i] = Math.min(rate[i], .25); } }
+    else if(d > LEN - TAIL && car === D && l < 27){ var nx = l > .5 ? (D.x - q[0])/l : -Math.sin(n.a), ny = l > .5 ? (D.y - q[1])/l : Math.cos(n.a), v = Math.abs(D.v*(Math.cos(D.a)*nx + Math.sin(D.a)*ny)); D.x = q[0] + nx*31; D.y = q[1] + ny*31; D.v *= .4; if(v > 160 && window.Trouble) Trouble.crash(D, v + sp*.4, 'side'); }
+  }
+}
+function broken(D){ for(var i=0; i<2; i++) if(broke[i]){ var p = at(run(i, now_()).s); if(dist(p.x, p.y, D.x, D.y) < 300) return i; } return -1; }
 /* seconds until the next train stands at station k, and which train it is */
 function next(k){
   var T = now_(), b = null, i, j, off = 0; for(j=0; j<k; j++) off += STAY + LEG[j].t;
-  for(i=0; i<2; i++){ var u = mod(T + i*LOOP/2, LOOP), w = mod(off - u, LOOP); if(u >= off && u < off + STAY - 1.5) w = 0; if(!b || w < b.t) b = {t:w, i:i}; } return b;
+  for(i=0; i<2; i++){ var u = mod(T + i*LOOP/2 - lag[i], LOOP), w = mod(off - u, LOOP); if(u >= off && u < off + STAY - 1.5) w = 0; if(!b || w < b.t) b = {t:w, i:i}; } return b;
 }
 function clockOf(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ':' + ('0' + sec % 60).slice(-2); }
 
@@ -72,12 +93,13 @@ function inZone(x, y, g){ return y > 750 && y < 850 && Math.abs(x - W) < g; }
 function crossTick(dt, D){
   var was = shut, g = D.foot ? 38 : 74, side = D.x < W ? -1 : 1, d = Math.abs(D.x - W) - g, close = dist(D.x, D.y, W, 800); shut = coming(6); API.arm = lerp(API.arm === undefined ? 0 : API.arm, shut ? 1 : 0, Math.min(1, dt*2.2)); blink += dt;
   if(shut && close < 700 && (ding -= dt) <= 0){ ding = .42; Audio_.behind(function(){ Audio_.tone(1320, .16, 'triangle', .05*clamp(1 - close/750, .15, 1)); }); }
-  if(shut){
+  if(!shut) pass = gateT = 0; if(shut){
+    var wild_ = !D.foot && !easy(); if(wild_ && !pass && d < 60 && d > 0 && y_(D) && Math.cos(D.a)*side < -.4 && stickVec().y < -.5){ gateT += dt; if(gateT > 1.5){ pass = 1; toast('😬 You drove past the gate! A train cannot stop quickly'); sayEn('Oh no! You drove past the closed gate. A train cannot stop quickly!'); } }
     var o = D.foot && D.foot.car; if(o && inZone(o.x, o.y, 74)) o.x = W + (o.x < W ? -1 : 1)*84;                         // a car left on the tracks
-    if(last && last.D === D && inZone(D.x, D.y, g)){
+    if(!wild_ && last && last.D === D && inZone(D.x, D.y, g)){
       if(!inZone(last.x, last.y, g)){ D.x = last.x; D.y = last.y; D.v = 0; hold(); }
       else if(coming(3.2)){ if(Math.abs(D.v) > 60) side = Math.cos(D.a)*D.v > 0 ? 1 : -1; D.x += side*190*dt; D.goal = null; if(warn <= 0){ warn = 4; toast('⚠️ Off the tracks! A train is coming'); sayEn('Off the tracks! A train is coming.'); } } }
-    else if(d >= 0 && d < 150 && y_(D) && Math.cos(D.a)*side < -.4){ if(D.v > d*2.2 + 8) D.v = d*2.2 + 8; if(d < 26){ D.v = 0; hold(); } }
+    else if(!pass && d >= 0 && d < 150 && y_(D) && Math.cos(D.a)*side < -.4){ if(D.v > d*2.2 + 8) D.v = d*2.2 + 8; if(d < 26){ D.v = 0; hold(); } }
   }
   if(warn > 0) warn -= dt; if(was && !shut && waited){ waited = 0; if(close < 330) City.good(2, 'You waited for the train!'); }
   last = {D:D, x:D.x, y:D.y};
@@ -89,10 +111,10 @@ function hold(){ if(waited) return; waited = 1; toast('🚂 Red lights flash and
 function pier(x, y){ return x > 2042 && x < 2078 && y < 1678 || y > 1650 && y < 1678 && x > 1978 && x < 2236; }
 function here(D){ return D.x < -84 && D.y > 700 && D.y < 1260 ? 0 : D.x > 3585 && D.y > 700 && D.y < 1110 ? 1 : D.y > 1405 && D.x > 1975 && D.x < 2240 ? 2 : -1; }
 function chips(want, D){
-  if(D.work !== undefined || D.placing) return; var k = here(D); if(k < 0) return; var q = next(k);
+  if(D.work !== undefined || D.placing) return; if(broken(D) >= 0) want.unshift(['railfix', '🔧 Help fix the train']); var k = here(D); if(k < 0) return; var q = next(k);
   if(tk) want.unshift(['railin', q.t < .05 ? '🚂 All aboard!' : '🎟️ Train in ' + clockOf(q.t)]); else want.unshift(['rail', '🚂 Take the train']);
 }
-function act(id){ if(id === 'rail'){ station(); return true; } if(id === 'railin'){ var k = here(dv2); if(k >= 0 && next(k).t < .05) board(k); else wait(k); return true; } return false; }
+function act(id){ if(id === 'railfix'){ var bi = broken(dv2); if(bi >= 0 && window.Trouble) Trouble.fixTrain(function(){ broke[bi] = .01; }, NAMES[bi].n); return true; } if(id === 'rail'){ station(); return true; } if(id === 'railin'){ var k = here(dv2); if(k >= 0 && next(k).t < .05) board(k); else wait(k); return true; } return false; }
 function station(){
   var k = here(dv2), q; if(k < 0) return; dv2.v = 0; q = next(k);
   placeShow('🚂 ' + ST[k].n, 'Mr. Whistler', MAN, 'Hello! Welcome to ' + ST[k].n + '. Where would you like to go?', function(b){
@@ -163,7 +185,7 @@ function leave(k){
 /* the way out of everything: straight to the next station */
 function close(){ if(!S) return; var r = S.r || run(S.i, now_()), k = r.st >= 0 ? r.st : (r.leg + 1) % 3; visit(k); fadeTo(function(){ leave(k); }); }
 function tick(dt){
-  var D = dv2, T, i; if(!D || !save) return false; if(API.on) return ride(dt); crossTick(dt, D); T = now_();
+  var D = dv2, T, i; if(!D || !save) return false; if(API.on) return ride(dt); crossTick(dt, D); brakes(dt, D); T = now_();
   for(i=0; i<2; i++){ var r = run(i, T), d = Math.floor((r.s + 420 - CROSS.s)/LEN); if(tooted[i] && d > tooted[i] && dist(D.x, D.y, W, 800) < 900) Audio_.behind(function(){ whistle(.045, 1); }); tooted[i] = d; }
   if(tk){ var k = here(D); if(k >= 0 && tk.w && D.foot && next(k).t < .05 && dist(D.x, D.y, ST[k].at[0], ST[k].at[1]) < 70 && !overlay){ board(k); return true; } }
   return false;
@@ -213,7 +235,7 @@ function flat(g, sx, sy, z, t){
 }
 /* for the town map */
 function onMap(line, dot){ var L = [], s; for(s=0; s<=LEN; s+=120){ var p = at(s); L.push([p.x, p.y]); } line(L); [0, 1].forEach(function(i){ var p = at(run(i, now_()).s - 150); dot(p.x, p.y, NAMES[i].c[0]); }); }
-function solids(){ return X0_ || (X0_ = [{x:W - 24, y:-90, w:48, h:840, low:1}, {x:W - 24, y:850, w:48, h:740, low:1}, {x:-250, y:900, w:85, h:120}]); }
+function solids(){ return X0_ || (X0_ = [{x:W - 27, y:-60, w:3, h:812, low:1}, {x:W + 24, y:-60, w:3, h:812, low:1}, {x:W - 27, y:1205, w:3, h:295, low:1}, {x:W + 24, y:848, w:3, h:652, low:1}, {x:-250, y:900, w:85, h:120}]); }
 
 /* ============================ MODELS ============================ */
 /* the line and everything beside it, painted into the big town model */
@@ -242,8 +264,7 @@ function world(F, S, xm, LOW, trees, labels){
   S.box(2040, 2080, 0, 8, 1640, 1652, '#9b6a3c'); S.box(1978, 2236, 3, 8, 1650, 1682, '#9b6a3c'); S.box(1978, 2236, 8, 8.4, 1677, 1680, '#ffcf33'); for(i=0; i<6; i++) S.box(1984 + i*48, 1988 + i*48, -2, 6, 1654, 1658, '#7a5230'); roof(2120, 2220, 1651, 1675, 8, '#3f7dc0');
   ST.forEach(function(q){ labels.push({x:q.id === 'sunset' ? -110 : q.id === 'meadow' ? 3705 : 2170, y:q.id === 'sunset' ? 1120 : q.id === 'meadow' ? 805 : 1663, h:78, t:'🚂 ' + q.n, key:'rail:' + q.id}); });
   // the farm, beside the north side
-  F.flat(1080, -960, 760, 300, xm ? '#e6eff4' : '#8fcf62'); for(i=0; i<9; i++) F.flat(860 + i*22, -950, 11, 270, xm ? '#cfdde4' : i % 2 ? '#8a6236' : '#6fae4a'); S.box(1500, 1640, 0, 50, -940, -850, '#b8322a'); S.gable(1500, 1640, 50, 40, -940, -850, xm ? '#ffffff' : '#6a6f78', '#b8322a'); S.box(1550, 1590, 0, 34, -850, -848, '#ffffff'); S.box(1553, 1587, 0, 31, -848, -847, '#8f241e'); S.stick([1554, 1, -846.6], [1586, 30, -846.6], .9, '#ffffff'); S.stick([1586, 1, -846.6], [1554, 30, -846.6], .9, '#ffffff');
-  S.cone(1690, 0, 96, -900, 24, 24, '#cfd6db', 14); S.ball(1690, 96, -900, 24, '#9aa4ae', 14, 8, 0, .5); [[1420, -880], [1445, -872], [1432, -900]].forEach(function(b){ S.ball(b[0], 8, b[1], 10, '#e6c35a', 10, 7); }); [[1080, 1840, -668]].forEach(function(f){ [7, 13].forEach(function(h){ S.box(f[0], f[1], h, h + 1.6, f[2] - .6, f[2] + .6, '#c9a46a'); }); for(i=f[0]; i<=f[1]; i+=LOW ? 76 : 38) S.box(i, i + 2, 0, 17, f[2] - 1, f[2] + 1, '#a97c46'); });
+  F.flat(1080, -960, 760, 300, xm ? '#e6eff4' : '#8fcf62'); for(i=0; i<9; i++) F.flat(860 + i*22, -950, 11, 270, xm ? '#cfdde4' : i % 2 ? '#8a6236' : '#6fae4a');   S.cone(1690, 0, 96, -900, 24, 24, '#cfd6db', 14); S.ball(1690, 96, -900, 24, '#9aa4ae', 14, 8, 0, .5); [[1420, -880], [1445, -872], [1432, -900]].forEach(function(b){ S.ball(b[0], 8, b[1], 10, '#e6c35a', 10, 7); }); [[1080, 1840, -668]].forEach(function(f){ [7, 13].forEach(function(h){ S.box(f[0], f[1], h, h + 1.6, f[2] - .6, f[2] + .6, '#c9a46a'); }); for(i=f[0]; i<=f[1]; i+=LOW ? 76 : 38) S.box(i, i + 2, 0, 17, f[2] - 1, f[2] + 1, '#a97c46'); });
   // the hill with the tunnel. Nothing solid stands where the train goes
   var P = [[-190, 0], [-150, 46], [-96, 92], [-36, 116], [30, 118], [92, 94], [148, 48], [186, 0]], g1 = xm ? '#e2edf3' : '#6faa52', j, a, b, stone = '#a7a196'; for(j=0; j<P.length - 1; j++){ a = P[j]; b = P[j + 1]; var nl = Math.hypot(b[1] - a[1], b[0] - a[0]), n = [0, (b[0] - a[0])/nl, -(b[1] - a[1])/nl]; S.quad([TX0, a[1], N + a[0]], [TX1, a[1], N + a[0]], [TX1, b[1], N + b[0]], [TX0, b[1], N + b[0]], n, S.col(g1)); }
   [[TX0, -1], [TX1, 1]].forEach(function(e){ var x = e[0], nn = [e[1], 0, 0]; for(j=0; j<P.length - 1; j++){ a = P[j]; b = P[j + 1]; [[a[0], b[0], a[1], b[1]]].forEach(function(q){ var L = [[q[0], Math.min(q[1], -25)], [Math.max(q[0], -25), Math.min(q[1], 25)], [Math.max(q[0], 25), q[1]]]; L.forEach(function(w, m){ if(w[1] <= w[0]) return; var h0 = m === 1 ? 66 : 0, k0 = (w[0] - q[0])/(q[1] - q[0]), k1 = (w[1] - q[0])/(q[1] - q[0]), ha = q[2] + (q[3] - q[2])*k0, hb = q[2] + (q[3] - q[2])*k1; S.quad([x, Math.min(h0, ha), N + w[0]], [x, Math.min(h0, hb), N + w[1]], [x, hb, N + w[1]], [x, ha, N + w[0]], nn, S.col(stone)); }); }); }
@@ -270,10 +291,14 @@ function mesh(M, k, LOW){
   else if(k === 'rail:post'){ M.cone(0, 0, 44, 0, 1.6, 1.6, '#d9dfe4', 8); M.stick([-1.8, 34, -8], [-1.8, 44, 8], 1.4, A); M.stick([-2, 44, -8], [-2, 34, 8], 1.4, A); M.box(-1.4, .4, 27, 28.4, -8, 8, '#2b3036'); M.em = 1; M.ball(-2, 27.6, -7, 3, B, 9, 6); M.ball(-2, 27.6, 7, 3, {s:2}, 9, 6); M.em = 0; M.box(-3, 3, 0, 18, -3, 3, '#8d98a2'); }
   else if(k === 'rail:arm'){ for(i=0; i<8; i++) M.box(i*10, i*10 + 10, -1, 1, -.8, .8, i % 2 ? '#ffffff' : '#e8334a'); M.box(-9, 0, -2.4, 2.4, -1.6, 1.6, '#59626a'); }
 }
-API.x0 = X0; API.herd = function(){ var n = cows(), L = [], j; for(j=0; j<n; j++) L.push([1240 + j*92 + (j % 2)*20, -748 - (j*37 % 60)]); return L; };
+API.x0 = X0; API.rise = rise;
+/* the points of the bridge, from the east side over the sea to the west side */
+API.rails = function(y0){ var L = [], s, p, a = LV + LH + 2*AR + y0 - N - R, b = LEN + S_ - R - y0; for(s=a; s<=b; s+=15){ p = at(s); L.push({x:p.x, y:p.y}); } return L; };
+/* is a train close to the crossing in front of a car that drives itself? */
+API.near = function(x, y, c, s){ var q = Wild._.near(x + c*70, y + s*70), l = dist(q[0], q[1], x, y); return l > 40 && l < 150 && (q[0] - x)*c + (q[1] - y)*s > 0 && API.close_(q[0], q[1], 470) !== 0; }; API.herd = function(){ var n = cows(), L = [], j; for(j=0; j<n; j++) L.push([1240 + j*92 + (j % 2)*20, -748 - (j*37 % 60)]); return L; };
 /* is a train here, or here soon? 0: no. m: how far ahead of the engine we look */
 API.close_ = function(x, y, m){ var T = now_(), i, s, p, u; for(i=0; i<2; i++){ u = run(i, T); for(s=(u.v > 5 ? m : 50); s>-TAIL - 40; s-=55){ p = at(u.s + s); if(dist(p.x, p.y, x, y) < 42) return s > 0 ? 2 : 1; } } return 0; }; API.arm = 0; API.ST = ST; API.MAN = MAN;
 API.tick = tick; API.bar = bar; API.chips = chips; API.act = act; API.hud = hud; API.flat = flat; API.solids = solids; API.world = world; API.mesh = mesh; API.parts = parts; API.scene = scene_; API.cam = cam; API.up = up; API.pier = pier; API.here = net; API.friend = friend; API.onMap = onMap; API.close = close; API.whistle = function(){ whistle(); };
 API.view = function(){ return S ? S.view : -1; }; API.quit = function(){ if(!S) return; API.on = false; S = null; if(window.Town3D && Town3D.reset) Town3D.reset(); $('boatBar').dataset.key = ''; };
-API._ = function(){ return {S:S, tk:tk, shut:shut, run:run, at:at, next:next, now:now_, LEN:LEN, LOOP:LOOP, LEG:LEG, cross:CROSS, coming:coming, seatAt:seatAt, jump:function(d){ shift += d; }, board:function(k, to){ tk = {from:k, to:to, n:mod(to - k, 3) || 3, w:1}; shift += next(k).t + .2; board(k); }}; };
+API._ = function(){ return {S:S, tk:tk, shut:shut, run:run, at:at, next:next, now:now_, LEN:LEN, LOOP:LOOP, LEG:LEG, cross:CROSS, coming:coming, seatAt:seatAt, sOf:sOf, lag:lag, rate:rate, broke:broke, jump:function(d){ shift += d; }, board:function(k, to){ tk = {from:k, to:to, n:mod(to - k, 3) || 3, w:1}; shift += next(k).t + .2; board(k); }}; };
 })();

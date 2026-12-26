@@ -3441,6 +3441,7 @@ function driveBar(){
   if(window.Times) Times.bar(want, D);
   if(window.Train) Train.chips(want, D);
   if(window.Wild) Wild.chips(want, D);
+  if(window.Trouble) Trouble.chips(want, D);
   if(window.Cop) Cop.bar(want, D);
   const S = window.Menu ? Menu.sort(want, D) : null, key = (S ? Menu.key(S) : want.map(w=>w[1]).join()) + (window.City ? City.toolKey() : '');
   if(bar.dataset.key === key) return;
@@ -3456,6 +3457,7 @@ function driveAction(id){
   if(window.Times && Times.act(id)) return;
   if(window.Train && Train.act(id)) return;
   if(window.Wild && Wild.act(id)) return;
+  if(window.Trouble && Trouble.act(id)) return;
   if(window.Park && Park.act(id)) return;
   if(window.City && City.act(id)) return;
   if(window.Deep && Deep.act(id)) return;
@@ -3504,20 +3506,22 @@ function updateDrive(dt){
   let maxV = (onRoad ? 330 : window.Garage && !D.veh && Garage.rough() ? 240 : 140)*fuelSlow();
   if(window.Wild) maxV = Wild.speed(D, onRoad, maxV/fuelSlow())*fuelSlow();
   const air = window.Wild && Wild.up(D);                       // wheels in the air: no steering, no gas and no brakes (the easy level may steer a little)
-  if(window.City && !mine && D.auto) maxV = City.autoMax(D, maxV);
+  if(window.City && !mine && D.auto && !D.auto.m) maxV = City.autoMax(D, maxV);
+  if(window.Trouble) maxV *= Trouble.slow(D);
   if(window.Cop && !D.auto && !D.goal) maxV = Cop.assist(D, maxV); else D.help = 0;
   const v0 = D.v; let want = null, gas = 0;
   const cop = window.Cop && Cop.hold(D, dt);                 // stopped by the police
-  const held = cop || window.Park && Park.slide(D, dt, mine);       // gliding into a parking spot, or backing out of one
+  const held = cop || window.Trouble && Trouble.hold(D, dt) || window.Park && Park.slide(D, dt, mine);       // gliding into a parking spot, or backing out of one
   D.held = cop;
   if(held);
   else if(air && !(mine && save.mode === 'easy'));
   else if(wheel && (mine || (!D.goal && !D.auto))){ if(mine) D.auto = D.goal = null; City.steer(D, mine ? v : {x:0, y:0}, dt, maxV); }
   else if(mine){ want = Math.atan2(v.y, v.x); gas = Math.min(1, Math.hypot(v.x, v.y)); D.auto = null; D.goal = null; }
   else if(D.goal){ const dx = D.goal.x - D.x, dy = D.goal.y - D.y, d = Math.hypot(dx, dy); if(d < 30) D.goal = null; else { want = Math.atan2(dy, dx); gas = Math.min(1, d/200); } }
+  else if(D.auto && D.auto.m){ const f = Metro.follow(D, maxV); if(f){ want = f[0]; gas = f[1]/maxV; } }      // out on the big roads
   else if(D.auto){
     const p = D.auto[D.ai], dx = p[0] - D.x, dy = p[1] - D.y, d = Math.hypot(dx, dy);
-    if(d < 30){ D.ai++; if(D.ai >= D.auto.length){ D.auto = null; } }
+    if(d < 30){ D.ai++; if(D.ai >= D.auto.length){ D.auto = D.auto.then || null; D.ai = 0; } }
     else {
       // follow the line of the road (aim a little ahead on it), so corners don't drift into the buildings
       const q = D.ai > 0 ? D.auto[D.ai - 1] : null; let tx = p[0], ty = p[1];
@@ -3529,20 +3533,26 @@ function updateDrive(dt){
   if(!cop && !air && (want !== null || !wheel || D.goal || D.auto)) D.v = lerp(D.v, gas*maxV, Math.min(1, dt*(gas*maxV < D.v ? 4 : 1.6)));
   if(window.Wild && !air && !held) Wild.pull(D, v0, maxV, dt);
   if(window.City && !cop && !air && !D.roof){ if(!D.auto && !D.goal) City.grade(D, dt); else if(D.goal){ D.rum = 0; D.road = null; } }
-  const nx = D.x + Math.cos(D.a)*D.v*dt, ny = D.y + Math.sin(D.a)*D.v*dt;
-  const x0 = window.Train ? Train.x0 : 30, solid = window.Wild ? SOLID().filter(h=>!(h.low && D.h > 13 || h.top && D.h > h.top - 10)) : SOLID(), hits = (x, y)=>(window.Wild ? Wild.out(x, y) : x < x0 || x > TOWN.w - 30 || y < -30 || y > 1440) || solid.some(h=>x > h.x - 10 && x < h.x + h.w + 10 && y > h.y - 10 && y < h.y + h.h + 10);
-  if(!hits(nx, ny) || hits(D.x, D.y)){ const q = window.Wild ? Wild.EDGE : [x0, -30, TOWN.w - 30, 1440]; D.x = clamp(nx, q[0], q[2]); D.y = clamp(ny, q[1], q[3]); }
+  if(window.Metro && wheel && !held && !air && !D.auto && !D.goal) Metro.steer(D, dt, D.steer || 0);
+  const oldX = D.x, oldY = D.y, nx = D.x + Math.cos(D.a)*D.v*dt, ny = D.y + Math.sin(D.a)*D.v*dt;
+  const x0 = window.Train ? Train.x0 : 30, solid = D.deck && D.h > 30 ? [] : window.Wild ? SOLID().filter(h=>!(h.low && D.h > 13 || h.top && D.h > h.top - 10)) : SOLID(), hits = (x, y)=>(window.Wild ? Wild.out(x, y) : x < x0 || x > TOWN.w - 30 || y < -30 || y > 1440) || solid.some(h=>x > h.x - 10 && x < h.x + h.w + 10 && y > h.y - 10 && y < h.y + h.h + 10);
+  if(!hits(nx, ny) || hits(D.x, D.y)){ const q = window.Metro ? Metro.LIM : window.Wild ? Wild.EDGE : [x0, -30, TOWN.w - 30, 1440]; D.x = clamp(nx, q[0], q[2]); D.y = clamp(ny, q[1], q[3]); }
   else {                                                 // slide along the wall, and turn a little to face along it: nobody gets stuck
-    if(Math.abs(D.v) > 130) Audio_.thud();
+    const through = window.Trouble && Trouble.hit(D, solid.find(h=>nx > h.x - 10 && nx < h.x + h.w + 10 && ny > h.y - 10 && ny < h.y + h.h + 10), nx, ny, !hits(nx, D.y), !hits(D.x, ny));
+    if(!window.Trouble && Math.abs(D.v) > 130) Audio_.thud();
     if(window.Wild) solid.forEach(h=>{ if(h.cow && nx > h.x - 10 && nx < h.x + h.w + 10 && ny > h.y - 10 && ny < h.y + h.h + 10) Wild.hit(h); });
     const okX = !hits(nx, D.y), okY = !hits(D.x, ny);
-    if(okX && !(okY && Math.abs(Math.sin(D.a)) > .7)){ D.x = nx; D.a += wrapA((Math.cos(D.a) > 0 ? 0 : Math.PI) - D.a)*Math.min(1, dt*3); D.v *= 1 - Math.min(1, dt*2.5); }
+    if(through);
+    else if(okX && !(okY && Math.abs(Math.sin(D.a)) > .7)){ D.x = nx; D.a += wrapA((Math.cos(D.a) > 0 ? 0 : Math.PI) - D.a)*Math.min(1, dt*3); D.v *= 1 - Math.min(1, dt*2.5); }
     else if(okY){ D.y = ny; D.a += wrapA((Math.sin(D.a) > 0 ? Math.PI/2 : -Math.PI/2) - D.a)*Math.min(1, dt*3); D.v *= 1 - Math.min(1, dt*2.5); }
     else D.v = -D.v*.3; }
+  if(window.Metro) Metro.wall(D, oldX, oldY);
   D.park = (D.x > GARAGE.x1 && D.x < GARAGE.x2 && D.y > GARAGE.y1 && D.y < GARAGE.y2 + 40 && Math.abs(D.v) < 60) ? 'garage'
     : (D.x > LOT.x1 && D.x < LOT.x2 && D.y > LOT.y1 && D.y < LOT.y2 && Math.abs(D.v) < 60) ? 'lot' : null;
   D.door = lerp(D.door, Math.hypot(D.x - 570, D.y - 310) < 160 ? 1 : 0, Math.min(1, dt*3));
   if(window.Wild) Wild.tick(D, dt);
+  if(window.Metro){ Metro.tick(D, dt); Metro.traffic(D, dt); Metro.move(dt); }
+  if(window.Trouble) Trouble.tick(D, dt);
   townTick(D, dt);
   if(window.Life) Life.tick(dt);
   if(window.Park) Park.tick(D, dt);
@@ -3586,6 +3596,7 @@ function drawDrive(t){
   g.fillStyle = '#9b6a3c'; g.fillRect(sx(2040), sy(1420), 40*z, 200*z);
   drawBoatTop(g, sx(2120), sy(1580), -Math.PI/2, z*.8, t);
   placeLabel(g, sx(1850), sy(1270), '⚓', z, 'harbor');
+  if(window.Metro) Metro.flat(g, sx, sy, z);
   if(window.City) City.flat(g, sx, sy, z);
   if(window.Park) Park.flat(g, sx, sy, z);
   // houses, trees
@@ -3771,9 +3782,12 @@ function roadPath(ax, ay, bx, by){
 }
 function driveTo(x, y, label){
   const D = dv2; if(!D) return;
-  D.slide = D.aim = null; const lot = window.Park && Park.route(D, x, y);           // the way there uses a parking lot
+  if(window.Metro && !D.foot && D.deck && D.h > 6) Wild.home();                       // from the freeway: down to the closest road first
+  let far_ = window.Metro && Metro.plan(D, x, y);
+  if(far_ && D.foot && far_.len > 1800 && !D.foot.ride){ Life.toCar(); far_ = Metro.plan(D, x, y); }
+  D.slide = D.aim = null; const lot = !far_ && window.Park && Park.route(D, x, y);           // the way there uses a parking lot
   if(lot && !lot.length){ D.auto = D.goal = null; toast('🅿️ You are parked here already!'); return; }
-  D.auto = lot || roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City && !lot) D.auto = City.lanePath(D.auto, D.foot ? D.foot.ride === 'bike' ? 2 : 1 : 0);
+  D.auto = lot || far_ || roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City && !lot && !far_) D.auto = City.lanePath(D.auto, D.foot ? D.foot.ride === 'bike' ? 2 : 1 : 0);
   if(D.auto.length > 1 && Math.hypot(D.auto[0][0] - D.x, D.auto[0][1] - D.y) < 30) D.ai = 1;
   if(label) toast(D.foot ? label.replace('Driving', 'Walking') : label);
 }
@@ -3791,7 +3805,7 @@ function townAt(D, t){
 function townTick(D, dt){
   const T = town();
   // gas: a full tank lasts a good long drive; running low only slows you down
-  if(!D.foot) T.fuel = Math.max(0, T.fuel - Math.abs(D.v)*dt/90000);
+  if(!D.foot) T.fuel = Math.max(0, T.fuel - Math.min(400, Math.abs(D.v))*dt/120000);
   if(T.fuel < .15 && !D.lowWarn && !D.foot){ D.lowWarn = 1; toast('⛽ Low on gas! Stop at Gus’s Gas on Coast Road'); }
   if(T.fuel > .3) D.lowWarn = 0;
   if(T.q.rosa === 1 && T.cat && Math.hypot(D.x - T.cat[0], D.y - T.cat[1]) < 95){ T.q.rosa = 2; T.cat = null; persist(); Audio_.chirp(); toast('🐱 You found Pirozhok! She hopped in. Take her home to Mrs. Rosa'); }
@@ -4055,6 +4069,7 @@ function enterPlace(id){
   if(id === 'records' && window.Disc) return Disc.open();
   if(id === 'police' && window.Cop) return Cop.open();
   if(id === 'airport' && window.Plane) return Plane.open();
+  if(window.Lab && Lab.enter(id)) return;
   if(id === 'race') return Race.open();
   if(id === 'reef') return Reef.station();
   if(id === 'holiday') return Holi.open();
@@ -8532,14 +8547,14 @@ requestAnimationFrame(frame);
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=16"></script>
 <script src="link.js?v=11"></script>
-<script src="city.js?v=18"></script>
+<script src="city.js?v=19"></script>
 <script src="parking.js?v=5"></script>
-<script src="townlife.js?v=30"></script>
+<script src="townlife.js?v=31"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=12"></script>
 <script src="gym.js?v=5"></script>
 <script src="spar.js?v=2"></script>
-<script src="plane.js?v=5"></script>
+<script src="plane.js?v=6"></script>
 <script src="santa.js?v=1"></script>
 <script src="deep.js?v=6"></script>
 <script src="pets.js?v=4"></script>
@@ -8549,20 +8564,23 @@ requestAnimationFrame(frame);
 <script src="times.js?v=2"></script>
 <script src="timeland.js?v=2"></script>
 <script src="timeroad.js?v=1"></script>
-<script src="train.js?v=4"></script>
+<script src="train.js?v=5"></script>
 <script src="looks.js?v=2"></script>
 <script src="play.js?v=1"></script>
 <script src="amb.js?v=6"></script>
 <script src="desks.js?v=2"></script>
 <script src="rink.js?v=1"></script>
-<script src="wild.js?v=2"></script>
-<script src="race.js?v=5"></script>
+<script src="wild.js?v=3"></script>
+<script src="race.js?v=6"></script>
+<script src="trouble.js?v=1"></script>
+<script src="metro.js?v=1"></script>
+<script src="lab.js?v=1"></script>
 <script src="highway.js?v=2"></script>
 <script src="reef.js?v=2"></script>
-<script src="holiday.js?v=3"></script>
-<script src="menu.js?v=7"></script>
-<script src="map.js?v=9"></script>
-<script src="town3d.js?v=29"></script>
+<script src="holiday.js?v=4"></script>
+<script src="menu.js?v=8"></script>
+<script src="map.js?v=10"></script>
+<script src="town3d.js?v=30"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
 (function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Train Looks Play Amb Desk Rink Race Hwy Reef Holi Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;

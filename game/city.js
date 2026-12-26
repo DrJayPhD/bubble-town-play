@@ -270,7 +270,7 @@ function bumped(){ if(dv2 && (dv2.auto || dv2.slide)) return; miss('bump', '🚶
 function steer(D, v, dt, maxV){
   var gas = -v.y, side = v.x, tgt, rate, d; if(gas > -.25 && Math.abs(side) > .4) gas = Math.max(gas, .32);
   D.steer = lerp(D.steer || 0, side, Math.min(1, dt*10));
-  if(gas > .12){ tgt = gas*maxV*(1 - .42*clamp((Math.abs(side) - .45)/.5, 0, 1)); /* slower around a corner, by itself */ rate = D.v < 0 ? 5 : D.help && D.v > tgt*1.06 ? 4.5 : 1.5; D.brake = rate === 4.5 ? 1 : 0; } else if(gas < -.15){ if(D.v > 6){ tgt = 0; rate = 5; D.brake = 1; } else { tgt = -75; rate = 1.6; D.brake = 0; } } else { tgt = 0; rate = 1.7; D.brake = D.v > 30 ? 1 : 0; }
+  if(gas > .12){ tgt = gas*maxV*(1 - (maxV > 350 && save.mode !== 'easy' ? .12 : .42)*clamp((Math.abs(side) - .45)/.5, 0, 1)); /* slower around a corner, by itself */ rate = D.v < 0 ? 5 : D.help && D.v > tgt*1.06 ? 4.5 : 1.5; D.brake = rate === 4.5 ? 1 : 0; } else if(gas < -.15){ if(D.v > 6){ tgt = 0; rate = 5; D.brake = 1; } else { tgt = -75; rate = 1.6; D.brake = 0; } } else { tgt = 0; rate = 1.7; D.brake = D.v > 30 ? 1 : 0; }
   D.v = lerp(D.v, tgt, Math.min(1, dt*rate)); if(!gas && Math.abs(D.v) < 3) D.v = 0;
   D.a += Math.sign(D.steer)*Math.pow(Math.abs(D.steer), 1.4)*dt*(3.5 - Math.min(1.6, Math.abs(D.v)/210))*clamp(D.v/50, -1, 1)*Math.min(1, 420/Math.max(1, Math.abs(D.v)));      // a small turning circle: she stays in her lane around a corner
   // a little help: with the wheel nearly straight the car lines itself up with the road, and for the littlest driver it finds the lane too
@@ -357,7 +357,7 @@ function map(g, A){
   ROADS.forEach(function(r){ if(r.stub) return; g.strokeStyle = r.jam ? '#d9534f' : '#5d666d'; g.lineWidth = r.half*2*K; g.beginPath(); g.moveTo(s(r.x1), q(Math.min(r.y1, 1080))); g.lineTo(s(r.x2), q(Math.min(r.y2, 1080))); g.stroke(); g.strokeStyle = '#ffcf33'; g.lineWidth = 1.5; g.stroke(); });
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if(window.Park) Park.all().forEach(function(l){ var b = l.box; if(b[1] > 1080) return; g.fillStyle = '#8b939a'; g.fillRect(s(b[0]), q(b[1]), (b[2] - b[0])*K, (b[3] - b[1])*K); g.fillStyle = '#fff'; g.font = '700 15px sans-serif'; g.fillText('P', s((b[0] + b[2])/2), q((b[1] + b[3])/2)); });
-  PLACES.forEach(function(p){ if(p.y > 1100) return; g.fillStyle = p.roof; g.fillRect(s(p.x), q(p.y), p.w*K, p.h*K); g.font = '24px serif'; g.fillText(p.ic, s(p.x + p.w/2), q(p.y + p.h/2)); });
+  PLACES.forEach(function(p){ if(p.y > 1100 || p.metro) return; g.fillStyle = p.roof; g.fillRect(s(p.x), q(p.y), p.w*K, p.h*K); g.font = '24px serif'; g.fillText(p.ic, s(p.x + p.w/2), q(p.y + p.h/2)); });
   each(LOTS, function(l, id){ var k = C.lots[id], ok = open(id), hot = A && A.lot === id; g.fillStyle = k ? '#dfe9d5' : ok ? '#f3e2b3' : 'rgba(255,255,255,.22)'; g.fillRect(s(l.x), q(l.y), l.w*K, l.h*K); g.strokeStyle = hot ? '#ffd23f' : ok ? '#8a6a3a' : 'rgba(255,255,255,.5)'; g.lineWidth = hot ? 5 : 2; g.strokeRect(s(l.x), q(l.y), l.w*K, l.h*K);
     g.fillStyle = '#12324a'; g.font = (k ? 34 : 24) + 'px serif'; g.fillText(k ? KINDS[k].ic : ok ? '🏗️' : '🌱', s(l.x + l.w/2), q(l.y + l.h/2)); });
   if(dv2){ g.font = '26px serif'; g.fillText('📍', clamp(s(dv2.x), 14, 886), clamp(q(dv2.y), 20, 385)); } g.textBaseline = 'alphabetic';

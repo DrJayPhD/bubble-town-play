@@ -15,32 +15,32 @@
 "use strict";
 if(window.Wild) return;
 var LOW = !!window.LEGACY, TAU = Math.PI*2, W = -70, E = 3740, N = -620, S_ = 1700, R = 180, G = 430;
-var EDGE = [-1150, -1250, 4750, 1578], SEA = 1500;
+var EDGE = [-3300, -4750, 7200, 1578], SEA = 1500;
 /* dirt hills: x, y, how wide, how high */
-var HILLS = [[-430, 250, 95, 21], [-640, 560, 120, 27], [-450, 960, 90, 20], [-800, 930, 110, 24], [-700, -120, 130, 29], [-330, -480, 90, 20], [330, -900, 110, 24], [720, -1060, 95, 21], [2230, -880, 120, 27], [2640, -1010, 95, 21], [3560, -900, 110, 24], [4060, -330, 130, 29], [4260, 250, 95, 21], [4030, 560, 105, 23], [4330, 1010, 120, 27], [420, 1470, 27, 6], [560, 1472, 27, 6], [2560, 1470, 27, 6], [2720, 1472, 27, 6], [-420, 1465, 34, 8], [4100, 1465, 34, 8]];
-var STRAW = [[-560, 380], [-520, 1080], [-880, 620], [-930, 100], [560, -960], [2420, -960], [3980, 90], [4180, 760], [4480, 520]];
+var HILLS = [[-330, -480, 90, 20], [330, -900, 110, 24], [720, -1060, 95, 21], [2230, -880, 120, 27], [2640, -1010, 95, 21], [3560, -900, 110, 24], [-1500, 980, 150, 34], [-1290, 760, 110, 25], [-1240, 1130, 130, 30], [-1620, 1290, 120, 27], [-2380, 930, 160, 36], [-2230, 1260, 120, 27], [-2560, 1200, 95, 21], [1450, -1840, 130, 30], [-1400, -560, 140, 32], [-1330, -960, 110, 24], [4850, -1500, 120, 27], [5150, 1180, 95, 21], [6230, 820, 150, 34], [6300, -350, 130, 29], [500, -2780, 150, 34], [1150, -2700, 130, 30], [3400, -2700, 150, 34], [4100, -3100, 130, 29], [420, 1470, 27, 6], [560, 1472, 27, 6], [1240, 1470, 27, 6], [1390, 1472, 27, 6], [-420, 1465, 34, 8], [4100, 1465, 34, 8]];
+var STRAW = [[-1200, 940], [-1180, 560], [-2480, 760], [-1480, -300], [560, -960], [2420, -960], [3980, 90], [1250, -1700], [4650, -1450], [6330, 560], [1000, -2980]];
 var fix_ = null, t0 = 0, splash = 0, splish = 0, dust = 0, moo = 0, warn = 0, stuck = 0, seen = {};
 function easy(){ return save.mode === 'easy'; }
 function on(x, y, m){ return x > W - m && x < E + m && y > N - m; }
 /* out in the open: over the rails, in the north field, or on the sand */
 function field(D){ return D.x < W - 40 || D.x > E + 40 || D.y < -60 || D.y > 1436 && !(D.x > 1975 && D.x < 2240); }
-function out(x, y){ return x < EDGE[0] || x > EDGE[2] || y < EDGE[1] || y > EDGE[3]; }
+function out(x, y){ return x < EDGE[0] || x > EDGE[2] || y < EDGE[1] || y > EDGE[3] && !(window.Metro && Metro.dry(x, y)); }
 function ground(x, y){ var h = 0, i, q, d; if(x > -60 && x < 3700 && y > -450 && y < 1430) return 0; for(i=0; i<HILLS.length; i++){ q = HILLS[i]; d = Math.hypot(x - q[0], y - q[1]); if(d < q[2]) h = Math.max(h, q[3]*(1 + Math.cos(Math.PI*d/q[2]))/2); } return h; }
 
 /* ============================ SPEED ============================ */
-var TOPV = {sport:1100, time:1050, car:920, jeep:820, truck:780, van:740}, LEN = [170, 2540], run = 0, said = 0;
+var TOPV = {sport:1250, time:1210, car:1090, jeep:1010, truck:1010, van:1010}, LEN = [170, 2540], run = 0, said = 0;
 /* on the runway and pointing along it */
 function strip(D){ return !D.foot && !(D.j > 60) && Math.abs(D.y + 420) < 58 && D.x > LEN[0] && D.x < LEN[1] && Math.abs(Math.sin(D.a)) < .5; }
 /* as fast as the car can go, and still stop before the grass */
 function fast(D){ var e = Math.cos(D.a)*(D.v < 0 ? -1 : 1) > 0 ? LEN[1] - D.x : D.x - LEN[0]; return Math.min(D.veh ? 900 : TOPV[window.Garage ? Garage.kind() : 'car'] || 900, Math.sqrt(300*300 + 2*560*Math.max(0, e - 60))); }
 function speed(D, onRoad, max){
-  if(D.roof) return 130; if(strip(D)) return Math.max(fast(D), 320); if(onRoad) return max; var big = window.Garage && !D.veh && Garage.rough(), v = field(D) ? big ? 320 : 265 : nearRoad(D.x, D.y) > 150 ? big ? 260 : 190 : max;
+  if(D.roof) return 130; var mt = window.Metro ? Metro.speed(D) : 0; if(mt && !strip(D)) return mt; if(strip(D)) return Math.max(fast(D), 320); if(onRoad) return max; var big = window.Garage && !D.veh && Garage.rough(), v = field(D) ? big ? 460 : 370 : nearRoad(D.x, D.y) > 150 ? big ? 320 : 240 : max;
   if(D.y > SEA - 8) v = Math.min(v, (big ? 230 : 185) - (D.y - SEA)*1.1); return Math.max(v, 70);
 }
 /* after the pedals: a long strong pull on the runway, and good brakes at its end and on a roof */
 function pull(D, v0, max, dt){
-  if(D.roof && !D.j){ if(D.v > max) D.v = Math.max(max, v0 - 800*dt); return; } if(!strip(D)){ if(run > 420) done(D); run = 0; if(D.v > 420 && !D.j) D.v = Math.min(D.v, v0 - 620*dt); return; }
-  if(D.v > 200 && D.v > v0) D.v = Math.min(D.v, v0 + (easy() ? 330 : 380)*dt); if(D.v > max) D.v = Math.max(max, v0 - 900*dt); run = Math.max(run, D.v);
+  if(D.roof && !D.j){ if(D.v > max) D.v = Math.max(max, v0 - 800*dt); return; } if(!strip(D)){ if(run > 420) done(D); run = 0; if(window.Metro && Metro.speed(D) > 330){ if(D.v > 200 && D.v > v0) D.v = Math.min(D.v, v0 + (easy() ? 300 : 340)*dt); if(D.v > max && !D.j) D.v = Math.max(max, v0 - 480*dt); return; } if(D.v > 480 && !D.j) D.v = Math.min(D.v, v0 - 620*dt); return; }
+  if(D.v > 200 && D.v > v0) D.v = Math.min(D.v, v0 + (easy() ? 400 : 440)*dt); if(D.v > max) D.v = Math.max(max, v0 - 900*dt); run = Math.max(run, D.v);
   if(Math.abs(D.steer || 0) < .3 && D.v > 60) D.a = wrapA(D.a + wrapA((Math.cos(D.a) > 0 ? 0 : Math.PI) + clamp((D.y + 420)*(Math.cos(D.a) > 0 ? -1 : 1)*.004, -.12, .12) - D.a)*Math.min(1, dt*2.4));
   if(D.v > 630 && !said){ said = 1; toast('🛩️ 63 miles per hour! This is when the Cessna lifts off'); } if(run > 420 && D.v < run*.55) done(D);
 }
@@ -85,21 +85,22 @@ function water(D, n, big){ var c = Math.cos(D.a), s = Math.sin(D.a), k; for(k=-1
 function tick(D, dt){
   var g, v = Math.abs(D.v), i, q; if(D.foot){ D.h = D.vh = D.j = 0; trains(D, dt, 26); return; } t0 += dt; splash -= dt; dust -= dt; moo -= dt; warn -= dt;
   D.vh = (D.vh || 0) - G*dt; D.h = (D.h || 0) + D.vh*dt; q = roof(D.x, D.y, Math.max(D.h, D.h - D.vh*dt)); g = q ? q.top : ground(D.x, D.y); D.roof = q && D.h < q.top + 60 ? q : null;
-  if(D.h <= g){ var was = D.t_up || 0, fall = -D.vh; D.h = g; D.vh = q || Math.abs(g - (D.g0 || 0)) > 12 ? 0 : clamp((g - (D.g0 || 0))/dt, -200, 170); D.hops = 0; if(was > .1) land(D, fall, g); D.t_up = 0; D.hop = 0; if(D.want > D.t){ D.want = 0; jump(); } } else if(D.h > g + 1) D.t_up = (D.t_up || 0) + dt;
+  // a high road: the freeway, a ramp or the train bridge. The wheels stay on it unless she jumps
+  var dk = !q && window.Metro ? Metro.deck(D.x, D.y, Math.max(D.h, D.h - D.vh*dt)) : null; if(dk && dk.h >= g){ g = dk.h; D.deck = dk.r.id; D.slope = Math.atan(dk.m)*(Math.cos(D.a - dk.a) > 0 ? 1 : -1); if(!D.hop && D.h - g < 14 && D.h > g){ D.h = g; D.vh = 0; } } else { D.deck = ''; D.slope = 0; }
+  if(D.h <= g){ var was = D.t_up || 0, fall = -D.vh; D.h = g; D.vh = q || D.deck || Math.abs(g - (D.g0 || 0)) > 12 ? 0 : clamp((g - (D.g0 || 0))/dt, -200, 170); D.hops = 0; if(was > .1) land(D, fall, g); D.t_up = 0; D.hop = 0; if(D.want > D.t){ D.want = 0; jump(); } } else if(D.h > g + 1) D.t_up = (D.t_up || 0) + dt;
   if(q && D.h > g + 2 && D.hops === 2 && v > 90) D.v -= (D.v < 0 ? -1 : 1)*460*dt;      // over a roof the second jump floats, so she comes down on it
   D.g0 = g; D.j = D.h - g; if(D.j < 1.5 && !D.hop) D.j = 0;
-  D.rough = D.j ? 0 : D.roof ? .15 : nearRoad(D.x, D.y) < 76 ? (D.rum ? .35 : .05) : D.y > 1436 ? .45 : 1; if(!D.j && rail(D.x, D.y) < 16 && Math.abs(D.y - 800) > 45) D.rough = 1.8;
+  D.rough = D.j ? 0 : D.roof ? .15 : D.deck && D.deck !== 'rail' ? .05 : nearRoad(D.x, D.y) < 76 ? (D.rum ? .35 : .05) : D.y > 1436 ? .45 : 1; if(!D.j && !(D.g0 > 30) && rail(D.x, D.y) < 22 && !(D.x < 0 && Math.abs(D.y - 800) < 45)) D.rough = 3;      // over the wooden ties
   // sand, grass and the sea
-  if(!D.j && !D.roof && v > 50){
+  if(!D.j && !D.roof && !D.deck && v > 50){
     if(D.y > SEA - 6){ splish -= dt; if(splish <= 0){ splish = .06; water(D, LOW ? 1 : 2, splash <= 0); }; if(!seen.sea){ seen.sea = 1; toast('🌊 Splash! The water makes the car slower'); } }
     else if(field(D) && dust <= 0){ dust = LOW ? .16 : .07; Life.spray(D.x - Math.cos(D.a)*20, D.y - Math.sin(D.a)*20, 1, D.y > 1436 ? ['#ecd497', '#e0c27c'] : Life.white() ? ['#ffffff'] : ['#c9b98a', '#8fbf62'], 2); }
     for(i=0; i<STRAW.length; i++){ q = STRAW[i]; if(Math.hypot(q[0] - D.x, q[1] - D.y) < 34 && moo <= 0){ moo = .8; Life.spray(D.x, D.y, 22, ['#e6c35a', '#f3dc8a', '#c9a23c'], 10); Audio_.noise(.3, 2400, .8, .2, 'highpass'); D.v *= .8; } }
   }
   fork(D); if(window.Race && Race.on) return;
-  if(field(D) && !strip(D) && !seen.field && Math.abs(D.y - 1470) > 50 && D.x < W - 60){ seen.field = 1; toast('🌾 The open field! Drive anywhere, and jump over the hills'); }
+  if(field(D) && !strip(D) && !seen.field && !D.mq && !D.deck && Math.abs(D.y - 1470) > 50 && D.x < W - 60){ seen.field = 1; toast('🌾 The open field! Drive anywhere, and jump over the hills'); }
   // a car that drives itself hops over the fence, and is not left behind a barn
   if(D.auto || D.goal){ if(v > 40 && !D.j && fence(D.x + Math.cos(D.a)*46, D.y + Math.sin(D.a)*46) && !fence(D.x, D.y)){ D.v = Math.max(D.v, 190); jump(); } if(D.auto && field(D)){ stuck = v < 12 ? stuck + dt : 0; if(stuck > 2.5){ stuck = 0; home(); } } }
-  trains(D, dt, 44);
 }
 /* the white fences beside the rails on the west side */
 function fence(x, y){ return Math.abs(x - W) < 34 && y > -100 && y < 1590 && !(y > 760 && y < 840); }
@@ -111,6 +112,7 @@ function near_(x, y){
   var a = W + R, b = E - R, c = N + R, d = S_ - R, qx = clamp(x, a, b), qy = clamp(y, c, d), dx = x - qx, dy = y - qy, l = Math.hypot(dx, dy); if(l > .01) return [qx + dx/l*R, qy + dy/l*R];
   var m = [x - W, E - x, y - N, S_ - y], i = m.indexOf(Math.min.apply(null, m)); return i === 0 ? [W, y] : i === 1 ? [E, y] : i === 2 ? [x, N] : [x, S_];
 }
+/* somebody on foot is moved off. For cars the train slows down by itself: see train.js */
 function trains(D, dt, m){
   if(!window.Train || Train.on || D.y > 1600 || Math.abs(D.x - W) < 90 && D.y > 740 && D.y < 860) return; var q = near_(D.x, D.y), dx = D.x - q[0], dy = D.y - q[1], l = Math.hypot(dx, dy); if(l > m + 14) return;
   if(!Train.close_(q[0], q[1], l < m ? 330 : 90)) return; if(l < .5){ dx = -Math.sin(D.a); dy = Math.cos(D.a); l = 1; } dx /= l; dy /= l;
@@ -122,18 +124,18 @@ function trains(D, dt, m){
 /* ============================ WHAT STANDS OUT THERE ============================ */
 function solids(){
   tops();
-  if(!fix_){ fix_ = [{x:1500, y:-942, w:140, h:96}, {x:1666, y:-924, w:48, h:48}, {x:1080, y:-672, w:760, h:8, low:1}, {x:2960, y:-810, w:370, h:376}, {x:3790, y:820, w:70, h:110}, {x:1112, y:-233, w:36, h:36}, {id:'gate', name:'Raceway', x:0, y:-90, w:50, h:120, top:60}, {id:'gate', name:'Raceway', x:130, y:-90, w:50, h:120, top:60}]; }
-  var L = fix_, i, n; if(dv2 && dv2.y < -600 && window.Train && Train.herd){ L = fix_.concat(Train.herd().map(function(c){ return {x:c[0] - 14, y:c[1] - 14, w:28, h:28, cow:1}; })); }
+  if(!fix_){ fix_ = [{id:'barn', x:1500, y:-942, w:140, h:96}, {x:1666, y:-924, w:48, h:48}, {x:1080, y:-672, w:760, h:8, low:1}, {x:2960, y:-810, w:370, h:164}, {x:2960, y:-594, w:370, h:160}, {x:3790, y:820, w:70, h:110}, {x:1112, y:-233, w:36, h:36}, {id:'gate', name:'Raceway', x:0, y:-90, w:50, h:120, top:60}, {id:'gate', name:'Raceway', x:130, y:-90, w:50, h:120, top:60}]; }
+  var L = window.Trouble && Trouble.barn() ? fix_.slice(1) : fix_, i, n; if(window.Metro) L = L.concat(Metro.solids()); if(dv2 && dv2.y < -600 && window.Train && Train.herd){ L = L.concat(Train.herd().map(function(c){ return {x:c[0] - 14, y:c[1] - 14, w:28, h:28, cow:1}; })); }
   return L;
 }
 function hit(h){ if(h.cow && moo <= 0){ moo = 1.6; Audio_.sweep(190, 120, .7, 'sawtooth', .07); Life.pop('🐄 Moo!', '#ffffff'); } }
 
 /* ============================ THE WAY HOME ============================ */
 function home(){
-  var D = dv2, b = null, bd = 1e9, r, i; for(i=0; i<ROADS.length; i++){ r = ROADS[i]; if(!r.name) continue; var px = clamp(D.x, Math.min(r.x1, r.x2), Math.max(r.x1, r.x2)), py = clamp(D.y, Math.min(r.y1, r.y2), Math.max(r.y1, r.y2)), d = Math.hypot(D.x - px, D.y - py); if(d < bd){ bd = d; b = [px, py, r]; } }
+  var D = dv2, b = null, bd = 1e9, r, i, mh = window.Metro && Metro.far(D.x, D.y) && Metro.home(D); if(mh){ D.x = mh.p.x; D.y = mh.p.y; D.a = mh.a; D.v = 0; D.h = 60; D.vh = D.g0 = 0; D.deck = ''; D.hop = 1; D.auto = D.goal = null; Audio_.sweep(300, 700, .4, 'sine', .08); toast('🚁 Back on ' + mh.n); return; } for(i=0; i<ROADS.length; i++){ r = ROADS[i]; if(!r.name) continue; var px = clamp(D.x, Math.min(r.x1, r.x2), Math.max(r.x1, r.x2)), py = clamp(D.y, Math.min(r.y1, r.y2), Math.max(r.y1, r.y2)), d = Math.hypot(D.x - px, D.y - py); if(d < bd){ bd = d; b = [px, py, r]; } }
   if(!b) return; var hor = b[2].y1 === b[2].y2; D.a = hor ? 0 : Math.PI/2; D.x = b[0] + (hor ? 0 : -City.lane(b[2], 1)); D.y = b[1] + (hor ? City.lane(b[2], 1) : 0); D.v = 0; D.h = 60; D.vh = 0; D.g0 = 0; D.hop = 1; D.auto = D.goal = null; Audio_.sweep(300, 700, .4, 'sine', .08); toast('🚁 Back on ' + b[2].name);
 }
-function chips(want, D){ if(!D.foot && field(D) && (D.x < W - 40 || D.x > E + 40 || D.y < -120)) want.unshift(['wildhome', '🚁 Back to town']); }
+function chips(want, D){ if(!D.foot && field(D) && !D.mq && (D.x < W - 40 || D.x > E + 40 || D.y < -120)) want.unshift(['wildhome', '🚁 Back to the road']); }
 function act(id){ if(id !== 'wildhome') return false; home(); return true; }
 
 /* ============================ MODELS ============================ */
