@@ -213,7 +213,7 @@ function flat(g, sx, sy, z, t){
 }
 /* for the town map */
 function onMap(line, dot){ var L = [], s; for(s=0; s<=LEN; s+=120){ var p = at(s); L.push([p.x, p.y]); } line(L); [0, 1].forEach(function(i){ var p = at(run(i, now_()).s - 150); dot(p.x, p.y, NAMES[i].c[0]); }); }
-function solids(){ return X0_ || (X0_ = [{x:W - 24, y:-90, w:48, h:840, low:1}, {x:W - 24, y:850, w:48, h:660, low:1}, {x:-250, y:900, w:85, h:120}]); }
+function solids(){ return X0_ || (X0_ = [{x:W - 24, y:-90, w:48, h:840, low:1}, {x:W - 24, y:850, w:48, h:740, low:1}, {x:-250, y:900, w:85, h:120}]); }
 
 /* ============================ MODELS ============================ */
 /* the line and everything beside it, painted into the big town model */
@@ -270,7 +270,9 @@ function mesh(M, k, LOW){
   else if(k === 'rail:post'){ M.cone(0, 0, 44, 0, 1.6, 1.6, '#d9dfe4', 8); M.stick([-1.8, 34, -8], [-1.8, 44, 8], 1.4, A); M.stick([-2, 44, -8], [-2, 34, 8], 1.4, A); M.box(-1.4, .4, 27, 28.4, -8, 8, '#2b3036'); M.em = 1; M.ball(-2, 27.6, -7, 3, B, 9, 6); M.ball(-2, 27.6, 7, 3, {s:2}, 9, 6); M.em = 0; M.box(-3, 3, 0, 18, -3, 3, '#8d98a2'); }
   else if(k === 'rail:arm'){ for(i=0; i<8; i++) M.box(i*10, i*10 + 10, -1, 1, -.8, .8, i % 2 ? '#ffffff' : '#e8334a'); M.box(-9, 0, -2.4, 2.4, -1.6, 1.6, '#59626a'); }
 }
-API.x0 = X0; API.arm = 0; API.ST = ST; API.MAN = MAN;
+API.x0 = X0; API.herd = function(){ var n = cows(), L = [], j; for(j=0; j<n; j++) L.push([1240 + j*92 + (j % 2)*20, -748 - (j*37 % 60)]); return L; };
+/* is a train here, or here soon? 0: no. m: how far ahead of the engine we look */
+API.close_ = function(x, y, m){ var T = now_(), i, s, p, u; for(i=0; i<2; i++){ u = run(i, T); for(s=(u.v > 5 ? m : 50); s>-TAIL - 40; s-=55){ p = at(u.s + s); if(dist(p.x, p.y, x, y) < 42) return s > 0 ? 2 : 1; } } return 0; }; API.arm = 0; API.ST = ST; API.MAN = MAN;
 API.tick = tick; API.bar = bar; API.chips = chips; API.act = act; API.hud = hud; API.flat = flat; API.solids = solids; API.world = world; API.mesh = mesh; API.parts = parts; API.scene = scene_; API.cam = cam; API.up = up; API.pier = pier; API.here = net; API.friend = friend; API.onMap = onMap; API.close = close; API.whistle = function(){ whistle(); };
 API.view = function(){ return S ? S.view : -1; }; API.quit = function(){ if(!S) return; API.on = false; S = null; if(window.Town3D && Town3D.reset) Town3D.reset(); $('boatBar').dataset.key = ''; };
 API._ = function(){ return {S:S, tk:tk, shut:shut, run:run, at:at, next:next, now:now_, LEN:LEN, LOOP:LOOP, LEG:LEG, cross:CROSS, coming:coming, seatAt:seatAt, jump:function(d){ shift += d; }, board:function(k, to){ tk = {from:k, to:to, n:mod(to - k, 3) || 3, w:1}; shift += next(k).t + .2; board(k); }}; };

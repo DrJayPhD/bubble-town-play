@@ -269,16 +269,16 @@ function bumped(){ if(dv2 && (dv2.auto || dv2.slide)) return; miss('bump', '🚶
 /* steering in the 3D views: up is gas, down is brake, left and right turn the wheel */
 function steer(D, v, dt, maxV){
   var gas = -v.y, side = v.x, tgt, rate, d; if(gas > -.25 && Math.abs(side) > .4) gas = Math.max(gas, .32);
-  D.steer = lerp(D.steer || 0, side, Math.min(1, dt*7));
-  if(gas > .12){ tgt = gas*maxV; rate = D.v < 0 ? 5 : D.help && D.v > tgt*1.06 ? 4.5 : 1.5; D.brake = rate === 4.5 ? 1 : 0; } else if(gas < -.15){ if(D.v > 6){ tgt = 0; rate = 5; D.brake = 1; } else { tgt = -75; rate = 1.6; D.brake = 0; } } else { tgt = 0; rate = 1.7; D.brake = D.v > 30 ? 1 : 0; }
+  D.steer = lerp(D.steer || 0, side, Math.min(1, dt*10));
+  if(gas > .12){ tgt = gas*maxV*(1 - .42*clamp((Math.abs(side) - .45)/.5, 0, 1)); /* slower around a corner, by itself */ rate = D.v < 0 ? 5 : D.help && D.v > tgt*1.06 ? 4.5 : 1.5; D.brake = rate === 4.5 ? 1 : 0; } else if(gas < -.15){ if(D.v > 6){ tgt = 0; rate = 5; D.brake = 1; } else { tgt = -75; rate = 1.6; D.brake = 0; } } else { tgt = 0; rate = 1.7; D.brake = D.v > 30 ? 1 : 0; }
   D.v = lerp(D.v, tgt, Math.min(1, dt*rate)); if(!gas && Math.abs(D.v) < 3) D.v = 0;
-  D.a += Math.sign(D.steer)*Math.pow(Math.abs(D.steer), 1.4)*dt*(2.3 - Math.min(1.1, Math.abs(D.v)/300))*clamp(D.v/70, -1, 1);
+  D.a += Math.sign(D.steer)*Math.pow(Math.abs(D.steer), 1.4)*dt*(3.5 - Math.min(1.6, Math.abs(D.v)/210))*clamp(D.v/50, -1, 1);      // a small turning circle: she stays in her lane around a corner
   // a little help: with the wheel nearly straight the car lines itself up with the road, and for the littlest driver it finds the lane too
   // and finds the middle of the lane. Turning the wheel far always wins
   if(Math.abs(side) < .62 && D.v > 25){ var r = roadAt(D.x, D.y, 16); d = heading(D); if(r && !r.stub && r.hor === (d[0] !== 0)){ var da = wrapA(Math.atan2(d[1], d[0]) - D.a), easy = save.mode === 'easy', s = r.hor ? (D.y - r.y1)*d[0] : -(D.x - r.x1)*d[1];
     if(Math.abs(side) < .28){
       if(easy || s > (r.m ? r.m/2 - 5 : -6)){ var w = r.n > 1 && s > r.m/2 + r.w ? 1 : 0; da += clamp((lane(r, w) - s)*(easy ? .014 : .011), -.32, .32); }
-      if(Math.abs(da) < .6) D.a += da*Math.min(1, dt*(easy ? 3.2 : 2.4)); }
+      if(Math.abs(da) < .8) D.a += da*Math.min(1, dt*(easy ? 3.8 : 3)); }
     else if(da < 0 && da > -.6 && s > r.half - r.b - 4){ var c = crossNear(D.x, D.y, 400);      // drifting over the bike lane with a light touch: hold her on the road, except where she may want to turn
       if(!c || Math.max(Math.abs(D.x - c.x) - c.v.half, Math.abs(D.y - c.y) - c.h.half) > 80) D.a += da*Math.min(1, dt*6); } } }
 }

@@ -281,7 +281,7 @@ function makeWorld(){
   [-1, 1].forEach(function(s){ S.at(City.SCHOOL_X + s*26, 800 + s*49, s > 0 ? Math.PI : 0); S.cone(0, 0, 40, 0, 1.3, 1.3, '#8d98a2', 6, 0); S.stick([-1,33,0],[-1,51,0],6.4,'#c8f03a'); S.off(); labels.push({x:City.SCHOOL_X + s*26, y:800 + s*49, h:42, t:'🚸', m:420, plain:1}); });
 
   if(window.Train) Train.world(F, S, xm, LOW, trees, labels);
-  if(window.Holi) Holi.world(F, S, labels, lampsAt, trees); if(window.Hwy) Hwy.world(S, labels);
+  if(window.Wild) Wild.world(F, S, xm); if(window.Holi) Holi.world(F, S, labels, lampsAt, trees); if(window.Hwy) Hwy.world(S, labels);
 
   /* ---- hills far away, and the sky ---- */
   for(i=0; i<16; i++) S.ball(-900 + i*380, -60, -1400 - (i % 3)*170, 390 + (i*53) % 160, xm ? ['#dfeaf2', '#cfdfe9'][i % 2] : ['#7fb98a', '#6aa97c'][i % 2], 9, 4, 0, .5, 210 + (i*67) % 130, 220);
@@ -330,8 +330,10 @@ function personMesh(f, far){
   return models[key] = M.done();
 }
 /* cars are in map sizes, facing x. slots: 0 body, 1 brake lights, 2 left blinker, 3 right blinker, 4 fire lights */
-function carMesh(k){
-  var key = 'c' + k; if(models[key]) return models[key]; var M = new Mesh(), B = {s:0}, G = '#9fd4ee', s; M.soft = 4;
+var RIG = {}, FEEL = {}, fdt = 0, flast = 0;
+/* bare: the body alone. Then the wheels are kept in RIG, to be drawn one by one */
+function carMesh(k, bare){
+  var key = (bare ? 'n' : 'c') + k; if(models[key]) return models[key]; var M = new Mesh(); if(bare){ RIG[k] = []; M.wheel = function(x, y, z, r, w, c, hub){ RIG[k].push([x, y, z, r, w, c, hub]); }; } var B = {s:0}, G = '#9fd4ee', s; M.soft = 4;
   function ends(x0, x1, z, y){ for(s=-1; s<2; s+=2){ M.em = 1; M.ball(x1 - .6, y + 1.6, s*(z - 3.4), 1.5, '#fff6c8', 10, 7, 0, 1, 2.2, 2.7); M.ball(x0 + .6, y + 1.6, s*(z - 3.2), 1.4, {s:1}, 10, 7, 0, 1, 1.9, 2.7); [x0 + .7, x1 - 1.6].forEach(function(x){ M.ball(x, y + 5.2, s*(z - 2.8), 1.3, {s:s < 0 ? 2 : 3}, 8, 6, 0, 1, 1, 1.9); }); M.em = 0; } }
   function wheels(xs, z, r){ xs.forEach(function(x){ M.wheel(x, r, z, r, 2, '#23272d'); M.wheel(x, r, -z, r, 2, '#23272d'); }); }
   if(k === 'car' || k === 'tree'){ M.hull([[-27, 7, 11.4, 8.6], [-26, 5, 14, 11.2], [-22, 4, 15.8, 12.7], [-8, 3.8, 16.2, 13.2], [8, 3.8, 15.9, 13.2], [18, 4, 14.6, 12.8], [24, 4.6, 12.8, 11.6], [26.6, 6, 10.8, 9.4], [27.4, 7.2, 9.4, 6.5]], B); M.hull([[-21, 13, 15.4, 8.8], [-18, 13, 19.4, 10.2], [-12.5, 13, 24.2, 10.7], [-3, 13, 25.2, 10.8], [4, 13, 23.6, 10.6], [9, 13, 19, 10.3], [13.6, 13, 15.6, 9.4]], G); M.hull([[-14.6, 22.6, 24.2, 8.6], [-11, 22.8, 26, 9.9], [-4, 23, 26.8, 10.2], [2, 22.8, 25.8, 9.8], [5.2, 22.2, 23.8, 8.6]], B);
@@ -356,6 +358,28 @@ function carMesh(k){
   else { M.box(-34, 16, 6, 36, -14, 14, '#fff3f8', 1); M.box(16, 34, 6, 30, -13.5, 13.5, '#ff9cc2', 1); M.box(24, 34.4, 17, 27, -12, 12, G); M.box(18, 30, 17, 26, -13.9, 13.9, G); M.box(-26, 6, 16, 28, 13, 14.4, '#6b4a5a'); for(i=0; i<6; i++) M.box(-28 + i*6, -22 + i*6, 28, 30, 14, 21, i % 2 ? '#ffffff' : '#ff9cc2'); M.box(-34.2, 16.2, 8, 12, -14.3, 14.3, '#ff9cc2'); M.cone(-9, 36, 52, 0, 1, 6.5, '#e8b06a', 8); M.ball(-9, 56, 0, 8, '#ff8fb8'); M.ball(-9, 64, 0, 5.4, '#fff3d6'); wheels([-21, 22], 13, 5.6); ends(-34.2, 34.2, 14, 7); }
   return models[key] = M.done();
 }
+function wheelMesh(q){ var key = 'w' + q.slice(3).join(); if(models[key]) return models[key]; var M = new Mesh(), r = q[3], w = q[4]*1.12; M.wheel(0, 0, 0, r, q[4], q[5], q[6]); M.box(-r*.48, r*.48, -r*.08, r*.08, -w, w, '#59626a'); M.box(-r*.08, r*.08, -r*.48, r*.48, -w, w, '#59626a'); return models[key] = M.done(); }
+/* how a car feels the road: found from how it moves, so it works for every car in town. b: body up or down, p: nose, r: lean, st: front wheels, q: how far the wheels rolled */
+function feel(c, key){
+  var F = FEEL[key], dt = fdt, dx, dy, al, v, w, j = c.j || 0; if(!F || Math.hypot(c.x - F.x, c.y - F.y) > 90 || !dt){ if(!F || dt) F = FEEL[key] = {v:0, ac:0, w:0, st:0, q:F ? F.q : 0, b:0, bv:0, p:0, pv:0, r:0, rv:0, j:j, fall:0, air:0}; F.x = c.x; F.y = c.y; F.a = c.a; return F; }
+  dx = c.x - F.x; dy = c.y - F.y; al = dx*Math.cos(c.a) + dy*Math.sin(c.a); v = al/dt; w = wrapA(c.a - F.a)/dt; var v0 = F.v; F.v += (v - F.v)*Math.min(1, dt*9); F.ac += (clamp((F.v - v0)/dt, -700, 500) - F.ac)*Math.min(1, dt*9); F.w += (clamp(w, -6, 6) - F.w)*Math.min(1, dt*9);
+  var st = c.st !== undefined ? c.st : Math.abs(F.v) > 14 ? clamp(Math.atan(46*F.w/F.v)*1.5, -.55, .55) : F.st; F.st += (st - F.st)*Math.min(1, dt*14); F.q += al/CAR;
+  if(j > 1.5){ F.air = 1; F.fall = Math.max(0, (F.j - j)/dt); } else if(F.air){ F.air = 0; F.bv -= clamp(F.fall*.32, 10, 62); F.pv -= .5; } F.j = j;
+  var ro = (c.rough || 0)*Math.min(1, Math.abs(F.v)/90), k = 190, d = 11, tb = (F.air ? 1.5 : 0) + ro*bumpAt(c.x, c.y)*.8, tp = F.air ? 0 : clamp(F.ac*.00022, -.06, .06), tr = F.air || c.me && c.p !== undefined ? 0 : clamp(-F.w*F.v*.00017, -.09, .09) + ro*bumpAt(c.y, c.x)*.012, n = dt > .02 ? 2 : 1, h = dt/n, i;
+  for(i=0; i<n; i++){ F.bv += ((tb - F.b)*k - F.bv*d)*h; F.b = clamp(F.b + F.bv*h, -3.2, 4); F.pv += ((tp - F.p)*k - F.pv*d)*h; F.p = clamp(F.p + F.pv*h, -.12, .12); F.rv += ((tr - F.r)*k - F.rv*d)*h; F.r = clamp(F.r + F.rv*h, -.13, .13); }
+  F.x = c.x; F.y = c.y; F.a = c.a; F.ro = ro; return F;
+}
+function bumpAt(x, y){ return Math.sin(x*.13)*.6 + Math.sin(y*.11 + 1)*.6 + Math.sin((x + y)*.047)*.5; }
+/* the body on its springs, and each wheel by itself: the front ones turn, all of them roll and find the bumps */
+function rideCar(c, key){
+  var F = feel(c, key), body = carMesh(c.kind, 1), h = c.h || 0, p = c.p || 0, r = c.r || 0, X = axes(c.a, p, r), Y = axes(c.a, p + F.p, r + F.r), L = RIG[c.kind], i, m = -99, q, s, a, b, u, f, z, dy;
+  turned(body, [c.x + X.u[0]*F.b*CAR, h + F.b*CAR, c.y + X.u[2]*F.b*CAR], times(Y.f, CAR), times(Y.u, CAR), times(Y.r, CAR)); for(i=0; i<L.length; i++) m = Math.max(m, L[i][0]);
+  for(i=0; i<L.length; i++){ q = L[i]; s = q[0] > m - 6 ? F.st : 0; dy = F.air ? -1.7 : F.ro ? Math.max(-.6, F.ro*1.5*bumpAt(c.x + (X.f[0]*q[0] + X.r[0]*q[2])*1.6, c.y + (X.f[2]*q[0] + X.r[2]*q[2])*1.6)) : 0; a = Math.cos(s); b = Math.sin(s); f = []; z = []; u = []; var O = [], A_ = F.q/q[3], e = Math.cos(A_), g = Math.sin(A_), k;
+    for(k=0; k<3; k++){ var f0 = X.f[k]*a + X.r[k]*b; z.push((X.r[k]*a - X.f[k]*b)*CAR); f.push((f0*e - X.u[k]*g)*CAR); u.push((X.u[k]*e + f0*g)*CAR); O.push([c.x, h, c.y][k] + (X.f[k]*q[0] + X.u[k]*(q[1] + dy) + X.r[k]*q[2])*CAR); }
+    turned(wheelMesh(q), O, f, u, z); }
+  gl.uniformMatrix4fv(U.uM, false, ONE);
+}
+function clockF(t){ fdt = clamp(t - flast, 0, .05); flast = t; }
 function thing(k){
   if(models[k]) return models[k]; var M = new Mesh(), i; if(k !== 'cube' && k !== 'gdoor') M.soft = 3;
   if(k === 'cone'){ M.box(-7, 7, 0, 1.6, -7, 7, '#ff7a2f'); M.cone(0, 1, 18, 0, 5.4, 1.2, '#ff7a2f', 9); M.cone(0, 7, 11, 0, 4, 2.9, '#ffffff', 9, 0); }
@@ -411,9 +435,9 @@ function place(dt){
   var D = dv2, F = D.foot, v = City.view(), big_ = D.veh ? 1.5 : 1, yaw, ex, ey, eh, pit, k = Math.min(1, dt*(F ? 5 : 4.2));
   tanV = Math.max(.52, .5*VH/VW); if(VH > VW) tanV = Math.min(.82, tanV); tanH = tanV*VW/VH;
   if(v === 'up'){ yaw = -Math.PI/2; var hh = D.placing ? 620 : 400; ex = D.x; ey = D.y + hh*.62; eh = hh; pit = -Math.atan2(hh, hh*.62) + .02; }
-  else if(v === 'fp'){ var sit = F ? 0 : 3; yaw = F ? F.look : D.a; ex = D.x + Math.cos(yaw)*sit + Math.sin(yaw)*(F ? 0 : 5); ey = D.y + Math.sin(yaw)*sit - Math.cos(yaw)*(F ? 0 : 5); eh = F ? 19.5 + F.h + (F.ride ? 3 : 0) + (D.v > 20 && !F.ride ? Math.sin(F.ph*11)*.7 : 0) : D.veh ? 29 : 21; pit = F ? -.03 : -.075; }
-  else { if(!cam.set) cam.yaw = F ? F.look : D.a; var want = F ? F.look : D.a; cam.yaw += wrapA(want - cam.yaw)*(F ? 1 : k); yaw = cam.yaw; var back = F ? 78 : 104*big_, up = F ? 42 + F.h*.6 : 55*big_; if(D.v < -20) back *= 1.05;
-    ex = D.x - Math.cos(yaw)*back; ey = D.y - Math.sin(yaw)*back; cam.up = lerp(cam.up || up, solidAt(ex, ey, up) || solidAt(D.x - Math.cos(yaw)*back*.55, D.y - Math.sin(yaw)*back*.55, up*.7) ? 170 : up, Math.min(1, dt*4)); eh = cam.up; pit = -Math.atan2(eh - (F ? 24 + F.h : 20), back + (F ? 14 : 55)); }
+  else if(v === 'fp'){ var sit = F ? 0 : 3; yaw = F ? F.look : D.a; ex = D.x + Math.cos(yaw)*sit + Math.sin(yaw)*(F ? 0 : 5); ey = D.y + Math.sin(yaw)*sit - Math.cos(yaw)*(F ? 0 : 5); eh = F ? 19.5 + F.h + (F.ride ? 3 : 0) + (D.v > 20 && !F.ride ? Math.sin(F.ph*11)*.7 : 0) : (D.veh ? 29 : 21) + (D.h || 0) + (FEEL.me ? FEEL.me.b : 0); pit = F ? -.03 : -.075; }
+  else { if(!cam.set) cam.yaw = F ? F.look : D.a; var want = F ? F.look : D.a; cam.yaw += wrapA(want - cam.yaw)*(F ? 1 : k); yaw = cam.yaw; var back = F ? 78 : 104*big_, up = F ? 42 + F.h*.6 : 55*big_ + (D.h || 0)*.45; if(D.v < -20) back *= 1.05;
+    ex = D.x - Math.cos(yaw)*back; ey = D.y - Math.sin(yaw)*back; cam.up = lerp(cam.up || up, solidAt(ex, ey, up) || solidAt(D.x - Math.cos(yaw)*back*.55, D.y - Math.sin(yaw)*back*.55, up*.7) ? 170 : up, Math.min(1, dt*4)); eh = cam.up; pit = -Math.atan2(eh - (F ? 24 + F.h : 20 + (D.h || 0)*.6), back + (F ? 14 : 55)); }
   if(D.work !== undefined && v !== 'up'){ var bk = solidAt(D.x, D.y + 120, 40) || solidAt(D.x, D.y + 70, 40); if(bk && !solidAt(D.x, D.y - 110, 40)){ yaw = Math.PI/2; ex = D.x - 6; ey = D.y - 118; eh = 66; pit = -.36; } else { yaw = -Math.PI/2; ex = D.x + 6; ey = D.y + (bk ? 60 : 120); eh = bk ? 190 : 58; pit = bk ? -1.2 : -.32; } }         // selling: look at the front of the stand, and the customers
   if(window.Play && Play.on && v !== 'up'){ var pc = Play.cam(tanV); if(pc){ airCam(pc); return; } }
   if(window.Train){ if(Train.on){ var tc = Train.cam(tanV); if(tc){ airCam(tc); return; } } else if(F && v !== 'up') eh += Train.up(D.x, D.y); }
@@ -467,8 +491,8 @@ function scene_(t, dt){
   /* things between you and the camera turn to glass, so you can always see the road. 1 is solid */
   var fp = City.view() === 'fp', cd = Math.hypot(vx, vy), gx = Math.cos(cam.yawNow), gy = Math.sin(cam.yawNow), glass = [];
   function clearOf(x, y, r){ if(up) return 1; var u = (x - cam.x)*gx + (y - cam.y)*gy, w = Math.abs((y - cam.y)*gx - (x - cam.x)*gy); if(fp) return u < 16 && u > -40 && w < 30 ? .2 : 1; return u < cd - 14 && u > -50 && w < r + 12 ? .22 : 1; }
-  function car(c, al){ var on = Math.sin(t*9) > 0, dim = '#a86a1a'; if(c.still) colors([c.col, '#8f2424', dim, dim, '#7a2626', '#26407a']); else colors([c.col || '#ffffff', c.brake ? '#ff2626' : '#8f2424', c.sig === 'l' && on ? '#ffc21a' : dim, c.sig === 'r' && on ? '#ffc21a' : dim, Math.sin(t*14) > 0 ? '#ff4040' : '#5a1c1c', Math.sin(t*14) > 0 ? '#1c2c5a' : '#4f8dff']); put(carMesh(c.kind), c.x, c.y, 0, c.a, CAR); }
-  sc.cars.forEach(function(c){ if(!near(c.x, c.y, far + 500) || (c.me && fp)) return; if(!c.me && clearOf(c.x, c.y, 12) < 1) glass.push(c); else car(c); });
+  function car(c, al){ var on = Math.sin(t*9) > 0, dim = '#a86a1a'; if(c.still) colors([c.col, '#8f2424', dim, dim, '#7a2626', '#26407a']); else colors([c.col || '#ffffff', c.brake ? '#ff2626' : '#8f2424', c.sig === 'l' && on ? '#ffc21a' : dim, c.sig === 'r' && on ? '#ffc21a' : dim, Math.sin(t*14) > 0 ? '#ff4040' : '#5a1c1c', Math.sin(t*14) > 0 ? '#1c2c5a' : '#4f8dff']); if(al === undefined && !c.still && (c.me || Math.hypot(c.x - cam.x, c.y - cam.y) < (LOW ? 240 : 620))) rideCar(c, c.me ? 'me' : c.key); else put(carMesh(c.kind), c.x, c.y, c.h || 0, c.a, CAR); }
+  clockF(t); sc.cars.forEach(function(c, i){ c.key = i + c.kind; if(!near(c.x, c.y, far + 500) || (c.me && fp)) return; if(!c.me && clearOf(c.x, c.y, 12) < 1) glass.push(c); else car(c); });
   if(!D.foot && City.view() !== 'fp' && !D.veh && Garage.kind() === 'jeep') driver(D, t);
   // people
   sc.people.forEach(function(p){ if(!near(p.x, p.y, far) || (!p.me && !up && Math.hypot(p.x - cam.x, p.y - cam.y) < 24)) return; human(p); });
@@ -479,7 +503,7 @@ function scene_(t, dt){
   // the lights
   function gate(s){ var st = City.light(s.c, s.ax); put(models[s.key], s.x, s.y, 0, s.a, 1); if(s.al < 1) light(t, Math.max(.5, s.al)); colors([st === 'r' ? '#ff3030' : '#4a1616', st === 'y' ? '#ffd23f' : '#4a3d14', st === 'g' ? '#35f07a' : '#123f22']); s.zs.forEach(function(z){ put(thing('lamp3'), s.x + (s.fx - 7)*Math.cos(s.a) - z*Math.sin(s.a), s.y + (s.fx - 7)*Math.sin(s.a) + z*Math.cos(s.a), 0, s.a, 1); }); if(s.al < 1) light(t, s.al); }
   var clear_ = []; gates.forEach(function(s){ if(!near(s.hx, s.hy, 1500)) return; s.al = 1; if(!up){ var u = (s.hx - cam.x)*gx + (s.hy - cam.y)*gy, back = Math.cos(s.a)*gx + Math.sin(s.a)*gy < .5, from = (fp ? 0 : cd) + (back ? 70 : 34); s.al = (.13 + .87*clamp((u - from)/60, 0, 1))*clamp((u - 24)/40, 0, 1); if(s.al < .02) return; } if(s.al < 1) clear_.push(s); else gate(s); });
-  if(glass.length || clear_.length){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); light(t, .22); glass.forEach(function(c){ if(Math.hypot(c.x - cam.x, c.y - cam.y) > 46) car(c); }); clear_.forEach(function(s){ light(t, s.al); gate(s); }); gl.depthMask(true); gl.disable(gl.BLEND); light(t); }
+  if(glass.length || clear_.length){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); light(t, .22); glass.forEach(function(c){ if(Math.hypot(c.x - cam.x, c.y - cam.y) > 46) car(c, 1); }); clear_.forEach(function(s){ light(t, s.al); gate(s); }); gl.depthMask(true); gl.disable(gl.BLEND); light(t); }
 }
 /* the trains, the gates and the cows: each piece can climb and turn */
 function rails(L, m){ L.forEach(function(o){ if(!near(o.x, o.y, o.tiny ? 600 : m)) return; colors(o.c); var X = axes(o.a, o.p, 0), s = o.s || 1; turned(thing(o.k), [o.x, o.h, o.y], times(X.f, s), times(X.u, s), times(X.r, s)); }); gl.uniformMatrix4fv(U.uM, false, ONE); }
@@ -487,7 +511,7 @@ function human(p){ var f = p.f, s = (f.kid ? 21 : 28)*MAN*(p.sz || 1), bz = (f.k
     if(p.sit || p.tilt || p.skate){ var X = axes(p.a, p.tilt || 0, p.roll || 0); colors([f.skin, f.hair, f.shirt, f.santaHat ? '#d9302f' : f.hatC || '#d9534f', f.apron || f.scarf || '#d9302f', f.pants || '#3b4663']); gl.uniform4f(U.uA, p.leg || 0, p.wave ? 1 + Math.sin((p.ph || 0)*12)*.5 : 0, p.sit ? 1 : 0, 0); turned(personMesh(f, LOW && !p.me), [p.x, p.h || 0, p.y], times(X.f, s), times(X.u, s), times(X.r, s)); if(p.skate) turned(thing('rink:skates'), [p.x, p.h || 0, p.y], times(X.f, s), times(X.u, s), times(X.r, s)); gl.uniformMatrix4fv(U.uM, false, ONE); return; } if(p.ride){ gl.uniform4f(U.uA, 0, 0, 0, 0); colors(['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', f.bikeC || (p.ride === 'bike' ? '#ff4d6d' : '#4a78c2')]); put(thing(p.ride === 'bike' ? 'bike' : 'scoot'), p.x, p.y, p.h || 0, p.a, bz); if(f.up) put(thing(f.up), p.x, p.y, p.h || 0, p.a, bz); }
     colors([f.skin, f.hair, f.shirt, f.santaHat ? '#d9302f' : f.hatC || '#d9534f', f.apron || f.scarf || '#d9302f', f.pants || '#3b4663']); gl.uniform4f(U.uA, p.mv ? Math.sin((p.ph || 0)*(p.ride ? 9 : 11)) : 0, p.wave ? 1 + Math.sin((p.ph || 0)*12)*.5 : 0, p.ride === 'bike' ? 1 : 0, 0); put(personMesh(f, !p.me && Math.hypot(p.x - cam.x, p.y - cam.y) > (LOW ? 120 : 330)), p.x - (p.ride === 'bike' ? Math.cos(p.a)*3 : 0), p.y - (p.ride === 'bike' ? Math.sin(p.a)*3 : 0), (p.h || 0) + (p.ride === 'bike' ? (f.kid ? 6 : 6.5) : p.ride ? 4 : 0), p.a, s); }
 /* you, sitting in the jeep: it has no roof, so everybody can see you */
-function driver(D){ var c = Math.cos(D.a), q = Math.sin(D.a); var mf = Life.me(); colors([mf.skin, mf.hair, mf.shirt, mf.shirt, '#d9302f', '#3b4663']); gl.uniform4f(U.uA, 0, 0, 1, 0); put(personMesh(mf), D.x + (-8*c + 5.6*q)*CAR, D.y + (-8*q - 5.6*c)*CAR, 6*CAR, D.a, 21*CAR); gl.uniform4f(U.uA, 0, 0, 0, 0); }
+function driver(D){ var c = Math.cos(D.a), q = Math.sin(D.a); var mf = Life.me(); colors([mf.skin, mf.hair, mf.shirt, mf.shirt, '#d9302f', '#3b4663']); gl.uniform4f(U.uA, 0, 0, 1, 0); put(personMesh(mf), D.x + (-8*c + 5.6*q)*CAR, D.y + (-8*q - 5.6*c)*CAR, 6*CAR + (D.h || 0) + (FEEL.me ? FEEL.me.b*CAR : 0), D.a, 21*CAR); gl.uniform4f(U.uA, 0, 0, 0, 0); }
 
 /* ============================ INSIDE A GARAGE, AND PICTURES OF CARS ============================ */
 var CC = ['#8f2424', '#a86a1a', '#a86a1a', '#5a1c1c', '#1c2c5a'];
@@ -641,7 +665,7 @@ function era(t, S){
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); colors([lo, hi]); put(world.K, cam.x, cam.y, cam.h*.96); gl.enable(gl.DEPTH_TEST); put(thing(S.ground), 0, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); colors(['#101a28']); light(t, .34); S.blobs.forEach(function(b){ put(thing('blob'), b[0], b[1], b[3] || 1, 0, b[2]); }); if(S.goal){ colors(['#ffd23f']); light(t, .85); put(thing('blob'), S.goal[0], S.goal[1], 1.2, 0, 9 + Math.sin(t*6)*1.5); } gl.depthMask(true); gl.disable(gl.BLEND); light(t);
     S.things.forEach(function(o){ colors([o.c || '#ffffff']); var s = o.s || 1, m = thing(o.k); if(!o.p){ put(m, o.x, o.y, o.h || 0, o.a || 0, s, o.sy || 1); return; } var X = axes(o.a || 0, o.p, 0); turned(m, [o.x, o.h || 0, o.y], times(X.f, s), times(X.u, s), times(X.r, s)); gl.uniformMatrix4fv(U.uM, false, ONE); });
-    S.cars.forEach(function(c){ colors([c.col].concat(CC)); if(c.brake) colors([c.col, '#ff2626'].concat(CC.slice(1))); if(c.p === undefined){ put(carMesh(c.kind), c.x, c.y, 0, c.a, CAR); return; } var X = axes(c.a, c.p, c.r); turned(carMesh(c.kind), [c.x, c.h, c.y], times(X.f, CAR), times(X.u, CAR), times(X.r, CAR)); gl.uniformMatrix4fv(U.uM, false, ONE); }); S.people.forEach(human); gl.uniform4f(U.uA, 0, 0, 0, 0); if(S.glass) glass(t, S.glass); ctx.clearRect(0, 0, VW, VH); return true;
+    clockF(t); S.cars.forEach(function(c, i){ colors([c.col].concat(CC)); if(c.brake) colors([c.col, '#ff2626'].concat(CC.slice(1))); if(!c.still && (c.me || Math.hypot(c.x - cam.x, c.y - cam.y) < (LOW ? 260 : 800))){ rideCar(c, 'e' + (c.me ? 'me' : i + c.kind)); return; } if(c.p === undefined){ put(carMesh(c.kind), c.x, c.y, c.h || 0, c.a, CAR); return; } var X = axes(c.a, c.p, c.r); turned(carMesh(c.kind), [c.x, c.h, c.y], times(X.f, CAR), times(X.u, CAR), times(X.r, CAR)); gl.uniformMatrix4fv(U.uM, false, ONE); }); S.people.forEach(human); gl.uniform4f(U.uA, 0, 0, 0, 0); if(S.glass) glass(t, S.glass); ctx.clearRect(0, 0, VW, VH); return true;
   }catch(e){ console.error('3D time', e); try{ gl.uniformMatrix4fv(U.uM, false, ONE); }catch(e2){} return false; }
 }
 /* things you can see through: helmets, windows. Drawn last, the far ones first */
