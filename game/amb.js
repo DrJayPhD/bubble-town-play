@@ -97,7 +97,7 @@ function loud(v){ if(song && ac()) set(song.g.gain, off ? 0 : v*duck, .2); }
 function where(){
   if(document.hidden || off || typeof scene === 'undefined') return ''; if(scene === 'boat' && bt) return overlay ? '' : 'boat'; if(scene !== 'drive' || !dv2) return '';
   if(window.Sleigh && Sleigh._().S) return 'sleigh'; if(Plane.on) return 'plane'; if(Train.on) return 'train';
-  if(window.Smash && Smash.on || window.Trip && Trip.on) return ''; if(window.Reef && Reef.on) return 'reef'; if(Rink.on) return 'rink'; if(Race.on || window.Hwy && Hwy.on || Times.on && Times.info()) return overlay ? '' : 'race'; if(Garage.on || Pets.on || Disc.on || Times.on || Cop.on || Gym.on) return ''; return overlay ? 'panel' : 'town';
+  if(window.Smash && Smash.on || window.Trip && Trip.on) return ''; if(window.Reef && Reef.on) return 'reef'; if(window.Moon && Moon.on) return 'moon'; if(Rink.on) return 'rink'; if(Race.on || window.Hwy && Hwy.on || Times.on && Times.info()) return overlay ? '' : 'race'; if(Garage.on || Pets.on || Disc.on || Times.on || Cop.on || Gym.on) return ''; return overlay ? 'panel' : 'town';
 }
 function tick(dt){
   T += dt; cd -= dt; if(cd > 0) return; var d = .1 - cd; cd = .1; if(!ac()) return; if(ac().state !== 'running'){ return; }
@@ -111,6 +111,7 @@ function tick(dt){
     air('wind', 'bandpass', 420 + rc.k*900, .7, Math.min(.05, rc.k*rc.k*.045)*duck, .3); air('road', rc.g ? 'bandpass' : 'lowpass', rc.g ? 700 : 260, .6, rc.air ? 0 : rc.k*(rc.g ? .05 : .03)*duck, .15); air('crowd', 'bandpass', 900, .6, rc.crowd*.035*gust*duck, .6); var ne = Math.max(0, 1 - rc.near/420); engine('other', hi*1.12, 800 + ne*900, ne*.028*duck, 27, .25); return; }
   if(w === 'reef'){ var rs = Reef.sound(); if(!rs) return; air('deep', 'lowpass', rs.room ? 130 : 210 + 60*gust, .7, (rs.room ? .012 : .03)*duck, .8); air('hum', 'bandpass', rs.room === 3 ? 240 : 120, 5, rs.room === 3 ? .03*duck : 0, .5); engine('me', 46 + rs.v*40, 220 + rs.v*260, rs.sub ? (.012 + rs.v*.018)*duck : 0, 7, .2);
     if((birdT -= d) < 0){ birdT = (rs.room ? 9 : 3.5) + Math.random()*7; var bk, bn = 2 + Math.floor(Math.random()*4); for(bk=0; bk<bn; bk++) Audio_.tone(420 + Math.random()*520, .09, 'sine', .016*duck, bk*.09); if(!rs.room && Math.random() < .22){ Audio_.tone(190, 1.5, 'sine', .022*duck, .7); Audio_.tone(255, 1.2, 'sine', .018*duck, 2.1); } } return; }
+  if(w === 'moon'){ var ms = Moon.sound(); if(!ms) return; air('hum', 'bandpass', ms.room ? 150 : 90, 4, (ms.room ? .014 : .007)*duck, .8); air('rocket', 'lowpass', 190 + 70*gust, .7, ms.fire*.13*duck, .15); engine('me', 60 + ms.v*70, 260 + ms.v*420, ms.bug ? (.01 + ms.v*.016)*duck : 0, 9, .2); if((birdT -= d) < 0){ birdT = 7 + Math.random()*9; [523, 784, 1047].forEach(function(f, k){ Audio_.tone(f*(Math.random() < .5 ? 1 : .75), 2.4, 'sine', .012*duck, k*.5); }); } return; }
   if(w === 'rink'){ var ks = Rink.speed(), zm = Rink.machine(); engine('me', 44 + ks*.12, 380 + ks*1.6, zm ? .03*duck : 0, 11, .3); air('glide', 'bandpass', 2300 + ks*6, .7, zm ? 0 : Math.min(.05, ks*.00026)*duck, .1); air('wind', 'bandpass', 420, .9, .004*gust, .6); if(song){ if(ac().currentTime > song.end + .8) end(); else loud(.3); } return; }
   if(w === 'train'){ var r = Train._(), s = r.S && r.run(r.S.i, r.now()), tv = s ? s.v/150 : 0; rails(tv, .055, d); return; }
   town(d, w === 'panel');

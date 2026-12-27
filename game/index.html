@@ -938,7 +938,7 @@ function pressA(){
   if(!overlay && scene === 'tunnel'){ tunnelDash(); return; }
   if(!overlay && scene === 'run'){ runJump(); return; }
   if(!overlay && scene === 'boat'){ boatJump(); return; }
-  if(!overlay && scene === 'drive'){ if(window.Smash && Smash.on) return Smash.A(); if(window.Trip && Trip.on) return Trip.A(); if(window.Reef && Reef.on) return Reef.A(); if(window.Rink && Rink.on) return Rink.A(); if(window.Race && Race.on) return Race.A(); if(window.Hwy && Hwy.on) return Hwy.A(); if(window.Sleigh && Sleigh.press()) return; if(window.Times && Times.on) Times.jump(); else if(window.Train && Train.on) Train.whistle(); else if(!(window.Life && Life.A())) honk(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Smash && Smash.on) return Smash.A(); if(window.Trip && Trip.on) return Trip.A(); if(window.Reef && Reef.on) return Reef.A(); if(window.Moon && Moon.on) return Moon.A(); if(window.Rink && Rink.on) return Rink.A(); if(window.Race && Race.on) return Race.A(); if(window.Hwy && Hwy.on) return Hwy.A(); if(window.Sleigh && Sleigh.press()) return; if(window.Times && Times.on) Times.jump(); else if(window.Train && Train.on) Train.whistle(); else if(!(window.Life && Life.A())) honk(); return; }
   if(overlay || scene !== 'ocean') return;
   Audio_.init();
   if(player.ride){ sharkTrick(); return; }
@@ -961,7 +961,7 @@ function pressB(){
   if(!overlay && scene === 'tunnel'){ tunnelBonk(); return; }
   if(!overlay && scene === 'run'){ runBonk(); return; }
   if(!overlay && scene === 'boat'){ boatHorn(); return; }
-  if(!overlay && scene === 'drive'){ if(window.Smash && Smash.on) return Smash.B(); if(window.Trip && Trip.on) return; if(window.Reef && Reef.on) return Reef.B(); if(window.Rink && Rink.on) return Rink.B(); if(window.Race && Race.on) return Race.B(); if(window.Hwy && Hwy.on) return Hwy.B(); if(window.Life && !(window.Times && Times.on) && !(window.Train && Train.on)) Life.B(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Smash && Smash.on) return Smash.B(); if(window.Trip && Trip.on) return; if(window.Reef && Reef.on) return Reef.B(); if(window.Moon && Moon.on) return Moon.B(); if(window.Rink && Rink.on) return Rink.B(); if(window.Race && Race.on) return Race.B(); if(window.Hwy && Hwy.on) return Hwy.B(); if(window.Life && !(window.Times && Times.on) && !(window.Train && Train.on)) Life.B(); return; }
   if(overlay || scene !== 'ocean') return;
   if(player.ride){ sharkHopOff(); return; }
   if(now() - player.bonkT < 0.55) return;
@@ -2776,7 +2776,7 @@ const Net = {peer:null, st:'off', code:'', peers:{}, sendT:0, mic:null, holding:
 const SCENE_SAYS = {title:'is choosing a diver', yard:'is in the backyard', drive:'is driving the car', tunnel:'is digging tunnels', maze:'is in the glowing cave',
   dive:'is diving down', ocean:'is swimming in Bubble Town', boat:'is out on the boat', run:'is in Coral Run', blocks:'is in the Snow Palace', show:'is dancing'};
 const WHERE_IC = {title:'🤔', yard:'🌻', drive:'🚗', tunnel:'⛏️', maze:'✨', dive:'🌊', ocean:'🐠', boat:'⛵', run:'🏃', blocks:'❄️', show:'💃', lMusic:'🎵', lDance:'💃', lDraw:'🎨', lMap:'🗺️', lHome:'🏠', lWord:'🔤', lDock:'🏝️', lChart:'⭐', lPlace:'🏪', lHouse:'🏡'};
-const whereIcon = f=>f.dr ? '💤' : f.ps ? '🐾' : f.rs ? '🎵' : f.po ? '🚓' : f.tm ? '⏰' : f.ik ? '⛸️' : f.rf ? '🏮' : f.rk ? '🏁' : f.hs ? '🏡' : f.ga ? '🔧' : WHERE_IC[f.ov] || WHERE_IC[f.sc] || '🙂';
+const whereIcon = f=>f.dr ? '💤' : f.ps ? '🐾' : f.rs ? '🎵' : f.po ? '🚓' : f.tm ? '⏰' : f.ik ? '⛸️' : f.rf ? '🏮' : f.mn ? '🌑' : f.rk ? '🏁' : f.hs ? '🏡' : f.ga ? '🔧' : WHERE_IC[f.ov] || WHERE_IC[f.sc] || '🙂';
 const tagName = f=>window.Tags ? Tags.short(f.nm) : f.nm;
 const LAYER_SAYS = {lMusic:'is in the Music Dome', lDance:'is in the Dance Dome', lDraw:'is in the Draw Lab', lHome:'is in the Home dome', lWord:'is at a letter door', lDock:'is visiting an island', lChart:'is looking at the treasure chart', lPlace:'is visiting the town', lHouse:'is in a house'};
 const FIXED_ROLES = ['diver1', 'diver2', 'papa', 'mama'];
@@ -2881,7 +2881,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : dv2 && dv2.h ? Math.round(dv2.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, ik:window.Rink ? Rink.here() : 0, rf:window.Reef ? Reef.here() : 0, rk:window.Race ? Race.here() : 0, hw:window.Hwy ? Hwy.here() : 0, hd:window.Holi ? Holi.code() : '', fw:window.Holi ? Holi.fw() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pd:window.Life && scene === 'drive' && dv2 ? Life.parade() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : dv2 && dv2.h ? Math.round(dv2.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, ik:window.Rink ? Rink.here() : 0, rf:window.Reef ? Reef.here() : 0, mn:window.Moon ? Moon.here() : 0, rk:window.Race ? Race.here() : 0, hw:window.Hwy ? Hwy.here() : 0, hd:window.Holi ? Holi.code() : '', fw:window.Holi ? Holi.fw() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pd:window.Life && scene === 'drive' && dv2 ? Life.parade() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), nn:hasName(me) ? 1 : 0, lk:window.Looks ? Looks.code(save && save.lk, me.look) : '', id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -2943,6 +2943,7 @@ function netNear(){
   if(window.Cop && Cop.on) return peerList().some(p=>p.s.po);
   if(window.Times && Times.on) return Times.together();
   if(window.Reef && Reef.on) return Reef.together();
+  if(window.Moon && Moon.on) return Moon.together();
   if(window.Rink && Rink.on) return Rink.together();
   if(window.Race && Race.on) return Race.together();
   if(window.Hwy && Hwy.on) return Hwy.together();
@@ -3042,7 +3043,7 @@ function friendSeaFP(proj, g, t){
   return list;
 }
 function drawRadar(t){
-  if(window.Garage && Garage.on || window.Gym && Gym.on || window.Plane && Plane.on || window.Pets && Pets.on || window.Disc && Disc.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Smash && Smash.on || window.Trip && Trip.on || window.Reef && Reef.on) return;
+  if(window.Garage && Garage.on || window.Gym && Gym.on || window.Plane && Plane.on || window.Pets && Pets.on || window.Disc && Disc.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Smash && Smash.on || window.Trip && Trip.on || window.Reef && Reef.on || window.Moon && Moon.on) return;
   if(Net.st !== 'on' || !P || scene === 'title' || !peerList().length) return;
   if(scene === 'boat' && bt && bt.gaze) return;
   const g = ctx, R = 46, cx = VW - R - (scene === 'drive' ? 88 : 14), cy = scene === 'boat' ? 250 : 110;
@@ -3423,6 +3424,7 @@ function driveBar(){
   if(window.Train && Train.on) return Train.bar();
   if(window.Play && Play.on) return Play.bar();
   if(window.Reef && Reef.on) return Reef.bar();
+  if(window.Moon && Moon.on) return Moon.bar();
   if(window.Rink && Rink.on) return Rink.bar();
   if(window.Race && Race.on) return Race.bar();
   if(window.Hwy && Hwy.on) return Hwy.bar();
@@ -3491,6 +3493,7 @@ function updateDrive(dt){
   if(window.Art) Art.tick(dt);
   if(window.Gym && Gym.on) return Gym.tick(dt);
   if(window.Plane && Plane.on) return Plane.tick(dt);
+  if(window.Moon && Moon.tick(dt)) return;             // on the moon
   if(window.Reef && Reef.tick(dt)) return;             // at the bottom of the sea
   if(window.Rink && Rink.tick(dt)) return;             // on the ice
   if(window.Race && Race.tick(dt)) return;             // at the raceway
@@ -3569,6 +3572,7 @@ function drawDrive(t){
   if(window.Pets && Pets.on){ Pets.draw(ctx, t); return; }
   if(window.Disc && Disc.on){ Disc.draw(ctx, t); return; }
   if(window.Reef && Reef.on){ Reef.draw(ctx, t); return; }
+  if(window.Moon && Moon.on){ Moon.draw(ctx, t); return; }
   if(window.Times && Times.on){ Times.draw(ctx, t); return; }
   if(window.Rink && Rink.on){ Rink.draw(ctx, t); return; }
   if(window.Race && Race.on){ Race.draw(ctx, t); return; }
@@ -3660,6 +3664,7 @@ cv.addEventListener('pointerdown', e=>{ if(scene !== 'drive' || !dv2 || overlay)
   if(window.Smash && Smash.on) return Smash.down(e);
   if(window.Trip && Trip.on) return Trip.down(e);
   if(window.Reef && Reef.on) return Reef.down(e);
+  if(window.Moon && Moon.on) return Moon.down(e);
   if(window.Times && Times.on) return Times.down(e);
   if(window.Rink && Rink.on) return Rink.down(e);
   if(window.Race && Race.on || window.Hwy && Hwy.on) return;
@@ -3991,7 +3996,7 @@ function placeShow(eye, title, folk, say, body, who){
   const c = $('#plFace'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   c.hidden = !folk;
   if(folk){ if(folk.twins){ drawFolk(g, 72, 104, 1.05, folk, 1); drawFolk(g, 168, 108, 1.05, Object.assign({}, folk, {style:'short'}), 2.3, folk.shirt2); } else drawFolk(g, 120, 104, 1.45, folk, 1); }
-  placeSay(say); $('#plLeave').textContent = window.Pets && Pets.on || window.Disc && Disc.on ? 'Back to the shop' : window.Times && Times.on || window.Rink && Rink.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Reef && Reef.on || window.Cop && Cop.busy() ? 'Close' : 'Back to town';
+  placeSay(say); $('#plLeave').textContent = window.Pets && Pets.on || window.Disc && Disc.on ? 'Back to the shop' : window.Times && Times.on || window.Rink && Rink.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Reef && Reef.on || window.Moon && Moon.on || window.Cop && Cop.busy() ? 'Close' : 'Back to town';
   const b = $('#plBody'); b.innerHTML = ''; if(body) body(b);
   openLayer('lPlace');
 }
@@ -4086,6 +4091,7 @@ function enterPlace(id){
   if(window.Lab && Lab.enter(id)) return;
   if(id === 'race') return Race.open();
   if(id === 'reef') return Reef.station();
+  if(id === 'moon') return Moon.start();
   if(id === 'holiday') return Holi.open();
   if(id === 'park'){
     return placeShow(eye, 'The park', null, T.q.kims === 1 ? 'The twins’ ball must be here somewhere. Drive along Bell Lane past the pond!' : 'What do you want to play on?', b=>Play.card(b));
@@ -7306,6 +7312,7 @@ $('#chipBack').onclick = ()=>{
   else if(scene === 'maze') mazeExit();
   else if(scene === 'boat') boatDive();
   else if(scene === 'drive' && window.Reef && Reef.on) Reef.close();
+  else if(scene === 'drive' && window.Moon && Moon.on) Moon.close();
   else if(scene === 'drive' && window.Times && Times.on) Times.close();
   else if(scene === 'drive' && window.Rink && Rink.on) Rink.close();
   else if(scene === 'drive' && window.Race && Race.on) Race.close();
@@ -8573,10 +8580,10 @@ requestAnimationFrame(frame);
 <script src="house.js?v=12"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=16"></script>
-<script src="link.js?v=11"></script>
+<script src="link.js?v=12"></script>
 <script src="city.js?v=19"></script>
 <script src="parking.js?v=5"></script>
-<script src="townlife.js?v=32"></script>
+<script src="townlife.js?v=33"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=13"></script>
 <script src="gym.js?v=5"></script>
@@ -8596,25 +8603,26 @@ requestAnimationFrame(frame);
 <script src="train.js?v=5"></script>
 <script src="looks.js?v=3"></script>
 <script src="play.js?v=1"></script>
-<script src="amb.js?v=7"></script>
+<script src="amb.js?v=8"></script>
 <script src="desks.js?v=2"></script>
 <script src="rink.js?v=1"></script>
 <script src="wild.js?v=4"></script>
 <script src="race.js?v=7"></script>
 <script src="trouble.js?v=2"></script>
 <script src="metro.js?v=2"></script>
-<script src="lab.js?v=2"></script>
+<script src="lab.js?v=3"></script>
 <script src="trip.js?v=1"></script>
 <script src="jobs.js?v=1"></script>
 <script src="highway.js?v=2"></script>
 <script src="reef.js?v=2"></script>
+<script src="moon.js?v=1"></script>
 <script src="holiday.js?v=4"></script>
-<script src="menu.js?v=9"></script>
+<script src="menu.js?v=10"></script>
 <script src="map.js?v=11"></script>
-<script src="town3d.js?v=31"></script>
+<script src="town3d.js?v=32"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
-(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Beast Smash Arcade Train Looks Play Amb Desk Rink Race Hwy Trip Jobs Reef Holi Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
+(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Beast Smash Arcade Train Looks Play Amb Desk Rink Race Hwy Trip Jobs Reef Moon Holi Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
   try{ n = +sessionStorage.getItem('bt.again') || 0; if(!miss.length) sessionStorage.removeItem('bt.again'); else if(n < 2){ sessionStorage.setItem('bt.again', n + 1); setTimeout(function(){ location.reload(); }, 400 + n*1500); } }catch(e){} })();
 </script>
 

@@ -28,7 +28,7 @@ var WHO = {
   chapel:{name:'Pastor Ruth', skin:'#c68a5e', hair:'#3a2418', style:'bun', shirt:'#6a4a8a'}, nicholas:{name:'Father Peter', skin:'#f0cfb4', hair:'#5a4a3a', style:'short', shirt:'#22262e', beard:'#5a4a3a'}};
 
 /* ============================ THE SPACE LAB ============================ */
-function lab(){ return menu('lab', 'What do you want to build?', 'Welcome to the Space Lab! We build rockets and robots, and we explore other worlds.', [['🚀', 'Launch a rocket', rocketGo], ['🤖', 'Program a robot', function(){ robot(0); }], ['🧠', 'Teach a computer', learn], ['🌍', 'Explore the planets', planets], ['🔴', 'Drive on Mars', mars]]); }
+function lab(){ return menu('lab', 'What do you want to build?', 'Welcome to the Space Lab! We build rockets and robots, and we explore other worlds.', [['🚀', 'Launch a rocket', rocketGo], ['🌑', 'Fly to the moon', function(){ Moon.start(); }], ['🤖', 'Program a robot', function(){ robot(0); }], ['🧠', 'Teach a computer', learn], ['🌍', 'Explore the planets', planets], ['🔴', 'Drive on Mars', mars]]); }
 /* fuel, checks, countdown. The rocket really flies, out there at the pad */
 function rocketGo(){
   var a = easy() ? 1 + rn(8) : 25 + rn(5)*10, all = easy() ? 10 : 100, L = [{t:'Fill the rocket', say:'The tank holds ' + all + '. There is ' + a + ' in it now. How much more fuel do we need?', pic:'⛽ ' + a + ' + ? = ' + all, ps:34, c:[['' + (all - a), ''], ['' + (all - a + (easy() ? 1 : 10)), ''], ['' + Math.abs(all - a - (easy() ? 2 : 5)), '']], h:'Count up from ' + a + ' to ' + all + '.'},
@@ -180,7 +180,7 @@ var NIC = [['🧒', 'Long ago, in a town by the sea, lived a boy named Nicholas.
 function story(i){ placeShow('📖 Saint Nicholas', NIC[i][0], WHO.nicholas, NIC[i][1], function(b){ plBtn(b, i + 1 < NIC.length ? 'And then?' : '🎁 I want to help in secret too', function(){ if(i + 1 < NIC.length) return story(i + 1); won('nicholas', 8, 0, ['nicholas', '🎁', 'I heard the story of Saint Nicholas'], 'Then do one kind thing today, and do not tell anybody. God sees it.', null); }); }); }
 
 /* ============================ IN ============================ */
-var GO = {repair:function(){ Trouble.shop(); return true; }, lab:lab, pad:function(){ return menu('pad', 'Launch control', 'The rocket is on the pad. Are you ready?', [['🚀', 'Launch a rocket', rocketGo]]); }, bottles:plant, cookies:cookies, barrel:barrel, diner:diner, toys:toys, hardware:hardware, bank:bank, willow:willow, north:north, college:college, chapel:chapel, nicholas:nicholas};
+var GO = {repair:function(){ Trouble.shop(); return true; }, lab:lab, pad:function(){ return menu('pad', 'Launch control', 'The rocket is on the pad. Are you ready?', [['🚀', 'Launch a rocket', rocketGo], ['🌑', 'Fly to the moon', function(){ Moon.start(); }]]); }, bottles:plant, cookies:cookies, barrel:barrel, diner:diner, toys:toys, hardware:hardware, bank:bank, willow:willow, north:north, college:college, chapel:chapel, nicholas:nicholas};
 function enter(id){ if(!GO[id]) return false; GO[id](); return true; }
 window.Lab = {enter:enter, deliver:deliver, _:{quiz:quiz, menu:menu, won:won, eye:eye, B:B, s:[s1, s2, s3, s4, s5, s6, s7, s8], robot:robot, learn:learn, planets:planets, mars:mars, count:count, fire:fire, GO:GO, WHO:WHO, bridge:bridge, music:music, deals:deals, order:order, spell:spell, clocks:clocks, dash:dash_, sheep:sheep, recycle:recycle, savings:savings, deliver:deliver}};
 })();
