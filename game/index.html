@@ -8489,8 +8489,15 @@ buildTitle();
 
 /* ============================ LOOP ============================ */
 let last = now();
+// a place that breaks must never leave a child stuck: after 40 bad frames in a row, go back to town
+let badFrames = 0;
+function rescue(){
+  badFrames = 0; let n = 0;
+  ['Trip', 'Smash', 'Times', 'Reef', 'Race', 'Rink', 'Hwy', 'Moon'].forEach(k=>{ const w = window[k]; if(w && w.on && w.close){ n++; try{ w.close(); }catch(e){} if(w.on) try{ w.on = false; }catch(e){} } });
+  try{ if(overlay) openLayer(null); if(n && scene === 'drive'){ $('boatBar').dataset.key = ''; toast('🫧 Oops! A bubble popped. Back to town we go'); } }catch(e){}
+}
 function frame(){
-  try{ step(); }catch(e){ console.error('frame error', e); }
+  try{ step(); badFrames = 0; }catch(e){ if(badFrames < 3) console.error('frame error', e); if(++badFrames === 40) rescue(); }
   requestAnimationFrame(frame);
 }
 /* the first page keeps the same time and season too: the sea darkens at night, and there are lights at Christmas */
@@ -8581,7 +8588,7 @@ requestAnimationFrame(frame);
 <script src="art.js?v=2"></script>
 <script src="records.js?v=2"></script>
 <script src="police.js?v=3"></script>
-<script src="times.js?v=3"></script>
+<script src="times.js?v=4"></script>
 <script src="timeland.js?v=3"></script>
 <script src="timeroad.js?v=1"></script>
 <script src="beast.js?v=1"></script>

@@ -184,6 +184,10 @@ function blocked(x, y){
   var e = S.e, i, q; var o = window.TimeLand ? TimeLand.blocked(S, x, y) : undefined; if(o !== undefined) return o; if(S.deck) return x < 1530 || x > 1770 || y < 200 || y > 440; if(x < 40 || y < 40 || x > e.w - 40 || y > e.h - 30) return true; if(S.k === 'past' && (y < 130 || x < 132 && y < 440 || x > 868 && y < 440)) return true; if(S.k === 'dino' && y < 90) return true;
   for(i=0; i<ROCKS[S.k].length; i++){ q = ROCKS[S.k][i]; if(dist(x, y, q[0], q[1]) < q[2]) return true; } for(i=0; i<e.npc.length; i++){ q = e.npc[i]; if(!q.flat && q.id !== S.gone && dist(x, y, q.x, q.y) < q.r) return true; } return dist(x, y, e.start[0], e.start[1]) < 26;
 }
+/* something in the way: find a way along it. (S.st belongs to Stomper in timeland.js, never use that name here) */
+function around(m, d){
+  var k, j, q, x, y; for(j=0; j<2; j++) for(k=1; k<6; k++){ q = (S.side || 1)*(j ? -1 : 1); x = m.x + Math.cos(m.a + q*k*.36)*d; y = m.y + Math.sin(m.a + q*k*.36)*d; if(!blocked(x, y)){ m.x = x; m.y = y; m.a += q*k*.36; S.side = q; return; } }
+}
 function tick(dt){
   if(!API.on){ townTick(dt); return false; } if(!S || !dv2 || scene !== 'drive'){ close(); return true; }
   var s = S, m = s.me, v, n, i, a, sp = 0, top = s.beast ? 185 : s.slow ? 48 : 150; s.t += dt; s.flash = Math.max(0, s.flash - dt/1.4); if($('pads').hidden) showPads(true); $('padA').textContent = 'JUMP'; $('padB').hidden = true;
@@ -194,8 +198,8 @@ function tick(dt){
   if(s.ride) rideTick(dt);
   else if(s.boat || s.gem || s.blow){ m.v = 0; s.near = null; }
   else if(!overlay){
-    v = stickVec(); var mag = Math.hypot(v.x, v.y); if(mag > .2){ m.a = Math.atan2(v.y, v.x); sp = Math.min(1, mag)*top; s.goal = null; } else if(s.goal){ if(dist(s.goal[0], s.goal[1], m.x, m.y) < 8) s.goal = s.path && s.path.length ? s.path.shift() : null; else { m.a = Math.atan2(s.goal[1] - m.y, s.goal[0] - m.x); sp = top; } }
-    m.v = sp; if(sp){ m.ph += dt*(s.slow ? .6 : 1); var x = m.x + Math.cos(m.a)*sp*dt, y = m.y + Math.sin(m.a)*sp*dt, h = 0, stuck = blocked(m.x, m.y); if(!blocked(x, m.y) || stuck) m.x = x; else h++; if(!blocked(m.x, y) || stuck) m.y = y; else h++; if(h && s.goal && (s.st = (s.st || 0) + dt) > .5){ s.goal = null; s.st = 0; } }
+    v = stickVec(); var mag = Math.hypot(v.x, v.y); if(mag > .2){ m.a = Math.atan2(v.y, v.x); sp = Math.min(1, mag)*top; s.goal = null; } else if(s.goal){ if(dist(s.goal[0], s.goal[1], m.x, m.y) < 8) s.goal = s.path && s.path.length ? s.path.shift() : null; else { m.a = Math.atan2(s.goal[1] - m.y, s.goal[0] - m.x); sp = top; var gd = dist(s.goal[0], s.goal[1], m.x, m.y); if(s.gk !== s.goal || gd < s.gd - 3){ s.gk = s.goal; s.gd = gd; s.gt = 0; } else if((s.gt += dt) > 1.6){ s.goal = s.path = null; s.gt = 0; sp = 0; } } }
+    m.v = sp; if(sp){ m.ph += dt*(s.slow ? .6 : 1); var x = m.x + Math.cos(m.a)*sp*dt, y = m.y + Math.sin(m.a)*sp*dt, h = 0, stuck = blocked(m.x, m.y), ox = m.x, oy = m.y; if(!blocked(x, m.y) || stuck) m.x = x; else h++; if(!blocked(m.x, y) || stuck) m.y = y; else h++; if(h && s.goal && !stuck){ m.x = ox; m.y = oy; around(m, sp*dt); if((s.held = (s.held || 0) + dt) > 2.6){ s.goal = s.path = null; s.held = 0; } } else if(sp) s.held = Math.max(0, (s.held || 0) - dt*.4); }
     // things to pick up
     for(i=s.items.length - 1; i>=0; i--){ a = s.items[i]; if(dist(a.x, a.y, m.x, m.y) > 28) continue; s.items.splice(i, 1); s.got[a.a.id]++; Audio_.pop(); Audio_.tone(700 + s.got[a.a.id]*120, .15, 'triangle', .1); var left = a.a.at.length - s.got[a.a.id];
       if(left) toast(a.ic + ' ' + s.got[a.a.id] + ' of ' + a.a.at.length); else if(a.a.t === 'sneak') finish(a.a); else toast(a.ic + ' You have them all! Bring them to ' + who(a.a.by).n.replace(/^A /, 'the ').replace(/^Mother/, 'the mother')); }
