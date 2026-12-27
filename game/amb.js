@@ -97,7 +97,7 @@ function loud(v){ if(song && ac()) set(song.g.gain, off ? 0 : v*duck, .2); }
 function where(){
   if(document.hidden || off || typeof scene === 'undefined') return ''; if(scene === 'boat' && bt) return overlay ? '' : 'boat'; if(scene !== 'drive' || !dv2) return '';
   if(window.Sleigh && Sleigh._().S) return 'sleigh'; if(Plane.on) return 'plane'; if(Train.on) return 'train';
-  if(window.Reef && Reef.on) return 'reef'; if(Rink.on) return 'rink'; if(Race.on || window.Hwy && Hwy.on || Times.on && Times.info()) return overlay ? '' : 'race'; if(Garage.on || Pets.on || Disc.on || Times.on || Cop.on || Gym.on) return ''; return overlay ? 'panel' : 'town';
+  if(window.Smash && Smash.on || window.Trip && Trip.on) return ''; if(window.Reef && Reef.on) return 'reef'; if(Rink.on) return 'rink'; if(Race.on || window.Hwy && Hwy.on || Times.on && Times.info()) return overlay ? '' : 'race'; if(Garage.on || Pets.on || Disc.on || Times.on || Cop.on || Gym.on) return ''; return overlay ? 'panel' : 'town';
 }
 function tick(dt){
   T += dt; cd -= dt; if(cd > 0) return; var d = .1 - cd; cd = .1; if(!ac()) return; if(ac().state !== 'running'){ return; }

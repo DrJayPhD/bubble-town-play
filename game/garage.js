@@ -95,7 +95,7 @@ function upPanel(r){
   var v = mine(); placeShow('🚙 Car shop', r === 'bike' ? 'Your bicycle' : 'Your scooter', face(), 'What should we add?', function(b){ money(b); var g = el('div', 'grid3'); b.appendChild(g);
     Object.keys(UPS).forEach(function(u){ var q = UPS[u]; if(q.r !== r) return; tile(g, q.ic, q.n, v.up[u] ? '✅ You have it' : q.cost + ' 💰. ' + q.say, function(){ if(v.up[u]) return; buy(q, function(){ v.up[u] = 1; upPanel(r); }); }, v.up[u]); }); plBtn(b, '‹ Back', function(){ shop(); }, 'ghost'); });
 }
-function buy(q, fn){ if(coins() < q.cost){ placeSay('That costs ' + q.cost + ' and you have ' + coins() + '. You need ' + (q.cost - coins()) + ' more. Your lemonade stand can earn it!'); Audio_.nope(); return; } Life.biz().coins -= q.cost; fn(); keep(); Audio_.great(); }
+function buy(q, fn){ if(coins() < q.cost){ placeSay('That costs ' + q.cost + ' and you have ' + coins() + '. You need ' + (q.cost - coins()) + ' more. Win a race, or sell lemonade!'); Audio_.nope(); return; } Life.biz().coins -= q.cost; fn(); keep(); Audio_.great(); }
 function stuffPanel(){
   var v = mine(); placeShow('🚙 Car shop', 'For the garage', face(), 'Make it cozy! You can move these around in your garage.', function(b){ money(b); var g = el('div', 'grid3'); b.appendChild(g);
     Object.keys(STUFF).forEach(function(u){ var q = STUFF[u]; tile(g, q.ic, q.n, v.stuff[u] ? '✅ In your garage' : q.cost + ' 💰', function(){ if(v.stuff[u]) return; buy(q, function(){ v.stuff[u] = 1; stuffPanel(); }); }, v.stuff[u]); }); plBtn(b, '‹ Back', function(){ shop(); }, 'ghost'); });

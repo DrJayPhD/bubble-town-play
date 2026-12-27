@@ -25,7 +25,7 @@ var hid = mk('button'); hid.id = 'mapOut'; hid.hidden = true; hid.type = 'button
 EXITS.lMap = 'mapOut';
 
 /* ============================ WHAT IS ON IT ============================ */
-var SHORT = {repair:'Repair shop', willow:'Willow Creek', chapel:'Chapel', north:'Northside', nicholas:'St. Nicholas', bottles:'Bottling plant', cookies:'Cookies', barrel:'Big Barrel', diner:'Diner', toys:'Toys', hardware:'Hardware', bank:'Bank', college:'College', lab:'Space lab', pad:'Launch pad', reef:'Under the sea', holiday:'Holidays', gym:'Gym', salon:'Salon', grocery:'Grocery', gas:'Gas', icecream:'Ice cream', records:'Records', cars:'Car shop', police:'Police'};
+var SHORT = {fair:'Fair', movies:'Movies', rest:'Rest stop', camp:'Camp', farm:'Farm', repair:'Repair shop', willow:'Willow Creek', chapel:'Chapel', north:'Northside', nicholas:'St. Nicholas', bottles:'Bottling plant', cookies:'Cookies', barrel:'Big Barrel', diner:'Diner', toys:'Toys', hardware:'Hardware', bank:'Bank', college:'College', lab:'Space lab', pad:'Launch pad', reef:'Under the sea', holiday:'Holidays', gym:'Gym', salon:'Salon', grocery:'Grocery', gas:'Gas', icecream:'Ice cream', records:'Records', cars:'Car shop', police:'Police'};
 function start(k){ var P = Metro.ROAD.filter(function(r){ return r.trk === k; })[0].P[0]; return [Math.round(P.x), Math.round(P.y)]; }
 function list(){
   var L = [], g = window.Garage ? Garage.spots() : [];

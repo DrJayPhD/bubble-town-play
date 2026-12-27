@@ -65,7 +65,7 @@ function door(S, inn){
 function talk(t){ toast('🦖 ' + t); sayEn(t, null); }
 function blocked(S, x, y){
   if(S.k === 'dino'){ if(S.deck){ if(dist(x, (y - 300)*1.35 + 300, 3000, 300) > 186) return true; return false; }
-    if(x > RIVER[0] - 6 && x < RIVER[1] + 6 && (y < BRIDGE[0] || y > BRIDGE[1])) return true; if(x > 1385 && x < 1735 && y < 172) return true; if(S.st && dist(x, y, S.st.x, S.st.y) < 26) return true; }
+    if(x > RIVER[0] - 6 && x < RIVER[1] + 6 && (y < BRIDGE[0] || y > BRIDGE[1])) return true; if(x > 1385 && x < 1735 && y < 172) return true; if(S.st && S.gone !== 'stomper' && dist(x, y, S.st.x, S.st.y) < 26) return true; }
   return undefined;
 }
 function empty(x, z){ return !(x > 1000 && x < 1160) && !WALK.some(function(w, i){ var n = WALK[(i + 1) % WALK.length], u, k; for(k=0; k<=4; k++){ u = k/4; if(dist(x, z, lerp(w[0], n[0], u), lerp(w[1], n[1], u)) < 62) return true; } return false; }) && !HIDE.some(function(h){ return dist(x, z, h.x, h.y) < 60; }) && !(x > 1370 && x < 1750 && z < 250); }
@@ -77,7 +77,7 @@ function route(S, X, Y){
 function hidden(S){ var m = S.me, i; if(S.deck) return true; for(i=0; i<HIDE.length; i++) if(dist(m.x, m.y, HIDE[i].x, HIDE[i].y) < (HIDE[i].r || 34)) return HIDE[i]; return null; }
 function tick(S, dt){
   if(S.boat) boat(S, dt); if(S.gem) gems(S, dt); if(S.k !== 'dino' || !S.st) return; if(S.snout > 0){ var o = S.snout; S.snout -= dt; if(Math.floor(o/1.4) !== Math.floor(S.snout/1.4)) sniff(); }
-  var q = S.st, m = S.me, d = dist(q.x, q.y, m.x, m.y), hid = hidden(S), near = !S.deck && m.x > RIVER[1], e = easy(), a, sp = 0, tx, ty; q.t += dt; S.hid = near && hid && !S.deck ? 1 : 0; if(S.blow){ blow(S, dt); return; }
+  var q = S.st, m = S.me, d = dist(q.x, q.y, m.x, m.y), hid = hidden(S), near = !S.deck && !S.beast && m.x > RIVER[1], e = easy(), a, sp = 0, tx, ty; q.t += dt; S.hid = near && hid && !S.deck ? 1 : 0; if(S.blow){ blow(S, dt); return; }
   if(near && !S.met){ S.met = 1; talk('This is Stomper’s valley. If he sees you, run and hide!'); }
   if(q.m === 'walk'){ tx = WALK[q.i][0]; ty = WALK[q.i][1]; sp = 44; if(dist(q.x, q.y, tx, ty) < 20) q.i = (q.i + 1) % WALK.length;
     a = Math.abs(wrapA(Math.atan2(m.y - q.y, m.x - q.x) - q.a)); if(near && !hid && !S.near && q.t > 2.5 && (d < (S.slow ? 90 : 120) || d < (S.slow ? 150 : e ? 210 : 260) && a < 1.05)){ q.m = 'see'; q.t = 0; S.runs = 1; roar(); talk('Stomper sees you! Run and hide!'); } }
@@ -172,7 +172,7 @@ Times.PANEL.carve = function(a, f, v){
 /* ============================ THE PICTURE ============================ */
 function things(s, t, T, P, C, B){
   if(s.k === 'dino'){ if(s.deck){ GEM.forEach(function(q, i){ var p = gemAt(i), on = s.gem && s.gem.lit === i; T.push({k:on ? 'era:gemlit' : 'era:gem', x:p[0], y:p[1], a:i, s:(on ? 1.25 : 1) + (i % 2)*.12, c:q[0]}); }); if(s.snout > 0){ var u = Math.min(1, Math.min(s.snout, 5.5 - s.snout)*1.6); T.push({k:'era:stomp', x:3410 - u*122, y:312, a:Math.PI, h:-44, p:Math.sin(t*5)*.03}); } }
-    else if(s.st){ var q = s.st, sw = Math.sin(q.sw)*(q.m === 'walk' || q.m === 'chase' ? 1 : 0), p = q.m === 'see' ? .13 : q.m === 'sneeze' ? s.blow && s.blow.t > 1.2 && s.blow.t < 1.7 ? -.2 : .1 + Math.sin(t*9)*.03 : q.m === 'look' ? -.1 : 0; TimeRoad.rex(T, B, {x:q.x, y:q.y, a:q.a + (q.look || 0)*.5}, sw, p); } }
+    else if(s.st && s.gone !== 'stomper'){ var q = s.st, sw = Math.sin(q.sw)*(q.m === 'walk' || q.m === 'chase' ? 1 : 0), p = q.m === 'see' ? .13 : q.m === 'sneeze' ? s.blow && s.blow.t > 1.2 && s.blow.t < 1.7 ? -.2 : .1 + Math.sin(t*9)*.03 : q.m === 'look' ? -.1 : 0; TimeRoad.rex(T, B, {x:q.x, y:q.y, a:q.a + (q.look || 0)*.5}, sw, p); } }
   if(s.k === 'past'){ T.push({k:'reef:pool', x:316, y:540, a:0}); P_.npc.forEach(function(n){ if(n.gold !== undefined) T.push({k:'reef:cross', x:n.x, y:n.y, a:.4, h:Math.sin(t*3)*.4}); }); var b = s.boat; NETS.forEach(function(n, i){ if(b && !b.got[i] || !b) T.push({k:'era:float', x:n[0], y:n[1], a:i, h:Math.sin(t*2 + i)*1.2, s:b ? 1.4 + Math.sin(t*4)*.1 : 1}); });
     if(b){ var c = Math.cos(b.a), n = Math.sin(b.a), f = P_.npc.filter(function(o){ return o.id === 'paddle'; })[0].f; T.push({k:'era:canoe', x:b.x, y:b.y, a:b.a, h:1 + Math.sin(t*2)*.6}); P.push({x:b.x - c*20, y:b.y - n*20, h:1, a:b.a, f:Life.me(), ph:t*.6, mv:b.v > 20, me:1}, {x:b.x + c*14, y:b.y + n*14, h:1, a:b.a, f:f, ph:t}); } else if(!s.ride) T.push({k:'era:canoe', x:96, y:404, a:1.5, h:1 + Math.sin(t*2 + 1)*.6}); }
 }
@@ -184,6 +184,7 @@ function over(s, g, t, at){
     if(s.st && s.runs && (!q || q.x < 10 || q.x > VW - 10)) edge(g, s.st.x - s.me.x, s.st.y - s.me.y, '🦖');
     if(s.runs || s.hid) HIDE.forEach(function(h){ if(h.n === 'cave' || dist(h.x, h.y, s.me.x, s.me.y) > 700) return; q = at(h.x, h.y, 50); var on = dist(h.x, h.y, s.me.x, s.me.y) < 34; if(q && q.x > 20 && q.x < VW - 20) tag(g, q, on ? '🤫 Hidden!' : '👇 Hide', on ? 'rgba(20,100,60,.85)' : ''); }); }
   if(s.boat) NETS.forEach(function(n, i){ if(s.boat.got[i]) return; q = at(n[0], n[1], 20); if(q && q.x > 40 && q.x < VW - 40 && q.y > 70 && q.y < VH - 40) tag(g, q, '🎣'); else edge(g, n[0] - s.me.x, n[1] - s.me.y, '🎣'); });
+  if(window.Beast) Beast.over(s, g, t, at, tag, edge);
 }
 function edge(g, dx, dy, ic){ var a = Math.atan2(dy, dx), k = Math.min((VW/2 - 56)/Math.abs(Math.cos(a) || .001), (VH*.36)/Math.abs(Math.sin(a) || .001)), x = VW/2 + Math.cos(a)*k, y = VH*.52 + Math.sin(a)*k; g.fillStyle = 'rgba(3,24,43,.7)'; g.beginPath(); g.arc(x, y, 21, 0, 7); g.fill(); g.font = '20px serif'; g.textAlign = 'center'; g.fillText(ic, x, y + 7); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#ffd479'; g.beginPath(); g.moveTo(36, 0); g.lineTo(25, -8); g.lineTo(25, 8); g.fill(); g.restore(); }
 function tagBig(g, x){ var w = g.measureText(x).width + 40; Race.h.pill(g, VW/2 - w/2, VH*.14, w, 44); g.fillStyle = '#fff'; g.fillText(x, VW/2, VH*.14 + 30); }

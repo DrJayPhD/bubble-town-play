@@ -603,7 +603,7 @@ function door(i){ var h = TOWN_HOUSES[i]; return {x:h.x + h.w/2, y:440}; }
 var HOUSE_NO = [3, 1, 5, 7, 2, 4, 6];
 function doorNo(n){ return door(HOUSE_NO.indexOf(n)); }
 function someDoors(n){ var a = TOWN_HOUSES.map(function(h, i){ return i; }).sort(function(){ return Math.random() - .5; }); return a.slice(0, n).map(door); }
-function pizza(){ var ds = someDoors(3); startJob({n:'Pizza delivery', ic:'🍕', pay:10, coins:9, thanks:'Hot and yummy!', mem:['pizza', '🍕', 'I delivered pizza all over town'],
+function pizza(){ var ds = someDoors(3); startJob({n:'Pizza delivery', ic:'🍕', pay:10, coins:14, thanks:'Hot and yummy!', mem:['pizza', '🍕', 'I delivered pizza all over town'],
   steps:[{x:2095, y:800, ic:'🛒', txt:'Pick up 3 pizzas at the grocery store'}].concat(ds.map(function(d, i){ return {x:d.x, y:d.y, ic:'🍕', txt:['First', 'Second', 'Last'][i] + ' pizza: follow the arrow to the house'}; }))}); }
 function helpSanta(){ var ds = someDoors(2), sp = [[1500, 1108], [700, 1108], [1284, 620], [1950, 1000], [1480, 852]].sort(function(){ return Math.random() - .5; });
   startJob({n:'Help Santa', ic:'🎁', pay:15, thanks:'Santa says thank you!', mem:['helpsanta', '🎁', 'I helped Santa deliver lost presents'], steps:[{x:sp[0][0], y:sp[0][1], r:50, ic:'🎁', txt:'A present fell off the sleigh! Go and get it'}, {x:ds[0].x, y:ds[0].y, ic:'🏠', txt:'Take it to this house'}, {x:sp[1][0], y:sp[1][1], r:50, ic:'🎁', txt:'There is one more! Get it'}, {x:ds[1].x, y:ds[1].y, ic:'🏠', txt:'Take it to this house'}]}); }
@@ -613,11 +613,11 @@ function jobsMenu(){
     var grid = el('div', 'grid3'); b.appendChild(grid);
     function add(ic, t, s, fn){ var c = el('div', 'tile'); big(c, ic); c.appendChild(document.createTextNode(t)); sub(c, s); c.onclick = function(){ placeLeave(); fn(); }; grid.appendChild(c); }
     function m(id, ic, t, s, fn){ var n = lf().done[id]; add(ic, t, (n ? '⭐ done ' + n + (n === 1 ? ' time' : ' times') : s), fn); }
-    m('school', '🚦', 'Driving school', 'Learn the rules of the road', schoolJob); m('bus', '🚌', 'Bus driver', 'Drive the bus and count', busJob); m('cones', '🍦', 'Ice cream truck', 'Sell cones, count money', coneJob);
+    if(window.Jobs) add('💼', 'Job center', 'Work, and earn coins', Jobs.open); m('school', '🚦', 'Driving school', 'Learn the rules of the road', schoolJob); m('bus', '🚌', 'Bus driver', 'Drive the bus and count', busJob); m('cones', '🍦', 'Ice cream truck', 'Sell cones, count money', coneJob);
     if(window.Lab) m('deliver', '🥤', 'Bottle delivery', 'Drive bottles to the store', Lab.deliver); if(window.Trouble && Trouble.towJob) m('tow', '🚨', 'Tow truck', 'Help cars that broke down', Trouble.towJob);
     m('fire', '🚒', 'Save the cat', 'Drive the fire truck', fireJob); m('paper', '🚲', 'Paper route', 'Ride and find numbers', paperJob);
     m('detective', '🔍', 'Cookie mystery', 'Find the clues', detectiveJob); if(!Help.off()) m('hunt', '🔤', 'Russian words', 'Read and find the place', huntJob);
-    add('🏗️', 'Build the city', 'Roads, homes, a stadium', City.planner); if(parade) add('🎉', 'See the parade', 'It is on Market Street now', watchParade); else add('🎉', 'Start a parade', 'For the whole town, 10 coins', function(){ if(biz().coins < 10) return toast('A parade costs 10 coins 💰'); biz().coins -= 10; startParade(); }); add('🍕', 'Pizza delivery', '10 pearls and 9 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta); if(santaTime() && window.Sleigh) add('🛷', 'Ride with Santa', 'Fly in the sleigh', Sleigh.open);
+    add('🏗️', 'Build the city', 'Roads, homes, a stadium', City.planner); if(parade) add('🎉', 'See the parade', 'It is on Market Street now', watchParade); else add('🎉', 'Start a parade', 'For the whole town, 10 coins', function(){ if(biz().coins < 10) return toast('A parade costs 10 coins 💰'); biz().coins -= 10; startParade(); }); add('🍕', 'Pizza delivery', '10 pearls and 14 coins', pizza); if(santaTime()) add('🎁', 'Help Santa', '15 pearls', helpSanta); if(santaTime() && window.Sleigh) add('🛷', 'Ride with Santa', 'Fly in the sleigh', Sleigh.open);
     b.appendChild(el('p', 'eyebrow', 'Just for fun: what do you want to drive?')); var g2 = el('div', 'grid3'); b.appendChild(g2);
     [['', '🚗', 'My car'], ['bus', '🚌', 'Bus'], ['fire', '🚒', 'Fire truck'], ['ice', '🍦', 'Ice cream truck']].forEach(function(v){ var c = el('div', 'tile' + ((dv2.veh || '') === v[0] ? ' sel' : '')); big(c, v[1]); c.appendChild(document.createTextNode(v[2])); c.onclick = function(){ placeLeave(); drive(v[0]); }; g2.appendChild(c); });
     b.appendChild(el('p', 'note', 'People with a ❗ need help too. Walk up to them and say hi. The neighbors on Maple Lane have more favors once you know them.'));
@@ -640,7 +640,7 @@ function pickQ(o, list, right){ var c = mix(list); o.c = c; o.ok = c.indexOf(rig
 
 function busJob(){
   var e = easy(), a = e ? ri(1, 2) : ri(4, 8), b = e ? ri(1, 2) : ri(3, 7), c = e ? 1 : ri(2, a + b - 2), left = a + b - c, k = '🧒';
-  startJob({id:'bus', veh:'bus', n:'Bus driver', ic:'🚌', pay:14, coins:6, thanks:'Everybody got there safely!', mem:['bus', '🚌', 'I drove the bus'], steps:[
+  startJob({id:'bus', veh:'bus', n:'Bus driver', ic:'🚌', pay:14, coins:16, thanks:'Everybody got there safely!', mem:['bus', '🚌', 'I drove the bus'], steps:[
     {x:935, y:440, ic:'🚏', txt:'Drive to the first bus stop, on Maple Lane', q:numQ({t:'First stop!', say:a + (a === 1 ? ' child gets' : ' children get') + ' on the bus. How many children are on the bus?', pic:rep(k, a), hint:'Count the children, one by one.', yes:'Yes, ' + a + '! Off we go.'}, a)},
     {x:1495, y:800, ic:'🚏', txt:'Next stop: by the dentist', q:numQ({t:'More children!', say:a + ' on the bus, and ' + b + ' more get on. How many now?', pic:rep(k, a) + ' + ' + rep(k, b), ps:e ? '40px' : '26px', hint:'Start at ' + a + ' and count ' + b + ' more.', yes:a + ' + ' + b + ' = ' + (a + b)}, a + b)},
     {x:2000, y:1010, ic:'🌳', txt:'Next stop: the park', q:numQ({t:'Park stop', say:c + (c === 1 ? ' child gets' : ' children get') + ' off to play. ' + (a + b) + ' take away ' + c + '. How many are still on the bus?', pic:rep(k, a + b), ps:e ? '40px' : '26px', hint:'Start at ' + (a + b) + ' and count back ' + c + '.', yes:(a + b) + ' − ' + c + ' = ' + left}, left)},
@@ -650,7 +650,7 @@ function coneJob(){
   var e = easy(), p1 = e ? 2 : ri(3, 5), n1 = e ? 1 : ri(2, 4), n2 = e ? 2 : ri(3, 5), p2 = e ? 1 : ri(2, 4), pay_ = p2*n2 <= 9 ? 10 : 20, cost = p2*n2, ch = pay_ - cost;
   var big3 = [{ic:'1 💰', t:'one coin'}, {ic:'3 💰', t:'three coins'}, {ic:'2 💰', t:'two coins'}];
   var deals = [{ic:'4 💰', t:'for 1 cone'}, {ic:'6 💰', t:'for 2 cones'}, {ic:'12 💰', t:'for 3 cones'}];
-  startJob({id:'cones', veh:'ice', n:'Ice cream truck', ic:'🍦', pay:14, coins:8, thanks:'Everybody loved the ice cream!', mem:['cones', '🍦', 'I drove the ice cream truck and sold cones'], steps:[
+  startJob({id:'cones', veh:'ice', n:'Ice cream truck', ic:'🍦', pay:14, coins:16, thanks:'Everybody loved the ice cream!', mem:['cones', '🍦', 'I drove the ice cream truck and sold cones'], steps:[
     {x:1865, y:800, ic:'🍦', txt:'Load the truck at the ice cream shop'},
     {x:1250, y:1000, ic:'🙋', txt:'Somebody wants ice cream! Follow the arrow', q:numQ({t:'First customer', say:e ? 'One cone costs 2 coins. How many coins do they give you?' : 'They want ' + n1 + ' cones. Each cone costs ' + p1 + ' coins. How many coins is that?', pic:e ? '💰💰' : rep('🍦', n1), hint:e ? 'Count the money bags.' : 'Add ' + p1 + ', ' + n1 + ' times.', yes:e ? 'Yes, 2 coins!' : n1 + ' × ' + p1 + ' = ' + n1*p1}, e ? 2 : n1*p1)},
     {x:635, y:440, ic:'🙋', txt:'Another customer on Maple Lane!', q:e ? numQ({t:'Two friends', say:'Two friends want one cone each. How many cones do you make?', pic:'🧒🧒', hint:'One cone for each friend.', yes:'Yes, 2 cones!'}, 2)
@@ -676,7 +676,7 @@ function schoolJob(){
 }
 function fireJob(){
   var e = easy(), n = ri(e ? 2 : 4, 7), a = e ? 1 : ri(1, n - 1), rungs = e ? 4 : ri(10, 15), up = e ? 3 : ri(4, 8), d = doorNo(n);
-  startJob({id:'fire', veh:'fire', n:'Save the cat', ic:'🚒', pay:16, thanks:'The cat is safe! Meow!', mem:['fire', '🚒', 'I drove the fire truck and saved a cat'], steps:[
+  startJob({id:'fire', veh:'fire', n:'Save the cat', ic:'🚒', pay:16, coins:12, thanks:'The cat is safe! Meow!', mem:['fire', '🚒', 'I drove the fire truck and saved a cat'], steps:[
     {ic:'🐱', txt:'A cat is stuck on a roof!', q:numQ({t:'Which house?', say:'The cat is at house number ' + (n - a) + ' plus ' + a + '. Which house is that?', pic:e ? rep('🏠', n - a) + ' + ' + rep('🏠', a) : (n - a) + ' + ' + a, hint:'Start at ' + (n - a) + ' and count ' + a + ' more.', yes:'House number ' + n + '! Hurry!'}, n)},
     {x:d.x, y:d.y, ic:'🐱', txt:'Drive to house number ' + n + ' on Maple Lane', q:numQ({t:'Up the ladder!', say:'The ladder has ' + rungs + ' steps. You climbed ' + up + '. How many steps are left?', pic:'🐱', hint:'Start at ' + up + ' and count up to ' + rungs + '.', yes:'You reached the cat! ' + rungs + ' − ' + up + ' = ' + (rungs - up)}, rungs - up)},
     {x:155, y:440, ic:'🐱', txt:'Bring the cat to Mrs. Rosa for warm milk'}]});
@@ -687,7 +687,7 @@ function paperJob(){
   if(!e) steps.push({ic:'📰', q:(function(){ var w = pick(set), o = mix(other).slice(0, 2), l = [w].concat(o).map(function(x){ return {t:x}; }); return pickQ({t:odd ? 'Odd houses only' : 'Even houses only', say:'Today only the ' + (odd ? 'odd' : 'even') + ' house numbers get a paper. Which one is ' + (odd ? 'odd' : 'even') + '?', hint:'Even numbers can make pairs with nobody left over: 2, 4, 6. Odd numbers have one left over.', yes:w + ' is ' + (odd ? 'odd' : 'even') + '!'}, l, l[0]); })()});
   go.forEach(function(n, i){ var d = doorNo(n), q = i === 0 ? null : numQ({t:'What number is next?', say:e ? 'You were at house ' + (n - 1) + '. What number comes next?' : 'After house ' + go[i - 1] + ' you go to a house that is ' + (n - go[i - 1]) + ' more. Which number is it?', pic:e ? rep('🏠', n - 1) + ' + 🏠' : '🏠 ' + go[i - 1] + ' + ' + (n - go[i - 1]), hint:'Start at ' + go[i - 1] + ' and count ' + (n - go[i - 1]) + ' more.', yes:'House number ' + n + '!'}, n);
     if(q) steps.push({ic:'📰', q:q}); steps.push({x:d.x, y:d.y, r:60, ic:'📰', txt:'Take a paper to house number ' + n, done:function(){ Audio_.thud(); pop(dv2.x, dv2.y - 50, '📰 Plop!'); }}); });
-  startJob({id:'paper', n:'Paper route', ic:'📰', pay:12, coins:6, thanks:'Everybody has something to read!', mem:['paper', '📰', 'I did the paper route on my bicycle'], steps:steps});
+  startJob({id:'paper', n:'Paper route', ic:'📰', pay:12, coins:12, thanks:'Everybody has something to read!', mem:['paper', '📰', 'I did the paper route on my bicycle'], steps:steps});
   if(!dv2.foot) getOut(); mount('bike');
 }
 function detectiveJob(){
@@ -1223,7 +1223,7 @@ var errs = 0;
 function safe(fn, back){ return function(){ if(errs > 20) return back; try{ var r = fn.apply(null, arguments); return r === undefined ? back : r; }catch(e){ errs++; console.error('town life', e); return back; } }; }
 
 window.Life = {
-  startJob:startJob, job:function(){ return job; },
+  startJob:startJob, job:function(){ return job; }, missions:function(){ jobsMenu(); }, work:function(k){ placeLeave(); ({pizza:pizza, bus:busJob, cones:coneJob, paper:paperJob, fire:fireJob})[k](); },
   me:me, chim:chim, roofH:roofH, gave:gave, santaTime:santaTime, person:person, look:look3,
   date:null, parade:function(){ return parade ? Math.round(parade.t*10)/10 : 0; }, foot:safe(footTick, false), tick:safe(tick), draw:safe(draw), drawMe:safe(drawMe, false), myCar:safe(myCar, false), horn:safe(horn, false), sky:safe(sky), bar:safe(bar), act:safe(act), pads:safe(pads), tap:safe(tap, false), talk:safe(talk, false),
   enter:safe(function(){ setup(); remap(); job = null; dog = null; parade = null; balls = []; if(window.Play) Play.leave(); peds.forEach(function(p){ if(p.st !== 'walk') freePed(p); }); bizEnter(); if(window.Art) Art.enter(); }),
