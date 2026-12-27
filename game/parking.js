@@ -151,7 +151,7 @@ function tidy(stands, solid){
 }
 
 /* ============================ DRAWING ============================ */
-function cars(){ var o = []; all().forEach(function(l){ l.st.forEach(function(s){ if(s.car) o.push({x:s.x, y:s.y, a:s.a, kind:'car', col:s.car, brake:0, sig:''}); }); }); return o; }
+function cars(){ var o = []; all().forEach(function(l){ l.st.forEach(function(s){ if(s.car) o.push({x:s.x, y:s.y, a:s.a, kind:window.Cars ? Cars.kind('lane', Math.round(s.x + s.y)) : 'car', col:s.car, brake:0, sig:''}); }); }); return o; }
 /* on the flat map: the parked cars, the blue sign and the P */
 function flat(g, sx, sy, z){
   all().forEach(function(l){ var b = l.box; if(sx(b[2]) < -40 || sx(b[0]) > VW + 40 || sy(b[3]) < -40 || sy(b[1]) > VH + 40) return;

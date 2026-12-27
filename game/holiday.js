@@ -69,6 +69,10 @@ function md(){ var t = today(); return (t.getMonth() + 1)*100 + t.getDate(); }
 function xmas(){ var k = md(); return k >= 1201 || k <= 107; }
 function party(){ var k = md(); return k === 1231 || k === 101; }
 function russia(){ var k = md(); return k >= 102 && k <= 107; }
+/* Valentine's Day is in valentine.js: yards, town, cards */
+function val(){ var k = md(); return k >= 206 && k <= 214; }
+function now_(id){ return THINGS[id] && !!THINGS[id].v === val(); }
+function ups(){ return Object.keys(data().up).filter(now_); }
 function year(){ var t = today(); return t.getFullYear() + (t.getMonth() === 11 ? 1 : 0); }
 
 /* ============================ THE SHOP ============================ */
@@ -90,17 +94,18 @@ var THINGS = {
 function tile(g, ic, t, fn, sub, sel){ var c = el('div'), i = el('span', '', ic); c.className = 'tile' + (sel ? ' sel' : ''); i.className = 'big'; c.appendChild(i); c.appendChild(document.createTextNode(t)); if(sub) c.appendChild(el('span', 'display:block;font-size:14px;opacity:.9;color:#ffd479', sub)); c.onclick = function(){ Audio_.blip(820); fn(); }; g.appendChild(c); return c; }
 function grid(b){ var g = el('div'); g.className = 'grid3'; b.appendChild(g); return g; }
 function open(){
-  var n = coming()[0], hi = party() ? 'Happy New Year! ' : russia() ? 'Merry Christmas again! ' : xmas() ? 'Merry Christmas! ' : 'Hello! '; Life.remember('holishop', '🎁', 'I found the holiday shop');
-  placeShow('🎁 Holiday shop', 'Mrs. Holly', null, hi + (n.n ? 'The next holiday is ' + n.name + ', in ' + n.n + (n.n === 1 ? ' day.' : ' days.') : 'Today is ' + n.name + '!') + (xmas() ? ' Would you like decorations for your yard?' : ''), function(b){ var g = grid(b);
-    if(xmas()) tile(g, '🎄', 'Decorations', function(){ shop(); }, data().any ? '' : 'The first one is free!'); if(party()) tile(g, '🎆', 'Fireworks', function(){ placeLeave(); begin(0); }); if(xmas()) tile(g, '🌟', 'Christmas in Russia', function(){ story(0); }); tile(g, '📅', 'Holiday calendar', calendar); if(xmas() && Object.keys(data().up).length) tile(g, '🏡', 'See my yard', visit); }, HOLLY);
+  var n = coming()[0], hi = party() ? 'Happy New Year! ' : russia() ? 'Merry Christmas again! ' : xmas() ? 'Merry Christmas! ' : val() && n.n ? 'Hello, sweetheart! ' : 'Hello! '; Life.remember('holishop', '🎁', 'I found the holiday shop');
+  placeShow('🎁 Holiday shop', 'Mrs. Holly', null, hi + (n.n ? 'The next holiday is ' + n.name + ', in ' + n.n + (n.n === 1 ? ' day.' : ' days.') : 'Today is ' + n.name + '!') + (xmas() || val() ? ' Would you like decorations for your yard?' : ''), function(b){ var g = grid(b);
+    if(xmas() || val()) tile(g, val() ? '❤️' : '🎄', 'Decorations', function(){ shop(); }, data()[any_()] ? '' : 'The first one is free!'); if(val() && window.Val) Val.tiles(tile, g); if(party()) tile(g, '🎆', 'Fireworks', function(){ placeLeave(); begin(0); }); if(xmas()) tile(g, '🌟', 'Christmas in Russia', function(){ story(0); }); tile(g, '📅', 'Holiday calendar', calendar); if(ups().length) tile(g, '🏡', 'See my yard', visit); }, HOLLY);
 }
+function any_(){ return val() ? 'any' + year() : 'any'; }
 function shop(said){
-  var d = data(), c = Life.biz().coins; placeShow('🎁 Holiday shop', 'Decorations for your yard', null, said || (d.any ? 'You have ' + c + (c === 1 ? ' coin.' : ' coins.') + ' What would you like?' : 'Pick one. The first one is a present from me!'), function(b){ var g = grid(b);
-    Object.keys(THINGS).forEach(function(k){ var q = THINGS[k], own = d.own[k], up = d.up[k]; tile(g, q.ic, q.n, function(){
+  var d = data(), c = Life.biz().coins; placeShow('🎁 Holiday shop', 'Decorations for your yard', null, said || (d[any_()] ? 'You have ' + c + (c === 1 ? ' coin.' : ' coins.') + ' What would you like?' : 'Pick one. The first one is a present from me!'), function(b){ var g = grid(b);
+    Object.keys(THINGS).filter(now_).forEach(function(k){ var q = THINGS[k], own = d.own[k], up = d.up[k]; tile(g, q.ic, q.n, function(){
       if(own){ if(up) delete d.up[k]; else d.up[k] = 1; keep(); shop(up ? 'I put it in the box for you.' : 'It is back in your yard!'); return; }
-      var cost = d.any ? q.c : 0; if(Life.biz().coins < cost){ Audio_.nope(); placeSay('That one costs ' + cost + ' coins, and you have ' + Life.biz().coins + '. You need ' + (cost - Life.biz().coins) + ' more. The shops and the raceway pay coins.'); return; }
-      Life.biz().coins -= cost; d.any = d.own[k] = d.up[k] = 1; keep(); Audio_.great(); Life.remember('decor', '🎄', 'I decorated my yard'); shop(q.say); }, own ? up ? '✅ In your yard' : 'In the box' : d.any ? q.c + ' 💰' : 'Free!', up); });
-    if(Object.keys(d.up).length) plBtn(b, '🏡 See my yard', visit); plBtn(b, '◀ Back', open, 'ghost'); }, HOLLY);
+      var cost = d[any_()] ? q.c : 0; if(Life.biz().coins < cost){ Audio_.nope(); placeSay('That one costs ' + cost + ' coins, and you have ' + Life.biz().coins + '. You need ' + (cost - Life.biz().coins) + ' more. The shops and the raceway pay coins.'); return; }
+      Life.biz().coins -= cost; d[any_()] = d.own[k] = d.up[k] = 1; keep(); Audio_.great(); Life.remember('decor', '🎄', 'I decorated my yard'); shop(q.say); }, own ? up ? '✅ In your yard' : 'In the box' : d[any_()] ? q.c + ' 💰' : 'Free!', up); });
+    if(ups().length) plBtn(b, '🏡 See my yard', visit); plBtn(b, '◀ Back', open, 'ghost'); }, HOLLY);
 }
 function calendar(){
   placeShow('📅 Holiday calendar', 'What comes next?', null, 'Tap a holiday to hear about it.', function(b){ var g = grid(b), L = coming(), all = data().all; L.slice(0, all ? 99 : 9).forEach(function(h){ tile(g, h.ic, h.name, function(){ placeSay(h.name + ': ' + h.say); }, (h.n ? h.n === 1 ? 'Tomorrow' : 'In ' + h.n + ' days' : 'Today!')); });
@@ -130,11 +135,11 @@ function arrive(dt){ var D = dv2; if(!face || !D) return; face.t += dt; if(face.
 
 /* ============================ THE YARDS ============================ */
 function home(id){ var r = null; TOWN_HOUSES.forEach(function(h){ if(h.kid === id || (!r && h.ours)) r = h; }); TOWN_HOUSES.forEach(function(h){ if(h.kid === id) r = h; }); return r; }
-function code(){ return Object.keys(data().up).sort().join('').slice(0, 14); }
+function code(){ return ups().sort().join('').slice(0, 14); }
 /* who has what: my own yard, and the yards of linked friends. Remembered while the town is open */
 function yards(){ var o = {}, me_ = TOWN_HOUSES.indexOf(home(P)); if(Net.st === 'on') peerList().forEach(function(p){ var c = p.s.hd; if(typeof c === 'string' && /^[a-z]{0,14}$/.test(c)) heard[TOWN_HOUSES.indexOf(home(p.role))] = c; }); Object.keys(heard).forEach(function(k){ o[k] = heard[k]; }); if(save) o[me_] = code(); return o; }
-function key(){ return xmas() ? JSON.stringify(yards()) + (party() ? 'p' : russia() ? 'r' : '') : ''; }
-function spots(fn){ var Y = yards(); Object.keys(Y).forEach(function(k){ var h = TOWN_HOUSES[k]; if(!h) return; var s = h.y < 500 ? 1 : -1, w = h.ours ? .52 : 1, cx = h.ours ? 462 : h.x + h.w/2, fy = s > 0 ? 320 : h.y; Y[k].split('').forEach(function(id){ var q = THINGS[id]; if(q) fn(id, cx + q.at[0]*w, fy + s*q.at[1], s, cx, fy, w); }); }); }
+function key(){ return xmas() || val() ? (val() ? 'v' : '') + JSON.stringify(yards()) + (party() ? 'p' : russia() ? 'r' : '') : ''; }
+function spots(fn){ var Y = yards(); Object.keys(Y).forEach(function(k){ var h = TOWN_HOUSES[k]; if(!h) return; var s = h.y < 500 ? 1 : -1, w = h.ours ? .52 : 1, cx = h.ours ? 462 : h.x + h.w/2, fy = s > 0 ? 320 : h.y; Y[k].split('').forEach(function(id){ var q = THINGS[id]; if(q && now_(id)) fn(id, cx + q.at[0]*w, fy + s*q.at[1], s, cx, fy, w); }); }); }
 var C5 = ['#ff4d4d', '#ffd23f', '#4fd06a', '#4fa8ff', '#ff8ad0'];
 function figure(S, x, z, h, body, head, hat){ S.cone(x, 0, h*.7, z, h*.24, h*.12, body, 8, 0); S.ball(x, h*.8, z, h*.14, head, 8, 6); if(hat) S.cone(x, h*.86, h*1.08, z, h*.15, h*.02, hat, 8, 0); }
 function thing(S, id, x, z, s, cx, fy, w){
@@ -162,7 +167,7 @@ function digit(S, n, x, y, z, s){ var M = [119, 36, 93, 109, 46, 107, 123, 37, 1
 var ARCH = [[612, 800], [1112, 440], [1880, 800]], STRINGS = [250, 440, 740, 910, 1085, 1410, 1610, 2140];
 function words_(i){ return party() ? 'HAPPY NEW YEAR ' + year() : russia() && i % 2 ? 'С РОЖДЕСТВОМ!' : 'MERRY CHRISTMAS'; }
 function world(F, S, labels, lamps, trees){
-  if(!xmas()) return; S.soft = 0; var i, k;
+  if(val() && window.Val) return Val.world(F, S, labels, lamps, spots); if(!xmas()) return; S.soft = 0; var i, k;
   spots(function(id, x, y, s, cx, fy, w){ thing(S, id, x, y, s, cx, fy, w); });
   ARCH.forEach(function(q, n){ var x = q[0], y = q[1], h = 54, j; [y - h, y + h].forEach(function(z){ for(j=0; j<8; j++) S.box(x - 3, x + 3, j*11, j*11 + 11, z - 3, z + 3, j % 2 ? '#ffffff' : '#e8334a'); S.em = 1; S.ball(x, 112, z, 5, '#ffe27a', 8, 6); S.em = 0; }); S.box(x - 2.6, x + 2.6, 86, 106, y - h, y + h, party() ? '#2b3a78' : '#1f7a45'); S.em = 3; for(j=0; j<(LOW ? 10 : 20); j++) [84, 108].forEach(function(z, v){ S.ball(x, z, y - h + 5 + j*(LOW ? 11 : 5.2), 1.8, C5[(j + v) % 5], 5, 4); }); S.em = 0;
     var t = words_(n), sz = Math.min(12, 152/t.length); [0, Math.PI].forEach(function(a){ labels.push({x:x - Math.cos(a)*3.4, y:y, h:96, sign:t, a:a, m:900, big:1, sz:sz, ink:'#ffffff'}); }); });
@@ -177,7 +182,7 @@ function world(F, S, labels, lamps, trees){
 }
 /* from above, for an iPad without 3D */
 function flat(g, sx, sy, z, t){
-  if(!xmas()) return; g.textAlign = 'center'; spots(function(id, x, y){ if(id === 'c' || id === 'l') y += id === 'c' ? -30 : -80; g.fillStyle = '#000'; g.font = Math.round((id === 't' ? 34 : 24)*z) + 'px serif'; g.fillText(id === 'y' ? '🎈' : THINGS[id].ic, sx(x), sy(y)); });
+  if(val() && window.Val) return Val.flat(g, sx, sy, z, t, spots); if(!xmas()) return; g.textAlign = 'center'; spots(function(id, x, y){ if(id === 'c' || id === 'l') y += id === 'c' ? -30 : -80; g.fillStyle = '#000'; g.font = Math.round((id === 't' ? 34 : 24)*z) + 'px serif'; g.fillText(id === 'y' ? '🎈' : THINGS[id].ic, sx(x), sy(y)); });
   STRINGS.concat([612, 1880]).forEach(function(x, n){ for(var i=0; i<9; i++){ g.fillStyle = C5[(i + n) % 5]; g.globalAlpha = Math.sin(t*3 + i*2 + n) > -.4 ? 1 : .4; g.beginPath(); g.arc(sx(x), sy(752 + i*12), 3*z, 0, 7); g.fill(); } g.globalAlpha = 1; });
 }
 
@@ -186,7 +191,7 @@ var LONG = 62, DAY = 480;
 /* the show counts down from ten, then runs. t0: a friend is this far along already */
 function begin(t0){ if(!party() || !dv2) return; if(show && !t0) return; Life._().setClock(.985); show = {t:t0 || 0, n:11, nx:0}; bursts = []; rockets = []; Life.remember('fireworks', '🎆', 'I watched the New Year fireworks'); if(!t0) toast('🎆 Look up! Ten seconds to go'); var b = document.getElementById('boatBar'); if(b) b.dataset.key = ''; }
 function tick(dt){
-  fake(); arrive(dt);
+  fake(); arrive(dt); if(window.Val) Val.tick(dt);
   if(!party()){ show = null; return; } if(!dv2) return; var c = Life._().clock, left = (1 - c)*DAY; offT -= dt; if(!show && offT <= 0 && left <= 10 && left > 9 && !dv2.veh) begin(0);
   if(!show && offT <= 0 && Net.st === 'on') peerList().forEach(function(p){ var f = p.s.fw; if(!show && typeof f === 'number' && f > 0 && f < LONG - 8) begin(f); });
   if(show){ show.t += dt; var n = Math.ceil(10 - show.t); if(n < show.n && show.t < 10.2){ show.n = n; if(n > 0){ Audio_.tone(n < 4 ? 660 : 520, .14, 'triangle', .09); sayEn('' + n, HOLLY); } }
@@ -206,6 +211,7 @@ function look(dt){ var w = show && dv2 && Math.abs(dv2.v) < 25 && !dv2.auto ? 1 
 /* P puts a point of the town on the glass. Without it (flat view) they open on the sky of the screen */
 function over(g, t, P, see, cam){
   if(cam) yaw = cam.yawNow || 0; else yaw = dv2 ? dv2.a : 0; if(xmas() && P && Life.dark() > .4){ var s = P(1745, 640, 290); if(s && s.f < 2600 && see(1745, 640, 290)){ var k = Life.dark(), q = clamp(26*s.k, 5, 40)*(1 + Math.sin(t*2)*.08); g.save(); g.translate(s.x, s.y); g.globalAlpha = k; g.fillStyle = 'rgba(255,240,180,.22)'; g.beginPath(); g.arc(0, 0, q*1.5, 0, 7); g.fill(); g.fillStyle = '#fff6cf'; g.beginPath(); for(var i=0; i<16; i++){ var a = i/16*TAU - TAU/4, r = i % 2 ? q*.16 : i % 4 ? q*.5 : i === 8 ? q*1.9 : q; g.lineTo(Math.cos(a)*r, Math.sin(a)*r); } g.fill(); g.restore(); } }
+  if(window.Val) Val.over(g, t, P, see);
   if(!show && !bursts.length && !rockets.length) return; g.save(); g.lineCap = 'round';
   function at(o, dx, dy, dz, h){ if(!P) return {x:o.fx*VW + dx*1.1, y:o.fy*VH - (h - o.h) - dy*1.1, k:1.1}; var ca = Math.cos(o.a), sa = Math.sin(o.a); return P(o.x - sa*dx + ca*dz, o.y + ca*dx + sa*dz, h + dy); }
   rockets.forEach(function(r){ var u = r.t/r.up, h = r.h*(1 - (1 - u)*(1 - u)), p = at(r, 0, 0, 0, h), q = at(r, 0, 0, 0, h - 22); if(!p || !q) return; g.strokeStyle = 'rgba(255,230,170,.8)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); g.stroke(); });
@@ -217,5 +223,5 @@ function act(id){ if(id.indexOf('fw_') !== 0) return false; if(id === 'fw_go') b
 
 var m_ = /[?&]day=(\d\d)(\d\d)/.exec(location.search); function fake(){ if(!m_ || !window.Life || Life.date) return; var n = new Date(), d = new Date(n.getFullYear(), m_[1] - 1, +m_[2], 12); if(d < n - DAYS) d.setFullYear(n.getFullYear() + 1); Life.date = d; } fake();
 
-window.Holi = {on:false, open:open, shop:shop, tick:tick, world:world, flat:flat, over:over, chips:chips, act:act, key:key, code:function(){ return xmas() && save ? code() : ''; }, look:look, fw:function(){ return show ? Math.round(show.t*10)/10 : 0; }, party:party, xmas:xmas, russia:russia, coming:coming, year:year, _:function(){ return {show:show, bursts:bursts, rockets:rockets, THINGS:THINGS, CAL:CAL, begin:begin, launch:launch, story:story, quiz:quiz, calendar:calendar, yards:yards, visit:visit, easter:easter, pascha:pascha}; }};
+window.Holi = {on:false, open:open, shop:shop, tick:tick, world:world, flat:flat, over:over, chips:chips, act:act, key:key, val:val, code:function(){ return (xmas() || val()) && save ? code() : ''; }, look:look, fw:function(){ return show ? Math.round(show.t*10)/10 : 0; }, party:party, xmas:xmas, russia:russia, coming:coming, year:year, _:function(){ return {show:show, bursts:bursts, rockets:rockets, THINGS:THINGS, CAL:CAL, begin:begin, launch:launch, story:story, quiz:quiz, calendar:calendar, yards:yards, visit:visit, easter:easter, pascha:pascha}; }};
 })();

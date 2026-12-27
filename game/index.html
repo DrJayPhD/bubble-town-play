@@ -961,7 +961,7 @@ function pressB(){
   if(!overlay && scene === 'tunnel'){ tunnelBonk(); return; }
   if(!overlay && scene === 'run'){ runBonk(); return; }
   if(!overlay && scene === 'boat'){ boatHorn(); return; }
-  if(!overlay && scene === 'drive'){ if(window.Smash && Smash.on) return Smash.B(); if(window.Trip && Trip.on) return; if(window.Reef && Reef.on) return Reef.B(); if(window.Moon && Moon.on) return Moon.B(); if(window.Rink && Rink.on) return Rink.B(); if(window.Race && Race.on) return Race.B(); if(window.Hwy && Hwy.on) return Hwy.B(); if(window.Life && !(window.Times && Times.on) && !(window.Train && Train.on)) Life.B(); return; }
+  if(!overlay && scene === 'drive'){ if(window.Smash && Smash.on) return Smash.B(); if(window.Trip && Trip.on) return Trip.B(); if(window.Reef && Reef.on) return Reef.B(); if(window.Moon && Moon.on) return Moon.B(); if(window.Rink && Rink.on) return Rink.B(); if(window.Race && Race.on) return Race.B(); if(window.Hwy && Hwy.on) return Hwy.B(); if(window.Life && !(window.Times && Times.on) && !(window.Train && Train.on)) Life.B(); return; }
   if(overlay || scene !== 'ocean') return;
   if(player.ride){ sharkHopOff(); return; }
   if(now() - player.bonkT < 0.55) return;
@@ -2881,7 +2881,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : dv2 && dv2.h ? Math.round(dv2.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, ik:window.Rink ? Rink.here() : 0, rf:window.Reef ? Reef.here() : 0, mn:window.Moon ? Moon.here() : 0, rk:window.Race ? Race.here() : 0, hw:window.Hwy ? Hwy.here() : 0, hd:window.Holi ? Holi.code() : '', fw:window.Holi ? Holi.fw() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pd:window.Life && scene === 'drive' && dv2 ? Life.parade() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : dv2 && dv2.h ? Math.round(dv2.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, ik:window.Rink ? Rink.here() : 0, rf:window.Reef ? Reef.here() : 0, mn:window.Moon ? Moon.here() : 0, sv:window.Story ? Story.code() : 0, rk:window.Race ? Race.here() : 0, hw:window.Hwy ? Hwy.here() : 0, hd:window.Holi ? Holi.code() : '', fw:window.Holi ? Holi.fw() : 0, vc:window.Val ? Val.code() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pd:window.Life && scene === 'drive' && dv2 ? Life.parade() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), nn:hasName(me) ? 1 : 0, lk:window.Looks ? Looks.code(save && save.lk, me.look) : '', id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -3447,6 +3447,8 @@ function driveBar(){
   if(window.Train) Train.chips(want, D);
   if(window.Wild) Wild.chips(want, D);
   if(window.Trouble) Trouble.chips(want, D);
+  if(window.Rides) Rides.chips(want, D);
+  if(window.Inside) Inside.chips(want, D);
   if(window.Cop) Cop.bar(want, D);
   const S = window.Menu ? Menu.sort(want, D) : null, key = (S ? Menu.key(S) : want.map(w=>w[1]).join()) + (window.City ? City.toolKey() : '');
   if(bar.dataset.key === key) return;
@@ -3463,6 +3465,8 @@ function driveAction(id){
   if(window.Train && Train.act(id)) return;
   if(window.Wild && Wild.act(id)) return;
   if(window.Trouble && Trouble.act(id)) return;
+  if(window.Rides && Rides.act(id)) return;
+  if(window.Inside && Inside.act(id)) return;
   if(window.Park && Park.act(id)) return;
   if(window.City && City.act(id)) return;
   if(window.Deep && Deep.act(id)) return;
@@ -3504,6 +3508,7 @@ function updateDrive(dt){
   if(window.Cop && Cop.tick(dt)) return;               // inside the police station
   if(window.Train && Train.tick(dt)) return;           // riding the train
   if(window.Menu) Menu.tick(dt);
+  if(window.Story && dv2) Story.tick(dv2, dt);        // the camera of the drive-in is always on
   if(!dv2) return;
   if(window.Life && Life.foot(dt)) return;             // out of the car: see townlife.js
   const D = dv2; if(!D) return;
@@ -3559,6 +3564,7 @@ function updateDrive(dt){
     : (D.x > LOT.x1 && D.x < LOT.x2 && D.y > LOT.y1 && D.y < LOT.y2 && Math.abs(D.v) < 60) ? 'lot' : null;
   D.door = lerp(D.door, Math.hypot(D.x - 570, D.y - 310) < 160 ? 1 : 0, Math.min(1, dt*3));
   if(window.Wild) Wild.tick(D, dt);
+  if(window.Rig) Rig.tick(D, dt);
   if(window.Metro){ Metro.tick(D, dt); Metro.traffic(D, dt); Metro.move(dt); }
   if(window.Trouble) Trouble.tick(D, dt);
   townTick(D, dt);
@@ -3637,6 +3643,7 @@ function drawDrive(t){
   drawTown(g, t, sx, sy, z);
   // the car, with you inside
   if(!(window.Train && Train.on) && !(window.Life && Life.drawMe(g, z, t))){
+  if(window.Rig) Rig.flat(g, sx, sy, z);
   if(!(window.Life && Life.myCar(g, z, t))) carTop(g, VW/2, VH/2 - (D.h || 0)*z*.5, D.a, z*.8*(1 + (D.h || 0)/150), window.Garage ? Garage.color() : SUITS[save.suit]);
   g.save(); g.translate(VW/2, VH/2); g.rotate(D.a); g.fillStyle = myLook().skin || '#f7dcc6'; g.beginPath(); g.arc(-4*z, -5*z, 5*z, 0, 7); g.fill(); g.fillStyle = HAIRS[save.hair]; g.beginPath(); g.arc(-6*z, -5*z, 5*z, 0, 7); g.fill(); g.restore();
   }
@@ -3653,6 +3660,8 @@ function driveHud(g, t){
   g.fillStyle = '#ffd479'; g.font = '700 16px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(Math.round(Math.abs(D.v)/10) + ' mph', 26, VH - 34);
   }
   drawTownHud(g, t);
+  if(window.Metro) Metro.hud(g, t);
+  if(window.Rig) Rig.hud(g);
   if(window.Cop) Cop.hud(g);
   if(window.Times) Times.hud(g, t);
   if(window.Train) Train.hud(g, t);
@@ -3800,7 +3809,7 @@ function driveTo(x, y, label){
   if(window.Metro && !D.foot && D.deck && D.h > 6) Wild.home();                       // from the freeway: down to the closest road first
   let far_ = window.Metro && Metro.plan(D, x, y);
   if(far_ && D.foot && far_.len > 1800 && !D.foot.ride){ Life.toCar(); far_ = Metro.plan(D, x, y); }
-  D.slide = D.aim = null; const lot = !far_ && window.Park && Park.route(D, x, y);           // the way there uses a parking lot
+  D.want = [x, y, label]; D.slide = D.aim = null; const lot = !far_ && window.Park && Park.route(D, x, y);           // the way there uses a parking lot
   if(lot && !lot.length){ D.auto = D.goal = null; toast('🅿️ You are parked here already!'); return; }
   D.auto = lot || far_ || roadPath(D.x, D.y, x, y); D.ai = 0; D.goal = null; if(window.City && !lot && !far_) D.auto = City.lanePath(D.auto, D.foot ? D.foot.ride === 'bike' ? 2 : 1 : 0);
   if(D.auto.length > 1 && Math.hypot(D.auto[0][0] - D.x, D.auto[0][1] - D.y) < 30) D.ai = 1;
@@ -3996,7 +4005,7 @@ function placeShow(eye, title, folk, say, body, who){
   const c = $('#plFace'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   c.hidden = !folk;
   if(folk){ if(folk.twins){ drawFolk(g, 72, 104, 1.05, folk, 1); drawFolk(g, 168, 108, 1.05, Object.assign({}, folk, {style:'short'}), 2.3, folk.shirt2); } else drawFolk(g, 120, 104, 1.45, folk, 1); }
-  placeSay(say); $('#plLeave').textContent = window.Pets && Pets.on || window.Disc && Disc.on ? 'Back to the shop' : window.Times && Times.on || window.Rink && Rink.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Reef && Reef.on || window.Moon && Moon.on || window.Cop && Cop.busy() ? 'Close' : 'Back to town';
+  placeSay(say); $('#plLeave').textContent = window.Pets && Pets.on || window.Disc && Disc.on ? 'Back to the shop' : window.Times && Times.on || window.Rink && Rink.on || window.Race && Race.on || window.Hwy && Hwy.on || window.Reef && Reef.on || window.Moon && Moon.on || window.Trip && Trip.on || window.Cop && Cop.busy() ? 'Close' : 'Back to town';
   const b = $('#plBody'); b.innerHTML = ''; if(body) body(b);
   openLayer('lPlace');
 }
@@ -4077,6 +4086,7 @@ const PSALMS = [
 ];
 let pumpT = 0;
 function enterPlace(id){
+  if(window.Inside && Inside.open(id)) return;          // a room to walk around in
   const T = town(), p = PLACES.find(x=>x.id === id), f = p.who ? FOLKS[p.who] : null, nm = kidName(), easy = save.mode === 'easy';
   if(f) meet(p.who);
   if(id !== 'park' && id !== 'gas') Amb.door();
@@ -8575,15 +8585,16 @@ requestAnimationFrame(frame);
 </script>
 <!-- the house designer lives in its own file, so a mistake there can never stop the game itself -->
 <script src="help.js?v=1"></script>
+<script src="cars.js?v=1"></script>
 <script src="sounds.js?v=2"></script>
 <script src="voices.js?v=12"></script>
 <script src="house.js?v=12"></script>
 <!-- the living town: walking, people, traffic, Santa, lemonade. Also its own file, for the same reason -->
 <script src="tags.js?v=16"></script>
 <script src="link.js?v=12"></script>
-<script src="city.js?v=19"></script>
-<script src="parking.js?v=5"></script>
-<script src="townlife.js?v=33"></script>
+<script src="city.js?v=20"></script>
+<script src="parking.js?v=6"></script>
+<script src="townlife.js?v=34"></script>
 <!-- the town in 3D. If an iPad cannot do it, the flat drawing in this page is used instead -->
 <script src="garage.js?v=13"></script>
 <script src="gym.js?v=5"></script>
@@ -8607,22 +8618,29 @@ requestAnimationFrame(frame);
 <script src="desks.js?v=2"></script>
 <script src="rink.js?v=1"></script>
 <script src="wild.js?v=4"></script>
-<script src="race.js?v=7"></script>
-<script src="trouble.js?v=2"></script>
-<script src="metro.js?v=2"></script>
-<script src="lab.js?v=3"></script>
-<script src="trip.js?v=1"></script>
-<script src="jobs.js?v=1"></script>
-<script src="highway.js?v=2"></script>
+<script src="race.js?v=8"></script>
+<script src="trouble.js?v=3"></script>
+<script src="metro.js?v=3"></script>
+<script src="lab.js?v=4"></script>
+<script src="trip.js?v=2"></script>
+<script src="rides.js?v=1"></script>
+<script src="space.js?v=1"></script>
+<script src="story.js?v=1"></script>
+<script src="inside.js?v=1"></script>
+<script src="truck.js?v=1"></script>
+<script src="jobs.js?v=2"></script>
+<script src="highway.js?v=3"></script>
 <script src="reef.js?v=2"></script>
-<script src="moon.js?v=1"></script>
-<script src="holiday.js?v=4"></script>
+<script src="moon.js?v=2"></script>
+<script src="holiday.js?v=5"></script>
+<script src="valentine.js?v=1"></script>
 <script src="menu.js?v=10"></script>
+<script src="keys.js?v=1"></script>
 <script src="map.js?v=11"></script>
-<script src="town3d.js?v=32"></script>
+<script src="town3d.js?v=33"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
-(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Beast Smash Arcade Train Looks Play Amb Desk Rink Race Hwy Trip Jobs Reef Moon Holi Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
+(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Beast Smash Arcade Train Looks Play Amb Desk Rink Race Hwy Trip Jobs Reef Moon Holi Val Cars Rig Rides Space Story Inside Keys Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
   try{ n = +sessionStorage.getItem('bt.again') || 0; if(!miss.length) sessionStorage.removeItem('bt.again'); else if(n < 2){ sessionStorage.setItem('bt.again', n + 1); setTimeout(function(){ location.reload(); }, 400 + n*1500); } }catch(e){} })();
 </script>
 

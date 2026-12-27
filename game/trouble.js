@@ -49,7 +49,7 @@ function debris(D, n){ var i, C = ['#c9d1d8', '#8a939b', window.Garage ? Garage.
 function fine(D){ if(D.t - okT < 45 && D.t > okT) return; okT = D.t; sayEn('Is everybody okay? Yes! The seat belts worked.'); }
 /* v: how hard. 10 is one mile per hour */
 function crash(D, v, kind){
-  if(D.foot || R) return; if(v < 150 || D.t < cool && D.t > cool - 3){ if(v > 110 && !(D.t < cool)) Audio_.thud(); return; } cool = D.t + .9; Audio_.thud(); Audio_.noise(.4, 1700, .7, Math.min(.4, v/1400), 'bandpass'); Audio_.noise(.25, 300, 1, .3, 'lowpass');
+  if(D.foot || R) return; if(window.Rig) Rig.bump(v); if(v < 150 || D.t < cool && D.t > cool - 3){ if(v > 110 && !(D.t < cool)) Audio_.thud(); return; } cool = D.t + .9; if(window.Story) Story.crash(D, v, kind); Audio_.thud(); Audio_.noise(.4, 1700, .7, Math.min(.4, v/1400), 'bandpass'); Audio_.noise(.25, 300, 1, .3, 'lowpass');
   Life.spray(D.x, D.y, LOW ? 6 : 14, ['#ffffff', '#ffd23f', '#c9b98a'], (D.h || 0) + 10); debris(D, Math.min(LOW ? 4 : 9, Math.round(v/110))); Life.pop(FUN[rn(FUN.length)], '#ffd479'); hurt(v < 230 ? 4 : (v - 170)/(kind === 'car' ? 16 : 12)); D.rum = 1; D.auto = D.goal = null;
   if(kind === 'wall') D.v *= .5; if(v > (easy() ? 900 : 560)) roll(D, Math.random() < .5 ? 1 : -1, v); else if(v > 330) fine(D);
 }
@@ -74,7 +74,7 @@ function over(D){ R = null; D.roll = 0; D.lift = 0; if(!seenRoll){ seenRoll = 1;
 function pose(D, r){ D.roll = wrapA(r); D.lift = Math.abs(Math.sin(r))*11 + (1 - Math.cos(r))/2*25; }
 function flip(D){ if(R && R.st === 'stop'){ R.st = 'flip'; R.t = 0; Audio_.sweep(200, 700, .5, 'sine', .1); } }
 /* how much the car leans in a hard turn. Too long, and it goes over */
-var TIP = {sport:540, time:540, car:450, jeep:390, truck:390, van:380};
+var TIP = {sport:540, time:540, car:450, jeep:390, truck:390, van:380, rig:330};
 function lean(D, dt){
   var v = Math.abs(D.v), w = la === null || !dt ? 0 : wrapA(D.a - la)/dt, k = TIP[D.veh || (window.Garage ? Garage.kind() : 'car')] || 620, lat = Math.abs(w)*v, on = Math.abs(D.steer || 0) > .66 && lat > 330; la = D.a; if(!D.deck && nearRoad(D.x, D.y) > 90) k = k > 420 ? 300 : 325; if(easy()) k *= 1.5; if(D.mq && D.mq.r.trk === 1) k *= 1.5;
   if(on && v > k && !D.j) risk += dt*(.95 + (v - k)/320); else risk = Math.max(0, risk - dt*2.4); if(risk > .35){ if(D.t - warned > 5 || D.t < warned){ warned = D.t; Life.pop('Two wheels!', '#ff9a5c'); Audio_.noise(.6, 2300, 3, .12, 'bandpass'); if(!warned.said) toast('⚠️ Too fast for this turn! Let go of the gas'); } } var s = w > 0 ? 1 : -1; if(risk > .3) pose(D, -s*Math.min(.55, (risk - .3)*.75)); else if(D.roll){ D.roll *= Math.max(0, 1 - dt*8); if(Math.abs(D.roll) < .02) D.roll = 0; D.lift = Math.abs(Math.sin(D.roll))*11; }

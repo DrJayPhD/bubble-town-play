@@ -337,7 +337,7 @@ function inside(M, r){
   else { M.cone(6420, 0, 10, 250, 54, 50, '#8a939b', 26); M.cone(6420, 10, 48, 250, 9, 7, '#c9d1d8', 14); M.stick([6440, 44, 262], [6370, 108, 176], 13, '#f4f6f8'); M.stick([6374, 104, 181], [6362, 115, 166], 16, '#3f6fc0'); M.stick([6440, 44, 262], [6450, 35, 274], 5, '#22262e'); M.rbox(6560, 6610, 0, 26, 280, 380, 4, M.col('#3f5f9a')); M.em = 3; for(i=0; i<5; i++) M.box(6558, 6560, 9, 19, 288 + i*18, 300 + i*18, ['#4fe0ff', '#ffd23f', '#6ee6a0'][i % 3]); M.em = 1; [[6200, 1, '#ffb02e'], [6232, .6, '#4fa8ff'], [6262, .8, '#e8623a']].forEach(function(q){ M.ball(q[0], 98, 210, 8*q[1], q[2], 12, 8); }); M.em = 0; M.stick([6180, 112, 210], [6280, 112, 210], .7, '#8a939b'); [6200, 6232, 6262].forEach(function(x){ M.stick([x, 112, 210], [x, 100, 210], .4, '#8a939b'); }); }
 }
 
-API.start = start; API.go = go; API.close = close; API.tick = tick; API.draw = draw; API.down = down; API.A = A_; API.B = function(){ return true; }; API.bar = bar; API.mesh = mesh; API.name = NAME;
+API.land = function(){ go('land'); }; API.start = start; API.go = go; API.close = close; API.tick = tick; API.draw = draw; API.down = down; API.A = A_; API.B = function(){ return true; }; API.bar = bar; API.mesh = mesh; API.name = NAME;
 API.here = function(){ if(!S || S.fly) return 0; var m = S.me; return [Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), Math.round(m.h), S.bug ? 1 : S.sit && S.sit.k !== 'bed' ? 2 : 0]; };
 API.together = function(){ return !!Object.keys(pals).length; };
 API.sound = function(){ if(!S) return null; var F = S.fly; return {room:S.room, bug:!!S.bug, v:S.bug ? Math.min(1, Math.abs(S.bug.v)/270) : 0, fire:!F ? 0 : F.p === 'land' ? F.burn > 0 ? .8 : .12 : F.p === 'home' ? 1 : F.t < 3 ? 1 : .3}; };

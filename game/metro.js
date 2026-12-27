@@ -22,7 +22,7 @@ function white(){ return window.Life && Life.white(); }
 
 /* ============================ LINES ============================ */
 /* round the corners of a list of points */
-function soft(P, r){ var o = [P[0]], i, k; for(i=1; i<P.length - 1; i++){ var a = P[i - 1], b = P[i], c = P[i + 1], la = hyp(b[0] - a[0], b[1] - a[1]), lc = hyp(c[0] - b[0], c[1] - b[1]), q = Math.min(r, la*.48, lc*.48), u = [b[0] + (a[0] - b[0])/la*q, b[1] + (a[1] - b[1])/la*q], w = [b[0] + (c[0] - b[0])/lc*q, b[1] + (c[1] - b[1])/lc*q]; for(k=0; k<=8; k++){ var t = k/8, m = 1 - t; o.push([m*m*u[0] + 2*m*t*b[0] + t*t*w[0], m*m*u[1] + 2*m*t*b[1] + t*t*w[1]]); } } o.push(P[P.length - 1]); return o; }
+function soft(P, r, ends){ var o = [P[0]], i, k, n = P.length; for(i=1; i<P.length - 1; i++){ var a = P[i - 1], b = P[i], c = P[i + 1], la = hyp(b[0] - a[0], b[1] - a[1]), lc = hyp(c[0] - b[0], c[1] - b[1]), q = Math.min(r, la*(ends && i === 1 ? .98 : .48), lc*(ends && i === n - 2 ? .98 : .48)), u = [b[0] + (a[0] - b[0])/la*q, b[1] + (a[1] - b[1])/la*q], w = [b[0] + (c[0] - b[0])/lc*q, b[1] + (c[1] - b[1])/lc*q]; for(k=0; k<=8; k++){ var t = k/8, m = 1 - t; o.push([m*m*u[0] + 2*m*t*b[0] + t*t*w[0], m*m*u[1] + 2*m*t*b[1] + t*t*w[1]]); } } o.push(P[P.length - 1]); return o; }
 /* a road: points STEP apart with a direction and a height. hf(u) is the height, u from 0 to 1 */
 function road(id, C, o, hf){
   var L = [0], i, n, P = [], j = 0, r = {id:id, P:P, i:ROAD.length}, k; for(k in o) r[k] = o[k]; if(r.closed) C = C.concat([C[0]]); for(i=1; i<C.length; i++) L.push(L[i - 1] + hyp(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1])); r.L = L[L.length - 1]; n = Math.max(2, Math.round(r.L/(r.step || 40))); r.D = r.L/n;
@@ -57,10 +57,14 @@ function deck(x, y, h, pad){ var L = seek(x, y), i, b = null; for(i=0; i<L.lengt
   /* the cloverleafs. u is along the freeway, v across it to the right */
   function leaf(id, cx, cy, A, n, near){
     var c = Math.cos(A), s = Math.sin(A); X.push({id:id, x:cx, y:cy, a:A, n:n, t:near}); function T(P, q){ return P.map(function(p){ var u = p[0], v = p[1], t; if(q){ u = -u; v = -v; } return [cx + u*c - v*s, cy + u*s + v*c]; }); }
-    var R = 150, L1 = [[-20, 98], [90, 98]], L2 = [[52, -246 - 90], [52, -246]], k, O1, O2; for(k=0; k<=36; k++){ var a = -Math.PI/2 + k/36*1.5*Math.PI; L1.push([202 + Math.cos(a)*R, 248 + Math.sin(a)*R]); a = Math.PI + k/36*1.5*Math.PI; L2.push([202 + Math.cos(a)*R, -248 + Math.sin(a)*R]); } L1.push([52, 150], [52, 60]); L2.unshift([52, -60]); L2.splice(1, 2, [52, -150]); L2.push([90, -98], [-20, -98]);
-    O1 = soft([[52, 860], [52, 715], [715, 98], [860, 98]], 150); O2 = soft([[860, -98], [715, -98], [52, -715], [52, -860]], 150);
-    function dn(f){ return function(u){ var k = clamp((u - .1)/f, 0, 1); return H*(1 - k*k*(3 - 2*k)); }; } function up(f){ return function(u){ var k = clamp((u - (1 - f) + .1)/f, 0, 1); return H*k*k*(3 - 2*k); }; }
-    [0, 1].forEach(function(q){ road(id + 'a' + q, T(L1, q), {n:'loop', half:27, deck:1, ramp:1, step:20}, dn(.74)); road(id + 'b' + q, T(L2, q), {n:'loop', half:27, deck:1, ramp:1, step:20}, up(.74)); road(id + 'c' + q, T(O1, q), {n:'ramp', half:27, deck:1, ramp:1, step:25}, up(.7)); road(id + 'd' + q, T(O2, q), {n:'ramp', half:27, deck:1, ramp:1, step:25}, dn(.7)); });
+    var R = 150, L1 = [], L2 = [], k, O1, O2, V = 122, ring = get('ring'), s0 = seek(cx, cy).filter(function(z){ return z.r.ring; })[0].s;
+    /* a lane of its own beside the freeway: from u0 to u1, and it melts into the right lane at one end. It follows the bends of the freeway */
+    function lane(q, side, u0, u1, melt){ var o = [], n = Math.round(Math.abs(u1 - u0)/50), k, u, w, p, f = q ? -1 : 1; for(k=0; k<=n; k++){ u = lerp(u0, u1, k/n); w = clamp((melt < 0 ? k : n - k)*50/300, 0, 1); w = w*w*(3 - 2*w); p = pos(ring, s0 + f*u, f*side*lerp(84, V, w)); o.push([p.x, p.y]); } return o; } for(k=0; k<=36; k++){ var a = -Math.PI/2 + k/36*1.5*Math.PI; L1.push([202 + Math.cos(a)*R, V + R + Math.sin(a)*R]); a = Math.PI + k/36*1.5*Math.PI; L2.push([202 + Math.cos(a)*R, -V - R + Math.sin(a)*R]); } L1.push([52, 180]); L2.unshift([52, -180]);   // it must not reach under its own lane
+    O1 = soft([[52, 860], [52, 715], [700, V], [1000, V]], 300, 1); O2 = soft([[1000, -V], [700, -V], [52, -715], [52, -860]], 300, 1);
+    function len(P){ for(var i=1, n=0; i<P.length; i++) n += hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return n; }
+    /* id, the bend, the lane, off the freeway (1) or onto it (0), from where to where it climbs */
+    function mk(id, q, bend, ln, off, w0, w1, o){ var B = T(bend, q), P = off ? ln.concat(B) : B.concat(ln), nb = len(B), nl = len(ln), L = len(P), r; r = road(id + q, P, {n:o, half:27, deck:1, ramp:1, off:off, gore:off ? nl : nb, step:o === 'loop' ? 20 : 25}, function(u){ var s = u*L, k = clamp(((off ? s - nl : nb - s) - w0)/(w1 - w0), 0, 1); return H*(1 - k*k*(3 - 2*k)); }); r.P.forEach(function(p){ p.par = off ? p.s < nl : p.s > nb; }); }
+    [0, 1].forEach(function(q){ mk(id + 'a', q, L1, lane(q, 1, -640, 170, -1), 1, 30, 690, 'loop'); mk(id + 'b', q, L2, lane(q, -1, 170, -640, 1), 0, 30, 690, 'loop'); mk(id + 'c', q, O1, lane(q, 1, 1040, 1800, 1), 0, 120, 960, 'ramp'); mk(id + 'd', q, O2, lane(q, -1, 1800, 1040, -1), 1, 120, 960, 'ramp'); });
   }
   leaf('W', RW, 300, -Math.PI/2, 'CANYON RD', 'CAMP FARM'); leaf('N', 2100, RN, 0, 'TRACK RD', 'FAIR MOVIES'); leaf('E', RE, 200, Math.PI/2, 'ROCKET RD', 'REST AREA LAB');
   /* the rails over the sea can be driven too */
@@ -68,35 +72,58 @@ function deck(x, y, h, pad){ var L = seek(x, y), i, b = null; for(i=0; i<L.lengt
   /* the two race tracks lie where they can be seen from the air, six tenths as big */
   if(window.Race && Race.track) [['oval', 2100, -3900], ['trail', -760, -3380]].forEach(function(q){ var t = Race.track(q[0] === 'oval' ? 'oval' : 'dirt'); road(q[0], t.P.filter(function(p, i){ return i % 2 === 0; }).map(function(p){ return [q[1] + p.x*.6, q[2] + p.y*.6]; }), {n:q[0] === 'oval' ? 'Speedway' : 'Off-road trail', half:q[0] === 'oval' ? 92 : 58, closed:1, trk:q[0] === 'oval' ? 1 : 2, step:40}); });
 })();
+/* the exits. One number for one place, whichever way she drives. In [inside the ring, outside], so clockwise she passes the inside one first */
+var EXITS = {
+  1:{ic:'⛺🐄', t:['CAMP', 'FARM'], n:'the camp and the farm', r:'Canyon Road', at:[-2300, 300]}, 2:{ic:'🏘️🔧', t:['TOWN', 'REPAIR SHOP'], n:'the town', r:'Canyon Road', at:[-1300, 300]},
+  3:{ic:'🎡🎬', t:['FAIR', 'MOVIES'], n:'the fair and the movies', r:'Track Road', at:[2100, -2700]}, 4:{ic:'🥤🧸', t:['STORES', 'BOTTLE PLANT'], n:'the stores and the bottling plant', r:'Track Road', at:[2100, -1500]},
+  5:{ic:'🚀⛽', t:['ROCKET PAD', 'REST STOP'], n:'the launch pad and the rest stop', r:'Rocket Road', at:[6200, 200]}, 6:{ic:'🤖📚', t:['SPACE LAB', 'COLLEGE'], n:'the space lab and the college', r:'Rocket Road', at:[5000, 200]}};
+X.forEach(function(q, i){ q.s = seek(q.x, q.y).filter(function(z){ return z.r.ring; })[0].s; q.ex = [[2, 1], [4, 3], [6, 5]][i]; });
+/* the exits in front of her: [{n, left, x}], the closest first. left: how far to the place where the ramp turns away */
+function nextExit(D){
+  var q = D.mq, r = get('ring'), d, s, o = []; if(!q) return o; if(q.r.ring){ d = Math.cos(D.a - q.a) > 0 ? 1 : -1; s = q.s; } else { var z = seek(D.x, D.y).filter(function(z){ return z.r.ring; })[0]; if(!z || !q.r.ramp || !q.r.P[q.i].par) return o; d = Math.cos(q.a - z.a) > 0 ? 1 : -1; s = z.s; }
+  X.forEach(function(x){ [0, 1].forEach(function(k){ var e = x.s + d*(k ? 170 : -1040), l = (((e - s)*d) % r.L + r.L) % r.L; o.push({n:x.ex[d > 0 ? k : 1 - k], left:l, open:k ? 700 : 660}); }); }); return o.sort(function(a, b){ return a.left - b.left; });
+}
+/* which exit is good for this place? */
+var bm = {};
+function bestExit(x, y){ var k = Math.round(x) + ',' + Math.round(y), n, b = 1e9; if(bm[k]) return bm[k]; for(n in EXITS){ var w = way(EXITS[n].at[0], EXITS[n].at[1], x, y), l = 0, i; if(!w) w = [EXITS[n].at, [x, y]]; for(i=1; i<w.length; i++) l += hyp(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]); if(l < b){ b = l; bm[k] = +n; } } return bm[k]; }
+var tell = {};
+/* a short message on the screen moves below the green sign */
+var low_ = 0; function hud(g, t){ var y = hud_(g, t) || 0, e; if(y !== low_){ low_ = y; e = document.getElementById('toast'); if(e) e.style.top = y ? 'max(16%, ' + Math.round(y + 16) + 'px)' : ''; if(e && y && !e.style.top) e.style.top = Math.max(innerHeight*.16, y + 16) + 'px'; } }
+function hud_(g, t){
+  var D = dv2, L, e, q, want = null, y, low = innerHeight < 480, tall = VH > VW, on_, ours, w, s1, s2, z; if(!D || D.foot || !D.mq || D.auto || overlay) return; L = nextExit(D); if(!L.length) return; e = L[0]; if(D.mq.r.ramp && e.left > 700) return; q = EXITS[e.n]; var a = window.Life && Life.aim ? Life.aim() : null; if(!a && D.want && hyp(D.want[0] - D.x, D.want[1] - D.y) > 500) a = D.want; if(a) want = bestExit(a[0], a[1]); ours = want === e.n; on_ = D.mq.r.off;
+  if(D.t - (tell.t || -99) > 4 && tell.n !== e.n && e.left < 1500){ tell = {n:e.n, t:D.t}; if(ours) sayEn('This is our exit. Move to the right lane.', window.NAVI); else if(!want && save.mode === 'easy') sayEn('Exit ' + e.n + ', ' + q.n + '.'); }
+  s1 = 'Exit ' + e.n + '  ' + q.ic; s2 = on_ ? '✅ Follow the ramp to ' + q.n : e.left < e.open ? (ours ? '➡️ This is yours! Move right' : '➡️ Move right for ' + q.n) : (want && !ours ? 'Keep going. Yours is exit ' + want + ' ' + EXITS[want].ic : 'Next: ' + q.n);
+  z = low || tall ? 15 : 19; g.textAlign = 'center'; g.font = '700 ' + (z - 3) + 'px Nunito, sans-serif'; w = g.measureText(s2).width; g.font = '700 ' + z + 'px Comfortaa, sans-serif'; w = Math.min(VW - 24, Math.max(w, g.measureText(s1).width) + 36); y = low ? 58 : tall ? 178 : 74; g.fillStyle = on_ || e.left < e.open ? 'rgba(31,122,69,.95)' : 'rgba(31,122,69,.78)'; roundRect(g, VW/2 - w/2, y, w, z*2 + 24, 12); g.fill(); g.strokeStyle = ours ? '#ffd23f' : '#ffffff'; g.lineWidth = ours ? 4 : 2; g.stroke(); g.fillStyle = '#ffffff'; g.fillText(s1, VW/2, y + z + 7); g.font = '700 ' + (z - 3) + 'px Nunito, sans-serif'; g.fillStyle = '#ffe9a8'; g.fillText(s2, VW/2, y + z*2 + 11, w - 16); return y + z*2 + 24;
+}
 function get(id){ return ROAD.filter(function(r){ return r.id === id; })[0]; }
 
 /* ============================ DRIVING ON IT ============================ */
-var FAST = {sport:1250, time:1210, car:1090, jeep:1010, truck:1010, van:1010};
+var FAST = {rig:880, sport:1250, time:1210, car:1090, jeep:1010, truck:1010, van:1010};
 function kind(D){ return D.veh || (window.Garage ? Garage.kind() : 'car'); }
 /* which road is she following? She stays with it until another one is clearly hers */
 function mine(D){
-  var L = seek(D.x, D.y), i, q, b = null, bs = 1e9; for(i=0; i<L.length; i++){ q = L[i]; if(Math.abs(q.lat) > q.r.half + 3 || Math.abs(q.h - (D.g0 || 0)) > 16) continue; var w = Math.abs(q.lat)/q.r.half + (q.r.id === D.mr ? -.55 : 0) + (q.r.ramp && Math.abs(wrapA(q.a - D.a)) > 1 ? 2 : 0); if(w < bs){ bs = w; b = q; } }
+  var L = seek(D.x, D.y), i, q, b = null, bs = 1e9, main = D.g0 > 60 && L.some(function(z){ return z.r.ring && Math.abs(z.lat) < 98; }), came = L.some(function(z){ return z.r.id === D.mr && z.r.ramp && !z.r.off; }), lv = L.some(function(z){ return z.r.off && z.r.id === D.mr && Math.abs(z.lat) < 30; }); for(i=0; i<L.length; i++){ q = L[i]; if(main && q.r.ramp && q.r.id !== D.mr && q.r.P[q.i].par || came && q.r.off || lv && q.r.ramp && !q.r.off) continue; if(Math.abs(q.lat) > q.r.half + 3 || Math.abs(q.h - (D.g0 || 0)) > 16) continue; var w = Math.abs(q.lat)/q.r.half + (q.r.id === D.mr ? -.55 : 0) + (q.r.ramp && Math.abs(wrapA(q.a - D.a)) > 1 ? 2 : 0); if(w < bs){ bs = w; b = q; } }
   // the right edge of the freeway beside a ramp: she is leaving
-  if(b && b.r.ring && !D.auto){ var d = Math.cos(D.a - b.a) > 0 ? 1 : -1; if(b.lat*d > 76) for(i=0; i<L.length; i++) if(L[i].r.ramp && Math.abs(L[i].lat) < 20 && Math.abs(L[i].h - D.g0) < 14 && Math.abs(wrapA(L[i].a - D.a)) < .7 && L[i].s < L[i].r.L*.5) b = L[i]; }
+  if(b && b.r.ring && !D.auto){ var d = Math.cos(D.a - b.a) > 0 ? 1 : -1; if(b.lat*d > 92) for(i=0; i<L.length; i++) if(L[i].r.off && Math.abs(L[i].lat) < 33 && Math.abs(L[i].h - D.g0) < 14 && Math.abs(wrapA(L[i].a - D.a)) < .7 && L[i].s < L[i].r.gore + 60) b = L[i]; }
   D.mr = b ? b.r.id : ''; return b;
 }
 function speed(D){
   var q = D.mq, r = q && q.r, k = kind(D), f = FAST[k] || 1010, big = window.Garage && !D.veh && Garage.rough(); if(!r) return 0; if(save.mode === 'easy') f = Math.min(f, 1010);
-  if(r.ring || r.trk === 1) return f; if(r.ramp) return q.h > 40 ? 620 : 460; if(r.trk === 2) return big ? 560 : 470; if(r.rail) return 300; return near_(D.x, D.y) < 42 ? r.half > 45 ? 640 : 340 : 0;
+  if(r.ring || r.trk === 1) return f; if(r.ramp){ var P_ = r.P[q.i]; if(P_.par) return r.off ? Math.min(f, 700 + Math.max(0, r.gore - q.s - 120)*1.1) : f; return q.h > 40 ? 620 : 460; } if(r.trk === 2) return big ? 560 : 470; if(r.rail) return 300; return near_(D.x, D.y) < 42 ? r.half > 45 ? 640 : 340 : 0;
 }
 /* the road turns the car a little, so nobody needs to be perfect at 100 miles per hour */
 function steer(D, dt, side){
-  var q = D.mq, r = q && q.r, v = Math.abs(D.v), d, e, o, lanes, m; if(!r || r.trk === 2 && Math.abs(side) > .3 || v < 40 || D.j > 2) return; d = Math.cos(D.a - q.a) > 0 ? 1 : -1; e = wrapA(q.a + (d < 0 ? Math.PI : 0) - D.a); if(Math.abs(e) > 1) return;
-  D.a = wrapA(D.a + q.k*d*D.v*dt); if(Math.abs(side) > .3){ if(r.deck && Math.abs(e) > .5 && v > 400) D.a = wrapA(D.a + e*dt*3); return; }
+  var q = D.mq, r = q && q.r, v = Math.abs(D.v), d, e, o, lanes, m; if(!r || r.trk === 2 && Math.abs(side) > .3 || v < 40 || D.j > 2) return; d = Math.cos(D.a - q.a) > 0 ? 1 : -1; if(r.off && d > 0 && q.s > r.gore - 520 && D.v > 470){ var top_ = (r.n === 'loop' ? 480 : 600) + Math.max(0, r.gore - q.s)*.9; if(D.v > top_) D.v = Math.max(top_, D.v - 1500*dt); } e = wrapA(q.a + (d < 0 ? Math.PI : 0) - D.a); if(Math.abs(e) > 1) return;
+  D.a = wrapA(D.a + q.k*d*D.v*dt); if(r.ramp && !r.P[q.i].par && Math.abs(q.lat) > 6){ var in_ = -q.lat*d; if(side*in_ <= .3) D.a = wrapA(D.a + clamp(in_*.05, -1, 1)*Math.min(1.6, v/260)*dt + e*Math.min(1, dt*4)); } if(Math.abs(side) > .3){ if(r.deck && Math.abs(e) > .5 && v > 400) D.a = wrapA(D.a + e*dt*3); return; }
   o = q.lat*d; m = o; if(r.ring){ lanes = [23, 53, 83]; m = lanes.sort(function(a, b){ return Math.abs(a - o) - Math.abs(b - o); })[0]; } else if(r.ramp || r.rail) m = 0; else if(!r.trk && o > -8) m = 20;
   e += clamp((m - o)*(-1)*-.006, -.16, .16); D.a = wrapA(D.a + e*Math.min(1, dt*3.4)*(1 - Math.abs(side)));
 }
 /* the walls at the sides. ox, oy: where she was before */
 var wallT = 0;
 function wall(D, ox, oy){
-  var g = D.g0 || 0; if(D.foot || g < 5 || !D.deck || (D.j || 0) > 9) return; if(deck(D.x, D.y, D.h + 4, -9)) return; var L = seek(ox, oy), i, b = null; for(i=0; i<L.length; i++) if(L[i].r.deck && Math.abs(L[i].h - g) < 14 && (!b || Math.abs(L[i].lat) - L[i].r.half < Math.abs(b.lat) - b.r.half)) b = L[i]; if(!b) return;
+  var g = D.g0 || 0; if(D.foot || g < 5 || !D.deck || (D.j || 0) > 9) return; if(deck(D.x, D.y, D.h + 4, -9)) return; if(seek(D.x, D.y).filter(function(q){ return q.r.deck && Math.abs(q.h - g) < 8 && Math.abs(q.lat) < q.r.half + 1; }).length > 1) return; var L = seek(ox, oy), i, b = null; for(i=0; i<L.length; i++) if(L[i].r.deck && Math.abs(L[i].h - g) < 14 && (!b || Math.abs(L[i].lat) - L[i].r.half < Math.abs(b.lat) - b.r.half)) b = L[i]; if(!b) return;
   L = seek(D.x, D.y).filter(function(q){ return q.r === b.r; })[0]; if(!L){ D.x = ox; D.y = oy; D.v *= .5; return; } var lim = b.r.half - 10, w = clamp(L.lat, -lim, lim) - L.lat, s = Math.sin(L.a), c = Math.cos(L.a); D.x -= s*w; D.y += c*w;
-  var d = Math.cos(D.a - L.a) > 0 ? 1 : -1, e = wrapA(L.a + (d < 0 ? Math.PI : 0) - D.a), hard = Math.abs(D.v*Math.sin(e)); D.a = wrapA(D.a + e*.3); D.v *= .985; if(hard > 60 && window.Life){ Life.spray(D.x, D.y, LOW ? 2 : 5, ['#ffd23f', '#ffffff', '#ff9a3f'], D.h + 6); if(D.t - wallT > .5){ wallT = D.t; Audio_.noise(.25, 1500, .8, .2, 'bandpass'); Audio_.thud(); if(window.Trouble) Trouble.scrape(D, hard); } }
+  var d = Math.cos(D.a - L.a) > 0 ? 1 : -1, e = wrapA(L.a + (d < 0 ? Math.PI : 0) - D.a), hard = Math.abs(D.v*Math.sin(e)); if(b.r.ramp){ D.a = wrapA(D.a + e*.16); return; } D.a = wrapA(D.a + e*.3); D.v *= .985; if(hard > 60 && window.Life){ Life.spray(D.x, D.y, LOW ? 2 : 5, ['#ffd23f', '#ffffff', '#ff9a3f'], D.h + 6); if(D.t - wallT > .5){ wallT = D.t; Audio_.noise(.25, 1500, .8, .2, 'bandpass'); Audio_.thud(); if(window.Trouble) Trouble.scrape(D, hard); } }
 }
 /* over the sea there is only the bridge */
 function dry(x, y){ var D = dv2; if(y <= 1578) return true; if(!D || D.foot) return false; return !!deck(x, y, (D.h || 0) + 6, 4) || (D.j || 0) > 6 || (D.h || 0) > 6; }
@@ -108,7 +135,7 @@ function tick(D, dt){
 var seen = {};
 
 /* ============================ OTHER CARS ON THE FREEWAY ============================ */
-var bots = [], BC = ['#4a78c2', '#d9534f', '#f3c36a', '#4caf6a', '#ffffff', '#7f6ac2', '#2f8f8a', '#ff9a5c'];
+var bots = [];
 function pos(r, s, lat){ s = ((s % r.L) + r.L) % r.L; var i = Math.min(r.P.length - 1, Math.floor(s/r.D)), p = r.P[i], q = r.P[(i + 1) % r.P.length], u = s/r.D - i, a = p.a + wrapA(q.a - p.a)*u; return {x:lerp(p.x, q.x, u) - Math.sin(a)*lat, y:lerp(p.y, q.y, u) + Math.cos(a)*lat, h:lerp(p.h, q.h, u), a:a, m:p.m}; }
 /* hers and theirs: a bump, and a dent if it was hard */
 function touch(D, b){
@@ -116,19 +143,19 @@ function touch(D, b){
   if(Math.abs(f) < n && Math.abs(l) < 21){ var rel = Math.abs(D.v*Math.cos(D.a - b.a) - b.v); if(b.t <= 0){ b.t = 1; if(window.Trouble && rel > 160) Trouble.crash(D, rel, 'car'); else Audio_.thud(); } if(f < 0){ D.v = Math.min(D.v, b.v*.9); b.v += 60; if(b.ln !== undefined) b.ln = (b.ln + 1) % 3; } else D.v = Math.max(D.v, b.v); D.x += ca*(f < 0 ? -1 : 1)*3 - sa*(l < 0 ? -1 : 1)*1.5; D.y += sa*(f < 0 ? -1 : 1)*3 + ca*(l < 0 ? -1 : 1)*1.5; }
   else if(b.ln !== undefined && f < 0 && f > -190 - Math.max(0, D.v - b.v)*.9 && Math.abs(l) < 26 && D.v > b.v + 30 && b.t <= 0){ b.t = 1.2; b.ln = b.ln === 2 ? 1 : b.ln + 1; }
 }
-var KIND = ['car', 'van', 'semi', 'jeep', 'car', 'truck', 'sport', 'semi', 'car', 'bus', 'van'], veh = [], LEN = {semi:58, bus:28};
-function paintOf(k, i){ return k === 'bus' ? '#ffc23a' : BC[i % 8]; }
+var veh = [], LEN = Cars.LEN;
+var paintOf = Cars.paint;
 /* the freeway. d: 1 clockwise, -1 the other side. ln: 0 is the fast lane */
 function traffic(D, dt){
-  streets(D, dt); var r = get('ring'), n = LOW ? 9 : 24, W_ = LOW ? 1500 : 2100, i, b, c = null, L; L = seek(D.x, D.y); for(i=0; i<L.length; i++) if(L[i].r.ring) c = L[i]; if(!c){ var bd = 1e9; if(D.x > RW - 1700 && D.x < RE + 1700 && D.y > RN - 1700 && D.y < RS + 900){ for(i=0; i<r.P.length; i+=8){ var d = hyp(r.P[i].x - D.x, r.P[i].y - D.y); if(d < bd){ bd = d; c = {s:r.P[i].s, r:r}; } } if(bd > 1900) c = null; } } if(!c){ bots = []; return; }
-  while(bots.length < n){ i = bots.length; var k = KIND[i % 11], q = i % 2 ? 1 : -1, z = Math.floor(i/2), ln = k === 'semi' || k === 'bus' ? 2 : (z*2 + (q > 0 ? 1 : 0)) % 3; bots.push({s:c.s + (z - n/4 + .5)*(W_*2/(n/2)) + (i*53) % 90, d:q, ln:ln, v:[690, 590, 500][ln] + (i*37) % 50, l:LEN[k] || 14, col:paintOf(k, i), kind:k}); }
+  streets(D, dt); parked().forEach(function(b){ if(Math.abs(b.x - D.x) < 60 && Math.abs(b.y - D.y) < 60){ touch(D, b); b.v = 0; b.t -= dt; } }); var r = get('ring'), n = LOW ? 9 : 24, W_ = LOW ? 1500 : 2100, i, b, c = null, L; L = seek(D.x, D.y); for(i=0; i<L.length; i++) if(L[i].r.ring) c = L[i]; if(!c){ var bd = 1e9; if(D.x > RW - 1700 && D.x < RE + 1700 && D.y > RN - 1700 && D.y < RS + 900){ for(i=0; i<r.P.length; i+=8){ var d = hyp(r.P[i].x - D.x, r.P[i].y - D.y); if(d < bd){ bd = d; c = {s:r.P[i].s, r:r}; } } if(bd > 1900) c = null; } } if(!c){ bots = []; return; }
+  while(bots.length < n){ i = bots.length; var k = Cars.kind('fast', i), q = i % 2 ? 1 : -1, z = Math.floor(i/2), ln = k === 'semi' || k === 'bus' ? 2 : (z*2 + (q > 0 ? 1 : 0)) % 3; bots.push({s:c.s + (z - n/4 + .5)*(W_*2/(n/2)) + (i*53) % 90, d:q, ln:ln, v:[690, 590, 500][ln] + (i*37) % 50, l:LEN[k] || 14, col:paintOf(k, i), kind:k}); }
   for(i=0; i<bots.length; i++){ b = bots[i]; var e = ((b.s - c.s + r.L*1.5) % r.L) - r.L/2; if(e > W_) b.s -= W_*2 - 60; else if(e < -W_) b.s += W_*2 - 60; b.go = b.go === undefined ? b.v : b.go; var t = b.go; bots.forEach(function(o){ if(o === b || o.d !== b.d || o.ln !== b.ln) return; var g = ((o.s - b.s)*b.d + r.L*1.5) % r.L - r.L/2; if(g > 0 && g < 120 + (o.l || 14)*2) t = Math.min(t, o.v*(g < 90 + (o.l || 14) ? .8 : 1)); }); b.v += clamp(t - b.v, -200*dt, 90*dt);
     b.s += b.d*b.v*dt; b.lat = b.lat === undefined ? b.d*(23 + b.ln*30) : b.lat + clamp(b.d*(23 + b.ln*30) - b.lat, -95*dt, 95*dt); var p = pos(r, b.s, b.lat); b.x = p.x; b.y = p.y; b.h = p.h; b.a = b.d > 0 ? p.a : p.a + Math.PI; b.p = Math.atan(p.m)*b.d; b.t = (b.t || 0) - dt; touch(D, b); }
 }
 /* everybody else, on all the big roads. They choose a new way at every corner */
 function streets(D, dt){
   var N_ = nodes(), n = LOW ? 5 : 14, i, j, k, b, e, p, d; veh = veh.filter(function(b){ return hyp(b.x - D.x, b.y - D.y) < 1900; });
-  for(k=0; k<14 && veh.length < n; k++){ i = Math.floor(Math.random()*N_.length); if(!N_[i].e.length) continue; e = N_[i].e[Math.floor(Math.random()*N_[i].e.length)]; if(e[1].lim < 30 && Math.random() < .7) continue; var s = lerp(e[2], e[3], .08 + Math.random()*.84), w = e[3] > e[2] ? 1 : -1; p = pos_(e[1], s, w*21); d = hyp(p.x - D.x, p.y - D.y); if(d > 1700 || d < (veh.fill ? 800 : 260) || veh.some(function(o){ return hyp(o.x - p.x, o.y - p.y) < 170; })) continue; j = veh.id = (veh.id || 0) + 1; var kind_ = e[1].lim < 30 ? ['car', 'jeep', 'van'][j % 3] : KIND[j*5 % 11], P = e[1].P[clamp(Math.round(s/e[1].D), 0, e[1].P.length - 1)]; veh.push({e:e, from:i, s:s, x:p.x, y:p.y, h:0, p:0, a:P.a + (w < 0 ? Math.PI : 0), v:200, t:0, l:LEN[kind_] || 14, kind:kind_, col:paintOf(kind_, j)}); }
+  for(k=0; k<14 && veh.length < n; k++){ i = Math.floor(Math.random()*N_.length); if(!N_[i].e.length) continue; e = N_[i].e[Math.floor(Math.random()*N_[i].e.length)]; if(e[1].lim < 30 && Math.random() < .7) continue; var s = lerp(e[2], e[3], .08 + Math.random()*.84), w = e[3] > e[2] ? 1 : -1; p = pos_(e[1], s, w*21); d = hyp(p.x - D.x, p.y - D.y); if(d > 1700 || d < (veh.fill ? 800 : 260) || veh.some(function(o){ return hyp(o.x - p.x, o.y - p.y) < 170; })) continue; j = veh.id = (veh.id || 0) + 1; var kind_ = e[1].lim < 30 ? Cars.kind('lane', j) : Cars.kind('fast', j*7), P = e[1].P[clamp(Math.round(s/e[1].D), 0, e[1].P.length - 1)]; veh.push({e:e, from:i, s:s, x:p.x, y:p.y, h:0, p:0, a:P.a + (w < 0 ? Math.PI : 0), v:200, t:0, l:LEN[kind_] || 14, kind:kind_, col:paintOf(kind_, j)}); }
   if(veh.length >= n - 1) veh.fill = 1;
   veh.forEach(function(b){
     var e = b.e, r = e[1], w = e[3] > e[2] ? 1 : -1; b.go = Math.max(0, (b.go || 0) - dt); if(!b.go) b.me = 0; b.lt = b.lt === undefined ? 21 : b.lt + clamp((b.go && b.me ? -24 : 21) - b.lt, -34*dt, 34*dt); var q = pos_(r, b.s, w*b.lt), far_ = hyp(q.x - b.x, q.y - b.y), want = Math.atan2(q.y - b.y, q.x - b.x), t = r.lim*8.6, ca = Math.cos(b.a), sa = Math.sin(b.a), turn; b.t -= dt;
@@ -139,7 +166,7 @@ function streets(D, dt){
     if(window.Train && Train.near && Train.near(b.x, b.y, ca, sa)) t = 0; b.v += clamp(t - b.v, -420*dt, 130*dt); b.brake = t < b.v - 20; b.x += Math.cos(b.a)*b.v*dt; b.y += Math.sin(b.a)*b.v*dt; touch(D, b);
   });
 }
-function cars(C){ bots.concat(veh).forEach(function(b){ C.push({x:b.x, y:b.y, h:b.h, a:b.a, p:b.p, kind:b.kind, col:b.col, brake:b.brake, key2:1}); }); }
+function cars(C){ var D = dv2; if(D) parked().forEach(function(b){ if(Math.abs(b.x - D.x) < 1100 && Math.abs(b.y - D.y) < 1100) C.push({x:b.x, y:b.y, h:0, a:b.a, p:0, kind:b.kind, col:b.col, key2:1}); }); bots.concat(veh).forEach(function(b){ C.push({x:b.x, y:b.y, h:b.h, a:b.a, p:b.p, kind:b.kind, col:b.col, brake:b.brake, key2:1}); }); }
 
 /* ============================ THE WAY ============================ */
 /* corners where the roads on the ground meet */
@@ -215,6 +242,15 @@ function house(x, y, w, h, n){ BLD.push({x:x, y:y, w:w, h:h, z:36, c:HC[n % 8], 
   [[770, -1660, 190, 150, 62, '#c9b08a', '#7a3b2e'], [-820, 620, 110, 70, 40, '#e8c79a', '#b5523b'], [4450, -1130, 130, 170, 52, '#d9b48a', '#7a3b2e'], [4650, -1130, 130, 170, 52, '#d9b48a', '#7a3b2e'], [4700, -480, 120, 180, 56, '#d9b48a', '#7a3b2e'],
    [4720, 600, 130, 150, 190, '#f4f7f9', '#1f4e8c'], [4450, 890, 190, 110, 50, '#dfe8ee', '#2f8f8a'], [4720, 890, 170, 110, 54, '#cfe4f2', '#5b4fb0'], [3420, -1500, 70, 70, 40, '#e9e4da', '#8a939b'], [1960, -3700, 280, 60, 30, '#e8ecef', '#d9302f'], [2300, -3700, 110, 60, 38, '#e8ecef', '#2f62d0']].forEach(function(q){ BLD.push({x:q[0], y:q[1], w:q[2], h:q[3], z:q[4], c:q[5], r:q[6], top:q[4]}); });
 })();
+/* a driveway from every house to its street, beside the front door: x, y, w, h, and a car on every second one */
+var DRIVES = null, PK = null;
+function drives(){
+  if(DRIVES) return DRIVES; DRIVES = []; BLD.forEach(function(b){
+    if(b.d === undefined) return; var cx = b.x + b.w/2, cy = b.y + b.h/2, n = null, q; [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(function(v){ var k, x, y, L; if(b.w >= b.h ? v[0] : v[1]) return; for(k=30; k<230; k+=6){ x = cx + v[0]*k; y = cy + v[1]*k; L = near_(x, y); if(L < 40){ if(!n || k < n.k) n = {k:k, v:v}; return; } } }); if(!n) return;
+    var v = n.v, o = 24, len = n.k + 8; if(v[1]) q = {x:cx + o - 13, y:v[1] > 0 ? b.y + b.h : cy - len, w:26, h:len - b.h/2, a:v[1] > 0 ? Math.PI/2 : -Math.PI/2}; else q = {x:v[0] > 0 ? b.x + b.w : cx - len, y:cy + o - 13, w:len - b.w/2, h:26, a:v[0] > 0 ? 0 : Math.PI}; if(q.w < 8 || q.h < 8) return; q.v = v; q.b = b; DRIVES.push(q);
+  }); return DRIVES;
+}
+function parked(){ if(PK) return PK; PK = []; drives().forEach(function(q, i){ var L = q.v[1] ? q.h : q.w; if(i % 5 > 2 || L < 46) return; var k = Cars.kind('lane', i*5 + 1); if(k === 'truck' && L < 60) k = 'mini'; PK.push({x:q.v[1] ? q.x + 13 : q.v[0] > 0 ? q.x + 25 : q.x + q.w - 25, y:q.v[0] ? q.y + 13 : q.v[1] > 0 ? q.y + 25 : q.y + q.h - 25, h:0, v:0, t:0, l:12, a:q.a, kind:k, col:Cars.paint(k, i*5)}); }); return PK; }
 /* round things to drive around: x, y, half as wide */
 var POST = [[2470, -1560, 28], [2470, -1480, 28], [2500, -1640, 22], [4960, 640, 26], [4960, 760, 26], [4600, -620, 14], [6900, 120, 34], [6960, 120, 12], [3390, -1560, 16]];
 var solid_ = null, cell_ = {}, ck = '';
@@ -236,6 +272,7 @@ function paint(F, xm){
   LAWN.forEach(function(q){ F.flat(q[0], q[1], q[2], q[3], xm && /^#(4f|5f|6f)/.test(q[4]) && q[4] !== '#5f6870' ? '#dbe8ee' : q[4]); });
   // stalls
   [[-630, 855, 9], [260, -1392, 23], [990, -1392, 9], [2530, -1382, 22], [3510, -1402, 24], [4356, -850, 0]].forEach(function(q){ for(i=0; i<=q[2]; i++) F.flat(q[0] + i*22, q[1], 1.6, 44, W); });
+  drives().forEach(function(q){ F.flat(q.x - 1.5, q.y - 1.5, q.w + 3, q.h + 3, '#9a958a'); F.flat(q.x, q.y, q.w, q.h, '#c9c3b6'); if(q.v[1]) for(i=18; i<q.h; i+=22) F.flat(q.x, q.y + i, q.w, 1, '#a9a396'); else for(i=18; i<q.w; i+=22) F.flat(q.x + i, q.y, 1, q.h, '#a9a396'); });
   // the football field and the running track, the soccer field, the college green
   for(i=0; i<=10; i++) F.flat(-370 + i*46, -1750, 2, 240, W); for(i=0; i<6; i++){ F.flat(-416 + i*8, -1796 + i*8, 552 - i*16, 1, '#f3d9c0'); F.flat(-416 + i*8, -1465 - i*8, 552 - i*16, 1, '#f3d9c0'); } [[-460, 340, 250, 2], [-460, 568, 250, 2], [-460, 340, 2, 230], [-212, 340, 2, 230], [-336, 340, 2, 230]].forEach(function(q){ F.flat(q[0], q[1], q[2], q[3], W); }); F.disc(-335, 455, 34, xm ? '#e6eff4' : '#6cc052', 0, 20);
   F.flat(4600, -700, 260, 12, '#ddd3bd'); F.flat(4724, -900, 12, 420, '#ddd3bd'); F.disc(4730, -694, 34, '#ddd3bd', 0, 18);
@@ -266,11 +303,12 @@ function chunks(){
 }
 function near2(r, i, o, h, no){ var e = edge(r, i, o); return seek(e[0], e[2]).some(function(q){ return q.r !== r && q.r.deck && (no || 1) && Math.abs(q.lat) < q.r.half - 2 && Math.abs(q.h - h) < 7; }); }
 function slab(M, r, i, j){
-  var p = r.P[i], q = r.P[j], w = r.half, c = '#6a737b', s = '#b9bfc4', T = 5, y = '#ffcf33', wh = '#f4f6f8', k, nn = [0, 1, 0]; if(p.h < .3 && q.h < .3 && r.ramp) { flatp(-w, w, c, .15); return; }
+  var p = r.P[i], q = r.P[j], w = r.half, c = '#6a737b', s = '#b9bfc4', T = 5, y = '#ffcf33', wh = '#f4f6f8', k, nn = [0, 1, 0]; if(r.ramp && !r.off && p.par && seek(p.x, p.y).some(function(z){ return z.r.off && Math.abs(z.lat) < 9; })) return; if(p.h < .3 && q.h < .3 && r.ramp) { flatp(-w, w, c, .15); return; }
   function P(z, o, dh){ return [z.x - Math.sin(z.a)*o, z.h + (dh || 0), z.y + Math.cos(z.a)*o]; } function flatp(a, b, col, dh){ M.quad(P(p, a, dh), P(q, a, dh), P(q, b, dh), P(p, b, dh), nn, M.col(col)); }
-  flatp(-w, w, c, r.ramp ? .25 : 0); if(p.h > 3){ M.quad(P(p, -w, -T), P(q, -w, -T), P(q, w, -T), P(p, w, -T), [0, -1, 0], M.col('#8f979d')); }
+  flatp(-w, w, c, r.ramp ? p.par ? .7 : .25 : 0); if(p.h > 3){ M.quad(P(p, -w, -T), P(q, -w, -T), P(q, w, -T), P(p, w, -T), [0, -1, 0], M.col('#8f979d')); }
   [-1, 1].forEach(function(z){ var n = [-Math.sin(p.a)*z, 0, Math.cos(p.a)*z], gap = near2(r, i, z*(w + 3), p.h) || near2(r, j, z*(w + 3), q.h); if(p.h > 1) M.quad(P(p, z*w, -Math.min(T, p.h)), P(q, z*w, -Math.min(T, q.h)), P(q, z*w, 0), P(p, z*w, 0), n, M.col('#a4abb1')); if(gap || p.h < 5) return; M.quad(P(p, z*w, 0), P(q, z*w, 0), P(q, z*w, 9), P(p, z*w, 9), n, M.col(s)); M.quad(P(p, z*(w - 3), 0), P(q, z*(w - 3), 0), P(q, z*(w - 3), 9), P(p, z*(w - 3), 9), [-n[0], 0, -n[2]], M.col(s)); M.quad(P(p, z*(w - 3), 9), P(q, z*(w - 3), 9), P(q, z*w, 9), P(p, z*w, 9), nn, M.col('#d5dadd')); });
   if(r.ring){ flatp(-7, 7, '#8f979d', .4); flatp(-9.5, -7.5, y, .5); flatp(7.5, 9.5, y, .5); flatp(-99.5, -97.5, wh, .5); flatp(97.5, 99.5, wh, .5); if(i % 2 === 0 || LOW) [-68, -38, 38, 68].forEach(function(o){ var m = {x:lerp(p.x, q.x, .55), y:lerp(p.y, q.y, .55), a:p.a, h:lerp(p.h, q.h, .55)}; M.quad(P(p, o - 1.2, .5), P(m, o - 1.2, .5), P(m, o + 1.2, .5), P(p, o + 1.2, .5), nn, M.col(wh)); }); }
+  else if(p.par){ flatp(w - 8, w - 6, wh, .95); if(i % 2) flatp(-w + 1, -w + 4.4, wh, .95); if(r.off && i % 9 === 4){ var ax = P(p, 0, 1), cx_ = Math.cos(p.a), sx_ = Math.sin(p.a), A_ = function(f, l){ return [ax[0] + cx_*f - sx_*l, p.h + 1, ax[2] + sx_*f + cx_*l]; }; M.quad(A_(-16, -2), A_(6, -2), A_(6, 2), A_(-16, 2), nn, M.col(wh)); M.tri(A_(6, -8), A_(22, 3), A_(6, 8), nn, M.col(wh)); } }
   else { flatp(-w + 6, -w + 8, y, .6); flatp(w - 8, w - 6, wh, .6); }
   // pillars, never on a road below
   if(p.h > 16 && i % (r.ring ? 4 : 7) === 0) (r.ring ? [-62, 62] : [0]).forEach(function(o){ var e = edge(r, i, o); if(near_(e[0], e[2]) < 58 || seek(e[0], e[2]).some(function(z){ return z.r !== r && z.r.deck && z.h < p.h - 8 && Math.abs(z.lat) < z.r.half + 10; })) return; M.cone(e[0], p.y > 1480 ? -6 : 0, p.h - T - 5, e[2], 8, 8, '#a9b0b5', LOW ? 6 : 10, 0); M.at(e[0], e[2], p.a, p.h - T - 6); M.box(-8, 8, 0, 6, r.ring ? -34 : -20, r.ring ? 34 : 20, '#9da5ab'); M.off(); });
@@ -279,7 +317,7 @@ function slab(M, r, i, j){
 function wins(M, x, y, w, h, z, n){ var i, m = LOW ? 60 : 36, f, k; M.em = 2; for(f=0; f<Math.max(1, Math.floor((z - 8)/26)); f++){ var z0 = 12 + f*26, z1 = z0 + 13; if(z1 > z - 4) break; k = Math.max(1, Math.floor(w/m)); for(i=0; i<k; i++){ var c = x + w*(i + .5)/k; M.quad([c - 8, z0, y - .8], [c + 8, z0, y - .8], [c + 8, z1, y - .8], [c - 8, z1, y - .8], [0, 0, -1], M.col('#a9d8f2')); M.quad([c - 8, z0, y + h + .8], [c + 8, z0, y + h + .8], [c + 8, z1, y + h + .8], [c - 8, z1, y + h + .8], [0, 0, 1], M.col('#a9d8f2')); } k = Math.max(1, Math.floor(h/m)); for(i=0; i<k; i++){ c = y + h*(i + .5)/k; M.quad([x - .8, z0, c - 8], [x - .8, z0, c + 8], [x - .8, z1, c + 8], [x - .8, z1, c - 8], [-1, 0, 0], M.col('#a9d8f2')); M.quad([x + w + .8, z0, c - 8], [x + w + .8, z0, c + 8], [x + w + .8, z1, c + 8], [x + w + .8, z1, c - 8], [1, 0, 0], M.col('#a9d8f2')); } } M.em = 0; }
 function snow(c, xm){ return xm ? '#f4f8fa' : c; }
 function box(M, b, xm){
-  M.box(b.x, b.x + b.w, 0, b.z, b.y, b.y + b.h, b.c); wins(M, b.x, b.y, b.w, b.h, b.z); if(b.g){ M.gable(b.x, b.x + b.w, b.z, 24, b.y, b.y + b.h, snow(b.r, xm), b.c); var c = b.x + b.w/2, d = b.y + b.h/2; M.box(b.x + b.w - 20, b.x + b.w - 10, b.z, b.z + 26, b.y + 12, b.y + 22, '#a0523d'); if(b.w >= b.h){ M.box(c - 7, c + 7, 0, 22, b.y - 1.4, b.y + b.h + 1.4, '#7a4a2a'); } else M.box(b.x - 1.4, b.x + b.w + 1.4, 0, 22, d - 7, d + 7, '#7a4a2a'); if(b.d % 3 === 0){ M.cone(b.x - 12, 0, 8, b.y + b.h + 10, 7, 9, xm ? '#ffffff' : '#4a9d4c', 7); } }
+  M.box(b.x, b.x + b.w, 0, b.z, b.y, b.y + b.h, b.c); wins(M, b.x, b.y, b.w, b.h, b.z); if(b.g){ M.gable(b.x, b.x + b.w, b.z, 24, b.y, b.y + b.h, snow(b.r, xm), b.c); var c = b.x + b.w/2, d = b.y + b.h/2; M.box(b.x + b.w - 20, b.x + b.w - 10, b.z, b.z + 26, b.y + 12, b.y + 22, '#a0523d'); if(b.w >= b.h){ M.box(c - 23, c - 9, 0, 22, b.y - 1.4, b.y + b.h + 1.4, '#7a4a2a'); } else M.box(b.x - 1.4, b.x + b.w + 1.4, 0, 22, d - 23, d - 9, '#7a4a2a'); drives().forEach(function(q){ if(q.b !== b) return; var u = q.v[1] ? q.x + 13 : q.y + 13, e = q.v[1] ? q.v[1] > 0 ? b.y + b.h : b.y : q.v[0] > 0 ? b.x + b.w : b.x, s = q.v[0] + q.v[1], k; if(q.v[1]) M.box(u - 11.5, u + 11.5, 0, 21, Math.min(e, e + s*1.2), Math.max(e, e + s*1.2), '#ffffff'); else M.box(Math.min(e, e + s*1.2), Math.max(e, e + s*1.2), 0, 21, u - 11.5, u + 11.5, '#ffffff'); for(k=5; k<21; k+=5){ if(q.v[1]) M.box(u - 11.5, u + 11.5, k, k + .7, Math.min(e, e + s*1.7), Math.max(e, e + s*1.7), '#b4bac0'); else M.box(Math.min(e, e + s*1.7), Math.max(e, e + s*1.7), k, k + .7, u - 11.5, u + 11.5, '#b4bac0'); } }); if(b.d % 3 === 0){ M.cone(b.x - 12, 0, 8, b.y + b.h + 10, 7, 9, xm ? '#ffffff' : '#4a9d4c', 7); } }
   else { M.box(b.x - 3, b.x + b.w + 3, b.z, b.z + 4, b.y - 3, b.y + b.h + 3, snow(b.r, xm)); }
 }
 /* the words on the front: face n, s or w */
@@ -303,7 +341,11 @@ function place(M, p, xm){
 }
 function extras(put){
   // boards over the freeway, a little before every cloverleaf, and the loops themselves
-  var r = get('ring'); X.forEach(function(q){ [1, -1].forEach(function(d){ var c = seek(q.x, q.y).filter(function(z){ return z.r.ring; })[0]; if(!c) return; [[1500, q.t], [900, 'KEEP RIGHT']].forEach(function(e, n){ var g = pos(r, c.s - d*e[0], 0), a = d > 0 ? g.a : g.a + Math.PI; put(g.x, g.y, function(M){ M.at(g.x, g.y, a, g.h); M.box(-2, 2, 0, 74, 104, 108, '#8a939b'); M.box(-2, 2, 0, 74, 2, 5, '#8a939b'); M.box(-1.4, 1.4, 70, 74, 2, 108, '#8a939b'); M.box(-3, -1, 42, 76, 10, 102, '#1f7a45'); M.box(-3.3, -2.9, 74.4, 75.4, 11, 101, '#ffffff'); M.box(-3.3, -2.9, 42.6, 43.6, 11, 101, '#ffffff'); M.off(); var m = 56, x = g.x - Math.sin(a)*m, y = g.y + Math.cos(a)*m; M.text(q.n, x, g.h + 64, y, a, 10, '#ffffff', 4); M.text(e[1] + ' ↗', x, g.h + 50, y, a, 7.4, '#ffe27a', 4); }); }); }); });
+  var r = get('ring');
+  function board(at, d, n, sub, ar){ var e = EXITS[n], g = pos(r, at, 0), a = d > 0 ? g.a : g.a + Math.PI; put(g.x, g.y, function(M){ M.at(g.x, g.y, a, g.h); M.box(-2, 2, 0, 88, 150, 154, '#8a939b'); M.box(-2, 2, 0, 88, 2, 5, '#8a939b'); M.box(-1.4, 1.4, 84, 88, 2, 154, '#8a939b'); M.box(-3, -1, 42, 88, 14, 146, '#1f7a45'); M.box(-3.3, -2.9, 86.2, 87.2, 15, 145, '#ffffff'); M.box(-3.3, -2.9, 42.8, 43.8, 15, 145, '#ffffff'); M.box(-3, -1, 88, 104, 92, 146, '#ffc21a'); M.off(); function w(t, m, h, z, c){ M.text(t, g.x - Math.sin(a)*m, g.h + h, g.y + Math.cos(a)*m, a, z, c, 4); } w('EXIT ' + n, 119, 96, 9.4, '#1c2430'); w(e.t[0], 80, 75, 11.6, '#ffffff'); w(e.t[1], 80, 60, 9.6, '#ffffff'); w(sub, ar ? 122 : 80, 49.4, 6.6, '#ffe27a'); }); }
+  X.forEach(function(q){ [1, -1].forEach(function(d){ var c = q.s, A = q.ex[d > 0 ? 0 : 1], B = q.ex[d > 0 ? 1 : 0]; board(c - d*2500, d, A, 'NEW LANE SOON', 0); board(c - d*1640, d, A, 'THIS LANE ↗', 1); board(c - d*1010, d, A, 'THIS LANE ↗', 1); board(c - d*640, d, B, 'NEXT ON THE RIGHT', 0); board(c - d*60, d, B, 'THIS LANE ↗', 1); }); });
+  // where the ramps up to the freeway begin
+  ROAD.forEach(function(o){ if(!o.ramp || o.off) return; var p = pos_(o, 26, 44), a = o.P[1].a, t = 'LOOP FREEWAY ↗', w = 104; put(p.x, p.y, function(M){ M.cone(p.x, 0, 44, p.y, 1.5, 1.5, '#8d98a2', 6, 0); M.at(p.x, p.y, a); M.box(-1.6, 0, 38, 53, -w/2, w/2, '#1f7a45'); M.off(); M.text(t, p.x, 45.5, p.y, a, 7.4, '#ffffff', 2.2); }); });
   // speed signs, and the names of the roads where they begin
   ROAD.forEach(function(r){ if(r.deck || r.trk) return; [[90, 1], [r.L - 90, -1]].forEach(function(e){ if(r.L < 300) return; var p = pos_(r, e[0], e[1]*(r.half + 16)), a = r.P[clamp(Math.round(e[0]/r.D), 0, r.P.length - 1)].a + (e[1] < 0 ? Math.PI : 0), t = r.n.toUpperCase(), w = t.length*5.8 + 8; if(near_(p.x, p.y) < 42) return; put(p.x, p.y, function(M){ M.cone(p.x, 0, 38, p.y, 1.3, 1.3, '#8d98a2', 6, 0); M.at(p.x, p.y, a); M.box(-1.6, 0, 38, 49, -w/2, w/2, '#1f7a45'); M.box(-1.6, 0, 16, 36, -8, 8, '#ffffff'); M.off(); M.text(t, p.x, 43.5, p.y, a, 6.2, '#ffffff', 2.2); M.text('' + r.lim, p.x, 26, p.y, a, 9, '#1c2430', 2.2); }); }); });
   // the towers and cables of the bay bridge
@@ -340,7 +382,7 @@ function move(dt){
   if(rocket.t >= 0){ rocket.t += dt; if(rocket.t > 26) rocket.t = -1; }
 }
 function rocketH(){ var t = rocket.t; return t < 0 ? 6 : t < 3 ? 6 + Math.random()*.8 : 6 + 14*(t - 3)*(t - 3)*(1 + (t - 3)*.12); }
-function parts(t, xm){ var L = [{k:'mt:rover', x:rover.x, y:rover.y, h:0, a:rover.a, p:0, c:['#ffffff']}], h = rocketH(), i; if(rocket.t < 16) L.push({k:'mt:rocket', x:6900, y:120, h:h, a:0, p:0, c:['#ffffff']}); if(rocket.t > 1.5 && rocket.t < 16){ L.push({k:'mt:fire', x:6900, y:120, h:h, a:t*9, p:0, s:1 + Math.sin(t*40)*.15, c:['#ffd23f']}); for(i=0; i<(LOW ? 6 : 14); i++) L.push({k:'rail:puff', x:6900 + Math.cos(i*2.4)*(30 + rocket.t*8), y:120 + Math.sin(i*2.4)*(30 + rocket.t*8), h:10 + (i % 4)*9, a:0, p:0, s:2.4 + rocket.t*.25, c:['#ffffff']}); for(i=1; i<(LOW ? 5 : 11); i++) if(h - i*46 > 20) L.push({k:'rail:puff', x:6900 + Math.sin(i*3)*6, y:120, h:h - i*46, a:0, p:0, s:1.6 + i*.3, c:['#ffffff']}); } if(window.Trip) L = L.concat(Trip.parts(t)); return L; }
+function parts(t, xm){ var L = [{k:'mt:rover', x:rover.x, y:rover.y, h:0, a:rover.a, p:0, c:['#ffffff']}], h = rocketH(), i; if(rocket.t < 16 && !(window.Space && Space.out)) L.push({k:'mt:rocket', x:6900, y:120, h:h, a:0, p:0, c:['#ffffff']}); if(rocket.t > 1.5 && rocket.t < 16){ L.push({k:'mt:fire', x:6900, y:120, h:h, a:t*9, p:0, s:1 + Math.sin(t*40)*.15, c:['#ffd23f']}); for(i=0; i<(LOW ? 6 : 14); i++) L.push({k:'rail:puff', x:6900 + Math.cos(i*2.4)*(30 + rocket.t*8), y:120 + Math.sin(i*2.4)*(30 + rocket.t*8), h:10 + (i % 4)*9, a:0, p:0, s:2.4 + rocket.t*.25, c:['#ffffff']}); for(i=1; i<(LOW ? 5 : 11); i++) if(h - i*46 > 20) L.push({k:'rail:puff', x:6900 + Math.sin(i*3)*6, y:120, h:h - i*46, a:0, p:0, s:1.6 + i*.3, c:['#ffffff']}); } if(window.Trip) L = L.concat(Trip.parts(t)); return L; }
 function mesh(M, k, low){ var i; if(k.indexOf('mt:tr') === 0) return window.Trip && Trip.mesh(M, k);
   if(k === 'mt:rover'){ M.box(-13, 13, 9, 15, -9, 9, '#e8ecef'); M.box(-14, 12, 15, 16.4, -11, 11, '#22355f'); M.stick([9, 15, 4], [9, 30, 4], 1, '#c9d1d8'); M.box(6, 13, 29, 34, 0, 8, '#ffffff'); M.ball(13, 31.5, 2.4, 1.3, '#22262e', 7, 5); M.ball(13, 31.5, 5.8, 1.3, '#22262e', 7, 5); M.stick([13, 11, -4], [22, 15, -4], .8, '#8a939b'); M.stick([22, 15, -4], [26, 6, -4], .8, '#8a939b'); [-11, 0, 11].forEach(function(x){ [-11, 11].forEach(function(z){ M.wheel(x, 4.6, z, 4.6, 2, '#2b3138', '#d9dee2'); }); }); }
   else if(k === 'mt:rocket'){ M.lathe(0, 0, [[17, 0], [17, 120], [16, 150], [10, 178], [3, 196], [0, 200]], '#ffffff', LOW ? 12 : 22); M.lathe(0, 0, [[17.4, 40], [17.4, 50]], '#1f4e8c', 22); M.lathe(0, 0, [[17.4, 118], [17.4, 124]], '#d9302f', 22); M.lathe(0, 0, [[15, -5], [11, 0]], '#4a525a', 16); [-1, 1].forEach(function(z){ M.lathe(0, z*25, [[8.4, 0], [8.4, 92], [5, 104], [0, 112]], '#f0c36a', LOW ? 9 : 16); }); for(i=0; i<4; i++) M.box(i < 2 ? (i ? 15 : -27) : -1, i < 2 ? (i ? 27 : -15) : 1, 0, 26, i < 2 ? -1 : i === 2 ? 15 : -27, i < 2 ? 1 : i === 2 ? 27 : -15, '#1f4e8c'); M.em = 2; M.ball(16.4, 138, 0, 4, '#8fd0ee', 10, 7, 0, 1, 4, 4); M.em = 0; }
@@ -350,12 +392,12 @@ function mesh(M, k, low){ var i; if(k.indexOf('mt:tr') === 0) return window.Trip
 /* ============================ FLAT TOWN AND MAP ============================ */
 function flat(g, sx, sy, z){
   var i; g.lineCap = 'round'; function draw(r, w, c){ g.strokeStyle = c; g.lineWidth = Math.max(1, w*z); g.beginPath(); r.P.forEach(function(p, i){ g[i ? 'lineTo' : 'moveTo'](sx(p.x), sy(p.y)); }); if(r.closed) g.closePath(); g.stroke(); }
-  LAWN.forEach(function(q){ g.fillStyle = q[4]; g.fillRect(sx(q[0]), sy(q[1]), q[2]*z, q[3]*z); }); ROAD.forEach(function(r){ if(!r.deck) draw(r, r.half*2, r.trk === 2 ? '#b98a55' : '#5f6870'); }); ROAD.forEach(function(r){ if(!r.deck && !r.trk) draw(r, 3, '#ffcf33'); });
+  LAWN.forEach(function(q){ g.fillStyle = q[4]; g.fillRect(sx(q[0]), sy(q[1]), q[2]*z, q[3]*z); }); g.fillStyle = '#c9c3b6'; drives().forEach(function(q){ g.fillRect(sx(q.x), sy(q.y), q.w*z, q.h*z); }); ROAD.forEach(function(r){ if(!r.deck) draw(r, r.half*2, r.trk === 2 ? '#b98a55' : '#5f6870'); }); ROAD.forEach(function(r){ if(!r.deck && !r.trk) draw(r, 3, '#ffcf33'); });
   BLD.concat(MP).forEach(function(b){ g.fillStyle = b.r || b.roof; roundRect(g, sx(b.x), sy(b.y), b.w*z, b.h*z, 6*z); g.fill(); if(b.ic){ g.font = Math.round(40*z) + 'px serif'; g.textAlign = 'center'; g.fillText(b.ic, sx(b.x + b.w/2), sy(b.y + b.h/2) + 12*z); } });
   ROAD.forEach(function(r){ if(r.deck && !r.rail){ draw(r, r.half*2 + 6, '#c9cfd4'); draw(r, r.half*2, '#6a737b'); } }); draw(get('ring'), 5, '#ffcf33');
 }
 function onMap(line, k){ ROAD.forEach(function(r){ if(r.rail) return; var L = r.P.filter(function(p, i){ return i % 2 === 0 || i === r.P.length - 1; }).map(function(p){ return [p.x, p.y]; }); if(r.closed) L.push(L[0]); r.L_ = L; }); ROAD.forEach(function(r){ if(!r.deck) line(r.L_, Math.max(4, r.half*1.5*k) + 2, '#8b8f96'); }); ROAD.forEach(function(r){ if(!r.deck) line(r.L_, Math.max(3, r.half*1.5*k), r.trk === 2 ? '#d9b27a' : '#ffffff'); }); ROAD.forEach(function(r){ if(r.deck && !r.rail) line(r.L_, Math.max(r.ring ? 5 : 2.4, r.half*1.6*k), r.ring ? '#e08a2f' : '#f0b05a'); }); }
 
 var near0 = window.nearRoad; window.nearRoad = function(x, y){ var a = near_(x, y); return a < 1 ? a : Math.min(a, near0(x, y)); };
-window.Metro = {ROAD:ROAD, X:X, LIM:LIM, MP:MP, BLD:BLD, LAWN:LAWN, POST:POST, H:H, seek:seek, on:on, near:near_, deck:deck, speed:speed, steer:steer, wall:wall, dry:dry, tick:tick, traffic:traffic, cars:cars, plan:plan, way:way, follow:follow, far:far, solids:solids, free:free, paint:paint, chunks:chunks, trees:trees, move:move, parts:parts, mesh:mesh, launch:launch, rocketH:rocketH, rocket:function(){ return rocket; }, flat:flat, onMap:onMap, get:get, pos:pos, home:function(D){ var g = gnd(D.x, D.y); return g && pos_(g.r, g.s, 21) && {p:pos_(g.r, g.s, 21), a:g.r.P[clamp(Math.round(g.s/g.r.D), 0, g.r.P.length - 1)].a, n:g.r.n}; }, _:{nodes:nodes, run:run, bots:function(){ return bots; }, veh:function(){ return veh; }}};
+window.Metro = {ROAD:ROAD, X:X, LIM:LIM, MP:MP, BLD:BLD, LAWN:LAWN, POST:POST, H:H, seek:seek, on:on, near:near_, deck:deck, speed:speed, steer:steer, wall:wall, dry:dry, drives:drives, parked:parked, EXITS:EXITS, next:nextExit, best:bestExit, hud:hud, tick:tick, traffic:traffic, cars:cars, plan:plan, way:way, follow:follow, far:far, solids:solids, free:free, paint:paint, chunks:chunks, trees:trees, move:move, parts:parts, mesh:mesh, launch:launch, rocketH:rocketH, rocket:function(){ return rocket; }, flat:flat, onMap:onMap, get:get, pos:pos, home:function(D){ var g = gnd(D.x, D.y); return g && pos_(g.r, g.s, 21) && {p:pos_(g.r, g.s, 21), a:g.r.P[clamp(Math.round(g.s/g.r.D), 0, g.r.P.length - 1)].a, n:g.r.n}; }, _:{nodes:nodes, run:run, bots:function(){ return bots; }, veh:function(){ return veh; }}};
 })();

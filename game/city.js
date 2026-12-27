@@ -177,8 +177,10 @@ function crossNear(x, y, m){ var L = crossings(), i, b = null, bd = m || 170, d;
 
 /* ---------------- the paint on the road: flat rectangles, [x, y, w, h, color] ---------------- */
 var marks_ = null;
+/* the houses in town without a road of their own to the garage get a driveway */
+function HOMES(){ var o = [], R = ROADS.filter(function(r){ return r.name === 'Maple Lane'; })[0], h = R ? R.half : 40; TOWN_HOUSES.forEach(function(q){ if(q.ours || q.kid) return; var up = q.y < 440, x = q.x + q.w - 40, a = up ? q.y + q.h : 440 + h, b = up ? 440 - h : q.y; o.push([x - 2, a, 34, b - a, '#9a958a'], [x, a, 30, b - a, '#c9c3b6']); for(var y=a + 20; y<b; y+=24) o.push([x, y, 30, 1, '#a9a396']); }); return o; }
 function marks(){
-  if(marks_) return marks_; arrows_ = []; var M = window.Park ? Park.marks() : [], Y = '#ffcf33', W = '#f4f6f8', X = crossings();
+  if(marks_) return marks_; arrows_ = []; var M = (window.Park ? Park.marks() : []).concat(HOMES()), Y = '#ffcf33', W = '#f4f6f8', X = crossings();
   function rect(r, u, s, len, wid, c){ if(r.hor) M.push([u, r.y1 + s - wid/2, len, wid, c]); else M.push([r.x1 + s - wid/2, u, wid, len, c]); }
   ROADS.forEach(function(r){
     if(r.stub) return;
