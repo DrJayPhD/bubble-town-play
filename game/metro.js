@@ -220,6 +220,7 @@ var MP = [
   {id:'college', name:'Bayview College', ic:'📚', x:4450, y:-820, w:150, h:300, z:62, top:62, k:'college', face:'w', c:'#e6cfae', rc:'#7a3b2e', stop:[4278, -670]},
   {id:'lab', name:'Star Canyon Space Lab', ic:'🚀', x:4450, y:560, w:170, h:260, z:58, top:58, k:'lab', face:'w', c:'#eef3f6', rc:'#1f4e8c', stop:[4278, 690]},
   {id:'pad', name:'Launch Pad', ic:'🚀', x:6760, y:330, w:110, h:70, z:26, top:26, k:'shop', face:'n', c:'#dfe5ea', rc:'#1f4e8c', stop:[6610, 220], sign:'LAUNCH CONTROL'},
+  {id:'tide', name:'Moonlight Tide Station', ic:'🌊', x:3860, y:1462, w:170, h:84, z:46, top:46, k:'shop', face:'n', c:'#dfeef5', rc:'#1f6f9a', stop:[3945, 1392], sign:'TIDE POWER'},
   {id:'fair', name:'Sunny Fairground', ic:'🎡', x:3890, y:-2975, w:170, h:56, z:38, top:38, k:'shop', face:'n', c:'#fff3c4', rc:'#d9302f', stop:[3975, -3058], sign:'FAIRGROUND'},
   {id:'movies', name:'Moonlight Drive-In', ic:'🎬', x:4690, y:-3280, w:140, h:70, z:36, top:36, k:'shop', face:'s', c:'#dfe3f3', rc:'#3a2f6a', stop:[4760, -3102], sign:'DRIVE-IN'},
   {id:'rest', name:'Sunrise Rest Stop', ic:'⛽', x:6720, y:-1520, w:110, h:190, z:40, top:40, k:'shop', face:'w', c:'#f4f1e6', rc:'#2f8f8a', stop:[6538, -1425], sign:'REST STOP'},

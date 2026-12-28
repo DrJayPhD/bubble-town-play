@@ -2881,7 +2881,7 @@ function myPlace(){
 }
 function myState(){
   const pl = myPlace(), me = playerDef(P);
-  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : dv2 && dv2.h ? Math.round(dv2.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, ik:window.Rink ? Rink.here() : 0, rf:window.Reef ? Reef.here() : 0, mn:window.Moon ? Moon.here() : 0, mr:window.Mars ? Mars.here() : 0, sf:window.Crew ? Crew.code() : 0, sv:window.Story ? Story.code() : 0, rk:window.Race ? Race.here() : 0, hw:window.Hwy ? Hwy.here() : 0, hd:window.Holi ? Holi.code() : '', fw:window.Holi ? Holi.fw() : 0, va:window.Val ? Val.code() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pd:window.Life && scene === 'drive' && dv2 ? Life.parade() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
+  return {k:'s', wk:scene === 'drive' && dv2 && dv2.foot ? 1 : 0, jh:dv2 && dv2.foot ? Math.round(dv2.foot.h) : dv2 && dv2.h ? Math.round(dv2.h) : 0, rd:dv2 && dv2.foot ? dv2.foot.ride || '' : '', vk:dv2 && window.Garage ? Garage.kind() : '', vc:dv2 && window.Garage ? Garage.color() : '', sc:scene, ov:overlay || '', hs:(window.House && House.here()) || (window.Deep && Deep.asleep()) || null, dr:window.Deep && Deep.dreaming() ? 1 : 0, ps:window.Pets && Pets.on ? 1 : 0, rs:window.Disc && Disc.on ? Disc.here() : 0, po:window.Cop ? Cop.here() : 0, cp:window.Cop ? Cop.car() : 0, tm:window.Times ? Times.here() : 0, ik:window.Rink ? Rink.here() : 0, rf:window.Reef ? Reef.here() : 0, mn:window.Moon ? Moon.here() : 0, mr:window.Mars ? Mars.here() : 0, sf:window.Space && Space.crew ? Space.crew() : 0, sv:window.Story ? Story.code() : 0, rk:window.Race ? Race.here() : 0, hw:window.Hwy ? Hwy.here() : 0, hd:window.Holi ? Holi.code() : '', fw:window.Holi ? Holi.fw() : 0, va:window.Val ? Val.code() : 0, tr:window.Train ? Train.here() : 0, py:window.Play ? Play.state() : 0, pd:window.Life && scene === 'drive' && dv2 ? Life.parade() : 0, pt:window.Pets && save ? Pets.out() : 0, ga:window.Garage && Garage.here ? Garage.here() : null, gy:window.Gym && Gym.on ? Gym.here() : 0, ap:window.Plane && Plane.on ? Plane.state() : 0, x:pl ? Math.round(pl.x) : null, y:pl ? Math.round(pl.y) : null, h:pl ? +pl.h.toFixed(2) : 0,
     nm:diverName(me), nn:hasName(me) ? 1 : 0, lk:window.Looks ? Looks.code(save && save.lk, me.look) : '', id:Net.role, kind:me.look || 'kid', acc:save ? save.acc || '' : '', grown:!!me.grown,
     su:save ? save.suit : 0, ha:save ? save.hair : 0, crew:bt && bt.crewOf ? bt.crewOf : '', talk:Net.holding || Net.open, face:player.face};
 }
@@ -8610,7 +8610,7 @@ requestAnimationFrame(frame);
 <script src="timeland.js?v=3"></script>
 <script src="timeroad.js?v=1"></script>
 <script src="beast.js?v=1"></script>
-<script src="smash.js?v=1"></script>
+<script src="smash.js?v=2"></script>
 <script src="train.js?v=5"></script>
 <script src="looks.js?v=3"></script>
 <script src="play.js?v=1"></script>
@@ -8620,12 +8620,14 @@ requestAnimationFrame(frame);
 <script src="wild.js?v=4"></script>
 <script src="race.js?v=8"></script>
 <script src="trouble.js?v=3"></script>
-<script src="metro.js?v=3"></script>
-<script src="lab.js?v=5"></script>
+<script src="metro.js?v=4"></script>
+<script src="lab.js?v=6"></script>
 <script src="trip.js?v=3"></script>
 <script src="rides.js?v=1"></script>
-<script src="space.js?v=2"></script>
-<script src="mars.js?v=1"></script>
+<script src="space.js?v=3"></script>
+<script src="mars.js?v=2"></script>
+<script src="power.js?v=1"></script>
+<script src="science.js?v=1"></script>
 <script src="story.js?v=1"></script>
 <script src="inside.js?v=1"></script>
 <script src="truck.js?v=1"></script>
@@ -8641,7 +8643,7 @@ requestAnimationFrame(frame);
 <script src="town3d.js?v=34"></script>
 <script>
 // a piece can get lost on slow Wi-Fi. Then load the page again, twice at most
-(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Beast Smash Arcade Train Looks Play Amb Desk Rink Race Hwy Trip Jobs Reef Moon Holi Val Cars Rig Rides Space Mars Story Inside Keys Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
+(function(){ var miss = 'Help Snd Voices House Tags Link City Park Life Garage Gym Spar Plane Sleigh Deep Pets Art Disc Cop Times TimeLand TimeRoad Beast Smash Arcade Train Looks Play Amb Desk Rink Race Hwy Trip Jobs Reef Moon Holi Val Cars Rig Rides Space Mars Power Sci Story Inside Keys Menu TownMap Town3D'.split(' ').filter(function(k){ return !window[k]; }), n = 0;
   try{ n = +sessionStorage.getItem('bt.again') || 0; if(!miss.length) sessionStorage.removeItem('bt.again'); else if(n < 2){ sessionStorage.setItem('bt.again', n + 1); setTimeout(function(){ location.reload(); }, 400 + n*1500); } }catch(e){} })();
 </script>
 

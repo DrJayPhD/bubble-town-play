@@ -9,7 +9,7 @@
      STORY   Saint Valentine, and 1 John 4:19
 
    To see it on another day: add ?day=0210 to the address.
-   A card travels as [role, 'seq:CM-k.x.y-k.x.y'] (vc). C color, M words,
+   A card travels as [role, 'seq:CM-k.x.y-k.x.y'] (va). C color, M words,
    k sticker. Only numbers: the words come from the list here.
    Saved in save.town.life.val. Plain Safari 12 JavaScript.
    ============================================================ */
