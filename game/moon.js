@@ -123,7 +123,7 @@ function doorway(m){
 }
 function around(m, d){ var k, j, q, x, y; for(j=0; j<2; j++) for(k=1; k<6; k++){ q = (S.side || 1)*(j ? -1 : 1); x = m.x + Math.cos(m.a + q*k*.36)*d; y = m.y + Math.sin(m.a + q*k*.36)*d; if(!blocked(x, y)){ m.x = x; m.y = y; m.a += q*k*.36; S.side = q; return; } } }
 /* up and down: q has h and vh. A rim throws you up, and the moon takes its time */
-function fall(q, dt, f){ var g = ground(q.x, q.y), old = q.g === undefined ? g : q.g; q.vh -= G*dt; q.h += q.vh*dt; if(q.h <= g + .01){ if(q.vh < -40 && !S.room) dust(q.x, q.y, g, LOW ? 2 : 6); q.h = g; q.vh = clamp((g - old)/dt, 0, 120)*f; q.air = 0; } else q.air = 1; q.g = g; }
+function fall(q, dt, f){ var g = ground(q.x, q.y), old = q.g === undefined ? g : q.g; q.vh -= G*dt; q.h += q.vh*dt; if(q.h <= g + .01){ if(q.vh < -40 && !S.room) dust(q.x, q.y, g, LOW ? 2 : 6); q.h = g; q.vh = clamp((g - old)/dt, 0, 120)*f; q.air = q.big = 0; } else q.air = 1; q.g = g; }
 function step_(q, r){ if(S.room || q.air) return; var l = S.lf; if(l && dist(l[0], l[1], q.x, q.y) < r) return; S.lf = [q.x, q.y]; S.side_ = -(S.side_ || 1); S.fp.push([q.x - Math.sin(q.a)*3*S.side_, q.y + Math.cos(q.a)*3*S.side_, 2.7]); if(S.fp.length > (LOW ? 16 : 70)) S.fp.shift(); }
 function tick(dt){
   if(!API.on) return false; if(!S || !dv2 || scene !== 'drive'){ close(); return true; }
@@ -132,9 +132,9 @@ function tick(dt){
   if(s.fly){ flyTick(dt); if(S) bar(); return true; }
   if(s.bug) drive(dt); else if(s.sit){ s.sit.t += dt; m.v = 0; } else {
     if(!overlay){
-      v = stickVec(); g = Math.hypot(v.x, v.y); if(g > .2){ m.a = Math.atan2(v.y, v.x); sp = Math.min(1, g)*150; s.goal = null; } else if(s.goal){ d = dist(s.goal[0], s.goal[1], m.x, m.y); if(s.goal[2] && d < 100 && !m.air && m.h < 4 + ground(m.x, m.y)) jump(); if(d > 9){ m.a = Math.atan2(s.goal[1] - m.y, s.goal[0] - m.x); sp = 150; } else if(!s.goal[2] || !m.air) s.goal = null; if(s.goal){ if(s.gk !== s.goal || d < s.gd - 3){ s.gk = s.goal; s.gd = d; s.gt = 0; } else if((s.gt += dt) > 2.4) s.goal = null; } }
+      v = stickVec(); g = Math.hypot(v.x, v.y); if(g > .2){ m.a = Math.atan2(v.y, v.x); sp = Math.min(1, g)*150; s.goal = null; } else if(s.goal){ d = dist(s.goal[0], s.goal[1], m.x, m.y); if(s.goal[2] && d < 100 && !(m.big && m.air) && m.h < 12 + ground(m.x, m.y)) jump(); if(d > 9){ m.a = Math.atan2(s.goal[1] - m.y, s.goal[0] - m.x); sp = 150; } else if(!s.goal[2] || !m.air) s.goal = null; if(s.goal){ if(s.gk !== s.goal || d < s.gd - 3){ s.gk = s.goal; s.gd = d; s.gt = 0; } else if((s.gt += dt) > 2.4) s.goal = null; } }
       if(sp){ m.ph += dt*.75; x = m.x + Math.cos(m.a)*sp*dt; y = m.y + Math.sin(m.a)*sp*dt; i = blocked(m.x, m.y); if(i || !blocked(x, y)){ m.x = x; m.y = y; } else if(s.goal) around(m, sp*dt); else if(!blocked(x, m.y)) m.x = x; else if(!blocked(m.x, y)) m.y = y; step_(m, 15); }
-      fall(m, dt, .5); if(sp && !m.air && m.vh < 20) m.vh = 24; if(sp && doorway(m)) return true; m.v = sp; collect(m.x, m.y, m.h + 12, 32); if(overlay) return true; near(m);
+      fall(m, dt, .5); if(sp && !m.air && m.vh < 20){ m.vh = S.room ? 24 : clamp(sp*.42, 30, 52); if(!S.room){ m.air = 1; Audio_.behind(function(){ Audio_.noise(.09, 220, .8, .07, 'lowpass'); }); } } if(sp && doorway(m)) return true; m.v = sp; collect(m.x, m.y, m.h + 12, 32); if(overlay) return true; near(m);
     } else { m.v = 0; fall(m, dt, 0); }
   }
   s.cx = lerp(s.cx, m.x, Math.min(1, dt*4)); s.cy = lerp(s.cy, m.y, Math.min(1, dt*4)); s.cz = lerp(s.cz, m.h, Math.min(1, dt*2)); pad(); bar(); return true;
@@ -142,7 +142,7 @@ function tick(dt){
 function near(m){ var bd = 44, s = S, a; s.near = null; NPC.forEach(function(q){ if((q.room || 0) !== s.room) return; var d = dist(q.x, q.y, m.x, m.y) - q.r; if(d < bd){ bd = d; s.near = q; } }); a = s.near && actOf(s.near.id); if(a && a.at && s.on[a.id] === 1 && s.got[a.id] >= a.at.length) finish(a); }
 function collect(x, y, h, r){ var i, o, a, n; if(S.room) return; for(i=S.items.length - 1; i>=0; i--){ o = S.items[i]; if(dist(o.x, o.y, x, y) > r || !easy() && !(S.bug) && Math.abs(h - o.h) > 34 || S.bug && o.h > 30 && Math.abs(h - o.h) > 34) continue; a = o.a; S.items.splice(i, 1); n = ++S.got[a.id]; Audio_.pop(); Audio_.tone(640 + n*100, .16, 'triangle', .1); if(n < a.at.length) toast(a.ic + ' ' + n + ' of ' + a.at.length); else tell(a.ic + ' You have them all! Go back to ' + who(a.by).n + '.'); } }
 function dust(x, y, h, n){ for(var i=0; i<n; i++) S.fx.push({x:x + rn(20) - 10, y:y + rn(20) - 10, h:h, vx:rn(90) - 45, vy:rn(70) - 35, vh:16 + rn(34), t:0}); }
-function jump(){ var m = S.me; if(m.air && m.h > ground(m.x, m.y) + 4) return; m.vh = 104; m.air = 1; Audio_.sweep(260, 640, .5, 'sine', .08); if(!S.room) dust(m.x, m.y, m.h, LOW ? 2 : 5); }
+function jump(){ var m = S.me; if(m.big && m.air) return; m.vh = 104; m.air = m.big = 1; Audio_.sweep(260, 640, .5, 'sine', .08); if(!S.room) dust(m.x, m.y, m.h, LOW ? 2 : 5); }
 function A_(){ if(!S || overlay) return true; if(S.fly){ burn(); return true; } if(S.sit) return true; if(S.bug){ if(!S.bug.air){ S.bug.vh = 78; S.bug.air = 1; Audio_.sweep(140, 320, .4, 'sawtooth', .05); } return true; } jump(); return true; }
 function down(e){
   if(!S || S.sit) return; var i, q, p, X, Y, b = null, bd = 52, d; if(S.fly){ if(S.fly.p === 'up') S.fly.aim = [clamp((e.clientX - VW/2)/VW*340, -150, 150), clamp((VH*.5 - e.clientY)/VH*190, -62, 66)]; else burn(); return; }
@@ -337,7 +337,7 @@ function inside(M, r){
   else { M.cone(6420, 0, 10, 250, 54, 50, '#8a939b', 26); M.cone(6420, 10, 48, 250, 9, 7, '#c9d1d8', 14); M.stick([6440, 44, 262], [6370, 108, 176], 13, '#f4f6f8'); M.stick([6374, 104, 181], [6362, 115, 166], 16, '#3f6fc0'); M.stick([6440, 44, 262], [6450, 35, 274], 5, '#22262e'); M.rbox(6560, 6610, 0, 26, 280, 380, 4, M.col('#3f5f9a')); M.em = 3; for(i=0; i<5; i++) M.box(6558, 6560, 9, 19, 288 + i*18, 300 + i*18, ['#4fe0ff', '#ffd23f', '#6ee6a0'][i % 3]); M.em = 1; [[6200, 1, '#ffb02e'], [6232, .6, '#4fa8ff'], [6262, .8, '#e8623a']].forEach(function(q){ M.ball(q[0], 98, 210, 8*q[1], q[2], 12, 8); }); M.em = 0; M.stick([6180, 112, 210], [6280, 112, 210], .7, '#8a939b'); [6200, 6232, 6262].forEach(function(x){ M.stick([x, 112, 210], [x, 100, 210], .4, '#8a939b'); }); }
 }
 
-API.land = function(){ go('land'); }; API.start = start; API.go = go; API.close = close; API.tick = tick; API.draw = draw; API.down = down; API.A = A_; API.B = function(){ return true; }; API.bar = bar; API.mesh = mesh; API.name = NAME;
+API.land = function(){ go('land'); }; API.start = start; API.go = go; API.close = close; API.tick = tick; API.draw = draw; API.down = down; API.A = A_; API.B = function(){ return true; }; API.bar = bar; API.mesh = mesh; API.name = NAME; API.body = body; API.suit = suit;
 API.here = function(){ if(!S || S.fly) return 0; var m = S.me; return [Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), Math.round(m.h), S.bug ? 1 : S.sit && S.sit.k !== 'bed' ? 2 : 0]; };
 API.together = function(){ return !!Object.keys(pals).length; };
 API.sound = function(){ if(!S) return null; var F = S.fly; return {room:S.room, bug:!!S.bug, v:S.bug ? Math.min(1, Math.abs(S.bug.v)/270) : 0, fire:!F ? 0 : F.p === 'land' ? F.burn > 0 ? .8 : .12 : F.p === 'home' ? 1 : F.t < 3 ? 1 : .3}; };

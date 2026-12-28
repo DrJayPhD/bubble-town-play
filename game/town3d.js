@@ -422,7 +422,7 @@ function thing(k){
   else if(k.indexOf('era:') === 0 && window.Times) Times.mesh(M, k, LOW);
   else if(k.indexOf('hwy:') === 0 && window.Hwy) Hwy.mesh(M, k, LOW);
   else if(k.indexOf('race:') === 0 && window.Race) Race.mesh(M, k, LOW);
-  else if(k.indexOf('moon:') === 0) Moon.mesh(M, k); else if(k.indexOf('spc:') === 0 && window.Space) Space.mesh(M, k); else if(k.indexOf('sto:') === 0 && window.Story) Story.mesh(M, k); else if(k.indexOf('ins:') === 0 && window.Inside) Inside.mesh(M, k); else if(k.indexOf('reef:') === 0 && window.Reef) Reef.mesh(M, k, LOW);
+  else if(k.indexOf('moon:') === 0) Moon.mesh(M, k); else if(k.indexOf('spc:') === 0 && window.Space) Space.mesh(M, k); else if(k.indexOf('mrs:') === 0 && window.Mars) Mars.mesh(M, k); else if(k.indexOf('pow:') === 0 && window.Power) Power.mesh(M, k); else if(k.indexOf('sto:') === 0 && window.Story) Story.mesh(M, k); else if(k.indexOf('ins:') === 0 && window.Inside) Inside.mesh(M, k); else if(k.indexOf('reef:') === 0 && window.Reef) Reef.mesh(M, k, LOW);
   else if(k.indexOf('rink:') === 0 && window.Rink) Rink.mesh(M, k, LOW);
   else if(k.indexOf('rail:') === 0 && window.Train) Train.mesh(M, k, LOW);
   else if(k.indexOf('mt:') === 0 && window.Metro) Metro.mesh(M, k, LOW);

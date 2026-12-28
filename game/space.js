@@ -185,5 +185,5 @@ function rocketRide(){
   o._ = {P:function(){ return P; }, D:function(){ return D; }, B:function(){ return B; }, h:function(x){ if(x) h = x; return h; }, back:back, tilt:function(){ return tilt; }}; Trip.host(o);
 }
 function rocketAsk(){ placeShow('🚀 Launch pad', 'Fly in the rocket', MAX, 'Do you want to sit in the rocket yourself? We fly up to the space station, and then we come home and splash into the bay.', function(b){ plBtn(b, '👩‍🚀 Yes, strap me in!', rocketRide); plBtn(b, '👀 Only watch a launch', L_.rocketGo, 'ghost'); }, MAX); }
-API.mesh = mesh; API.mars = mars; API.marsGo = marsGo; API.rocket = rocketRide; API.rocketAsk = rocketAsk; API._ = {gh:gh, ROCK:ROCK, SNAP:SNAP, BASE:BASE, HELI:HELI};
+API.axes = axes; API.mesh = mesh; API.mars = mars; API.marsGo = marsGo; API.rocket = rocketRide; API.rocketAsk = rocketAsk; API._ = {gh:gh, ROCK:ROCK, SNAP:SNAP, BASE:BASE, HELI:HELI};
 })();
